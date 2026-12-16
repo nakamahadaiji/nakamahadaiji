@@ -61,3 +61,5 @@
  .title-card-symbol{width:36px;height:47px}
 }
 @media(max-width:350px){.title-hero{height:280px}.title-hero-copy p{font-size:11px}.title-characters{height:157px}.edition-tile{padding:12px 8px}.edition-go{font-size:12px}}
+
+.title-playtime{text-align:center;margin:17px 0 0;color:#c9c1b2;font-size:12px;font-weight:700;letter-spacing:.03em}

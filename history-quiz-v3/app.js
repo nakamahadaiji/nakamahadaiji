@@ -206,14 +206,18 @@ function distractors(d,t,correct){
  }
  return unique(candidates,val).slice(0,3).map(x=>({text:val(x),reading:t==="name"?x.reading:"",id:x.id}));
 }
-function makeQuestion(d,t){
+function questionSpec(d,t,difficulty){
  // Rows that share one site name span two periods; include the relevant printed feature if asking period.
  let label="",prompt="",answer="";
  if(t==="name"){label="この特徴に当てはまる名称は？";prompt=d.note;answer=d.name}
  if(t==="pref"){label="この場所がある都道府県は？";prompt=d.name;answer=d.prefecture}
- if(t==="period"){label=game.diff==="easy"&&d.kind!=="寺院"?"この遺跡・古墳が分類される時代は？":"この場所の時期・文化は？";prompt=ambiguousName(d)?d.name+"： "+d.note:d.name;answer=quizPeriod(d)}
+ if(t==="period"){const simple=difficulty==="easy"&&d.kind!=="寺院";label=simple?"この遺跡・古墳が分類される時代は？":"この場所の時期・文化は？";prompt=ambiguousName(d)?d.name+"： "+d.note:d.name;answer=simple?d.section:periodText(d)}
  if(t==="feature"){label="この名称に対応する特徴は？";prompt=ambiguousName(d)?d.name+"（"+d.section+"）":d.name;answer=d.note}
  if(t==="reading"){label="この名称の読み方は？";prompt=d.name;answer=d.reading}
+ return {label,prompt,answer};
+}
+function makeQuestion(d,t){
+ const {label,prompt,answer}=questionSpec(d,t,game.diff);
  const ds=distractors(d,t,answer);
  if(ds.length<3)throw Error("not enough answers");
  const opts=shuffle([{text:answer,reading:t==="name"?d.reading:"",id:d.id,correct:true},...ds.map(x=>({...x,correct:false}))]);
@@ -266,7 +270,7 @@ function answer(i){
  g.answered=true;g.selected=i;g.attempts++;g.lastCorrect=correct;
  const rec=stats.records[q.d.id]||{right:0,wrong:0,mastered:false};
  if(correct){g.correct++;g.streak++;g.score+=100+Math.min(g.streak-1,5)*20;g.hp--;rec.right++;if(g.review)rec.mastered=true}
- else{g.streak=0;if(!g.challenge&&!g.quest)g.lives--;rec.wrong++;rec.mastered=false}
+ else{g.streak=0;if(!g.challenge&&!g.quest)g.lives--;rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now()}}
  rec.updatedAt=Date.now();stats.records[q.d.id]=rec;g.results.push({id:q.d.id,t:q.t,correct});if(g.challenge)saveChallenge();else save();render();
  if(correct){const box=$("#enemybox");box.classList.add(g.hp===0?"defeat":"hit");const hit=document.createElement("span");hit.className="damage";hit.textContent="−1";box.appendChild(hit)}
  else $("#arena").classList.add("shake");
@@ -388,10 +392,10 @@ function studyTabs(active){
  return '<div class="study-tabs" aria-label="学習メニュー">'+items.map(([id,label])=>'<button data-view="'+id+'" class="'+(active===id?"selected":"")+'" aria-current="'+(active===id?"page":"false")+'">'+label+'</button>').join("")+'</div>';
 }
 function prints(){
- app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div><div class="study-print-list"><a class="study-print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
+ app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div>'+'<button class="personal-print-action" data-worksheet="missed" '+(!missed().length?"disabled":"")+'><span><strong>個人別復習プリント</strong><small>未復習の誤答 '+missed().length+'件から作成</small></span><span aria-hidden="true">›</span></button>'+'<div class="study-print-list"><a class="study-print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
 }
 function review(){
- const list=missed();app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!list.length?"disabled":"")+'>復習バトル</button></div>'+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>復習する項目はありません</strong>バトルで間違えた問題がここに表示されます。</div>')+'</div>';
+ const list=missed();app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!list.length?"disabled":"")+'>復習バトル</button></div>'+window.Worksheet.entry(list.length)+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>復習する項目はありません</strong>バトルで間違えた問題がここに表示されます。</div>')+'</div>';
 }
 function library(){
  app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>覚えること</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="寺院・遺跡名、都道府県、特徴で検索" value="'+esc(search)+'"><div class="chips">'+[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]].map(([k,v])=>'<button data-lib-range="'+k+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
@@ -406,6 +410,7 @@ function render(){app.dataset.screen=view;syncHeader();syncNav();if(view==="titl
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.dataset.view){changeView(b.dataset.view);return}
+ if(window.Worksheet?.click(b))return;
  if(V2.click(b))return;
  if(b.dataset.setting){const k=b.dataset.setting,v=b.dataset.value;if(k==="range")range=v;else if(k==="diff")diff=v;home();return}
  if(b.id==="start")startGame();

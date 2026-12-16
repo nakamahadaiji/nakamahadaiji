@@ -337,7 +337,7 @@ function drawResultBoss(canvas,tier){
 function challengeResult(g){
  const v=challengeGrade(g);
  const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
- app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span>日本史 暗記討伐</span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～遺跡・古墳・寺院編～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
  drawResultBoss($("#resultBoss"),v.tier);
 }
 function saveResultImage(){
@@ -347,7 +347,8 @@ function saveResultImage(){
  const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  const text=(value,x,y,size,color,weight=900,align="center")=>{c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+' '+size+'px "Noto Sans JP", sans-serif';c.fillText(value,x,y)};
  r(0,0,720,910,"#f7f4ee");r(0,0,720,75,"#202528");r(0,75,720,391,v.dark);r(0,75,720,7,v.accent);
- text("日本史 暗記討伐",28,38,23,"#f4f0e6",700,"left");
+ text("【日本史】暗記討伐",28,24,23,"#f4f0e6",900,"left");
+ text("～遺跡・古墳・寺院編～",28,51,19,"#e4e1d7",700,"left");
  text("チャレンジ成績",692,38,27,"#fff",900,"right");
  text(v.status,360,125,35,v.label);text("全知天魔王 前岡先生",360,169,22,v.accent,700);
  c.imageSmoothingEnabled=false;c.drawImage($("#resultBoss"),232,184,256,256);

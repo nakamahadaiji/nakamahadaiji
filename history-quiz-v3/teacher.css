@@ -70,3 +70,10 @@
  .teacher-publish-actions{grid-template-columns:1fr}
 }
 @media(max-width:420px){.teacher-list{grid-template-columns:1fr}.teacher-search{grid-template-columns:minmax(0,1fr) 108px}.teacher-list label{font-size:14px}}
+
+.teacher-chat{border-top:1px solid #e2e6e3;margin-top:12px;padding-top:10px;font-size:13px}
+.teacher-chat summary{cursor:pointer;color:#5b6a61;margin-bottom:9px}
+.teacher-chat-row{display:flex;gap:8px;margin:5px 0}
+.teacher-chat small{display:block;color:#65736b;font-size:12px}
+.teacher-chat #chatStatus{margin-top:5px;font-size:12px}
+.teacher-page a.teacher-btn:not([href]){cursor:pointer}

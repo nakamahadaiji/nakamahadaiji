@@ -1,0 +1,51 @@
+/* The chapter is a fantasy battlefield. Study surfaces remain light and legible. */
+body[data-edition]{background-color:#1b1a29;background-image:radial-gradient(ellipse at 50% 24%,#51405a 0%,#292536 48%,#151722 100%);background-attachment:fixed}
+body[data-edition] .game-header{background:#191a26;border-bottom:2px solid #c39959}
+body[data-edition] .masthead{border-color:#66523c;background:linear-gradient(105deg,#211b29,#333044 75%,#211b29)}
+body[data-edition] .masthead .brandmark{background:#a43139;border:1px solid #e0b36b;box-shadow:2px 2px 0 #110e1c}
+body[data-edition] .masthead .edition{color:#e5cb98}
+body[data-edition] .version-link{color:#fff3d8}
+body[data-edition] .game-nav{background:#262635;border-color:#8f7044;color:#f6ecd6}
+body[data-edition] .game-nav .nav{color:#e2d8c7;border-bottom:3px solid transparent}
+body[data-edition] .game-nav .nav.active{color:#ffe3a2;border-bottom-color:#ffc568;background:#3e3440}
+body[data-edition] .game-nav .nav:hover{color:#fff8e8;background:#342f40}
+body[data-edition] .shell{border:2px solid #be935b;box-shadow:0 5px 0 #100e19,0 10px 32px #08081080;background:#221e2e}
+body[data-edition] .panel{background:#fffdf6}
+body[data-edition] .pagebox,body[data-edition] .result-receipt{box-shadow:0 4px 0 #0f0e19;border-color:#ac8c60}
+body[data-edition] .study-tabs{background:#fffdf6;box-shadow:0 3px 0 #171621}
+body[data-edition] .arena{background:#262b37;color:white;--scene-accent:#c8d7aa;--scene-line:#adb893}
+body[data-edition] .arena[data-scene="normal"]{--scene-accent:#ffe0a2;--scene-line:#b99a83}
+body[data-edition] .arena[data-scene="hard"]{--scene-accent:#ffd099;--scene-line:#b97f74}
+body[data-edition] .arena[data-scene="challenge"]{--scene-accent:#ffdc96;--scene-line:#c29aa8}
+body[data-edition] .arena[data-scene="quest"]{--scene-accent:#f9e39e;--scene-line:#b4b58a}
+.chapter-scene{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;object-fit:cover;object-position:center 47%;z-index:-2;pointer-events:none}
+body[data-edition] .arena:before{background:linear-gradient(180deg,#101322bf 0%,#14172620 20%,transparent 38%,#17182468 60%,#181a27e8 78%,#121521f5 100%);z-index:-1}
+body[data-edition] .arenahead{background:#181b29b8;border-bottom:1px solid var(--scene-line);padding:6px 9px;color:#fff6e7}
+body[data-edition] .arenahead .label,body[data-edition] .stagecounter{color:#fff3d5}
+body[data-edition] .stagecounter b{color:var(--scene-accent)}
+body[data-edition] .arena .enemybox{isolation:isolate;position:relative}
+body[data-edition] .enemybox:after{background:radial-gradient(ellipse,#0f132288 28%,#0e152173 52%,var(--scene-accent) 54%,transparent 66%);width:76%;height:30px;bottom:13px;opacity:.7}
+body[data-edition] .enemycanvas{filter:drop-shadow(4px 7px 0 #151521aa)}
+body[data-edition] .enemyname{text-shadow:2px 2px 0 #151723,0 0 10px #171923;color:#fff9ec}
+body[data-edition] .enemytag,body[data-edition] .hp-label,body[data-edition] .small-stat{color:#f5e6c9;text-shadow:1px 1px #171923}
+body[data-edition] .boss-title{color:#ffe2a1}
+body[data-edition] .hp>span:not(.full){background:#252638;border-color:#8f8187}
+body[data-edition] .hp>span.full{background:#eb6249;border-color:#ffc593;box-shadow:inset 0 -3px 0 #ac352e}
+body[data-edition] .challenge-hp{background:#342b39;border-color:#c69c64}
+body[data-edition] .challenge-hp>span{background:#efb74f!important;box-shadow:inset 0 -3px #a96c31}
+body[data-edition] .stage{background:#1b1c2bd9;color:#e1d8c8;border-color:#79717e}
+body[data-edition] .stage.current{color:#ffdd9a;border-color:#ffc568;background:#432d36}
+body[data-edition] .stage.done{color:#a7e5b7;border-color:#97c59b}
+body[data-edition] .arena-foot{border-color:#8b8188}
+body[data-edition] .hearts .lost{color:#827d89}
+body[data-edition] .panel .primary{background:#cb4932;border-color:#9e2e29;box-shadow:0 4px 0 #9e2e29}
+body[data-edition] .panel .primary:hover{background:#b93929}
+body[data-edition] .panel .primary:disabled{box-shadow:none}
+@media(max-width:850px){
+ body[data-edition] .arenahead{padding:3px 7px}
+ .chapter-scene{object-fit:cover;object-position:center 53%}
+ body[data-edition] .arena:before{background:linear-gradient(90deg,#1618272b,#171925af 48%,#191a27dd 100%),linear-gradient(0deg,#171925ee,transparent 64%)}
+ body[data-edition] .enemybox:after{width:90%;height:20px;bottom:1px}
+ body[data-edition] .shell{box-shadow:0 3px 0 #110e19}
+ body[data-edition] .game-nav .nav.active{border-bottom-width:3px}
+}

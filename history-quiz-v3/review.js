@@ -8,6 +8,22 @@ window.Review=(()=>{
   if(!edition.reviewCharacter)return [];
   return ranks.map(([key,rank,threshold,title],tier)=>({id:"review:"+key,title,rank,threshold,tier,mode:"memory",level:"復習",condition:"定着 "+Math.ceil(edition.total*threshold)+"語",character:edition.reviewCharacter}));
  }
+ // A secret variant never adds a sixth rarity; it only appears after both existing goals.
+ function secretDef(edition){
+  if(!edition.reviewCharacter?.secretTitle)return null;
+  return {id:"review:secret",title:edition.reviewCharacter.secretTitle,rank:"虹",tier:5,mode:"memory",level:"秘伝",secret:true,character:edition.reviewCharacter};
+ }
+ function current(profile,edition=window.ANKI_EDITION){
+  const secret=secretDef(edition);
+  return (secret&&profile.cards?.[secret.id]?secret:null)||defs(edition).filter(d=>profile.cards?.[d.id]).at(-1)||null;
+ }
+ function secretRecord(profile,edition){
+  const def=secretDef(edition),memory=profile.cards?.["review:rainbow"]?.record,oni=profile.cards?.oni80?.record;
+  if(!def||!memory||!oni||memory.edition!==edition.title||oni.edition!==edition.title||
+    memory.mode!=="memory"||!memory.full||memory.total!==edition.total||memory.correct!==memory.total||
+    oni.mode!=="oni"||!oni.full||oni.total!==edition.total||oni.correct/oni.total<.8)return null;
+  return {id:"secret:"+memory.id+":"+oni.id,at:Math.max(memory.at,oni.at),mode:"memory",title:"復習",edition:edition.title,range:"review",score:0,correct:memory.correct,total:memory.total,win:true,full:true};
+ }
  // Entries keep the earliest and latest post-error successes for each question pattern.
  // A confirmation requires a different format, on a later JST calendar day, in a review battle.
  function cleanEntry(raw){
@@ -95,11 +111,38 @@ window.Review=(()=>{
    ["#91afd0","#edf6ff","#566b8c","#375677","#95cbdf"],
    ["#dca541","#fff0bd","#926521","#8b3949","#ffd069"],
    ["#9bbacb","#fbffff","#657b98","#343b70","#d2f5fb"],
-   ["#d8a8ee","#fff9dc","#755297","#693965","#75e8dc"]
-  ][Math.max(0,Math.min(4,tier))], [metal,light,dark,robe,magic]=P;
+   ["#d8a8ee","#fff9dc","#755297","#693965","#75e8dc"],
+   ["#d7a64e","#fff2b8","#433d83","#191d55","#ab84ff"]
+  ][Math.max(0,Math.min(5,tier))], [metal,light,dark,robe,magic]=P;
   const O="#171720",ink="#24232d",skin="#e6b172",skinL="#ffdbad",skinD="#b37a58",white="#f5ede1";
   // New editions supply their own art key and artist-authored renderer. Never identify a generic sprite as Michizane.
   if(character?.art!=="michizane"){r(24,8,16,15,metal);r(19,23,26,15,dark);r(12,38,40,16,metal);return}
+  // Each new form changes the silhouette and regalia, not just the frame color.
+  if(tier>=3){
+   // Eight-point rising halo behind the courtier.
+   for(let i=0;i<8;i++){const x=Math.round(32+25*Math.cos(i*Math.PI/4)),y=Math.round(28+25*Math.sin(i*Math.PI/4));r(x-2,y-2,5,5,dark);r(x-1,y-1,3,3,light)}
+   poly(metal,[[7,30],[5,18],[17,26],[10,7],[24,17],[20,26],[24,39]]);
+   poly(metal,[[57,30],[59,18],[47,26],[54,7],[40,17],[44,26],[40,39]]);
+   poly(light,[[8,21],[18,29],[11,12],[20,19],[17,28]]);
+   poly(light,[[56,21],[46,29],[53,12],[44,19],[47,28]]);
+  }
+  if(tier>=4){
+   // Celestial ring with a plum crest, visible around the high-rank head.
+   for(let y=4;y<53;y++)for(let x=5;x<59;x++){
+    const a=(x-32)**2+(y-28)**2;
+    if(a>=23**2&&a<=25**2)r(x,y,1,1,tier===5?magic:light);
+   }
+   for(const [x,y] of [[5,23],[55,23],[10,46],[50,46]]){
+    r(x+2,y,3,7,metal);r(x,y+2,7,3,light);r(x+2,y+2,3,3,magic);
+   }
+  }
+  if(tier===5){
+   // Secret form: storm clouds, twin purple lightning and indigo vestments.
+   poly("#564783",[[2,16],[8,12],[15,15],[20,12],[20,18],[3,18]]);
+   poly("#564783",[[44,13],[50,10],[57,14],[62,12],[62,18],[45,18]]);
+   poly(magic,[[7,15],[16,15],[10,27],[16,26],[4,44],[8,31],[4,32]]);
+   poly(light,[[56,15],[48,15],[54,26],[48,26],[60,44],[55,31],[60,32]]);
+  }
   // Higher ranks add plum blossoms, celestial rays, and original lightning motifs.
   if(tier>=1){
    for(const [x,y] of [[5,13],[55,9],[3,44],[56,45]]){r(x+2,y,2,6,magic);r(x,y+2,6,2,light)}
@@ -132,10 +175,30 @@ window.Review=(()=>{
   r(19,13,27,5,O);r(21,9,23,6,ink);r(25,3,16,8,O);r(27,2,12,2,ink);r(29,4,8,6,"#45404a");
   r(41,5,3,11,O);r(44,8,3,7,ink);r(47,10,5,3,O);r(50,12,3,4,O);
   r(21,14,23,2,metal);r(24,14,7,1,light);
-  // Wooden ceremonial tablet held in front; unchanged person across every rarity.
-  poly(O,[[37,55],[38,38],[44,32],[48,34],[43,54]]);
-  poly("#ae8455",[[39,53],[40,39],[45,34],[46,35],[42,52]]);
-  r(40,41,2,9,"#e6c28c");r(37,47,6,4,skin);r(38,47,4,2,skinL);
+  // Scholar's implements evolve from a simple tablet to scroll, book and jeweled ceremonial tablet.
+  if(tier===0){
+   poly(O,[[37,55],[38,38],[44,32],[48,34],[43,54]]);
+   poly("#ae8455",[[39,53],[40,39],[45,34],[46,35],[42,52]]);r(40,41,2,9,"#e6c28c");
+  }else if(tier===1){
+   poly(O,[[38,32],[48,33],[47,53],[36,52]]);poly("#f5e4b0",[[40,34],[46,35],[45,51],[38,50]]);
+   r(39,32,9,2,metal);r(37,51,10,3,metal);for(let y=37;y<49;y+=3)r(41,y,3,1,dark);
+  }else if(tier===2){
+   // Open, gilt-edged book with pages turned toward the viewer.
+   poly(O,[[17,39],[31,42],[33,44],[48,39],[50,51],[33,56],[15,51]]);
+   poly("#fff4d8",[[19,41],[31,44],[31,53],[17,49]]);
+   poly("#eed9a0",[[34,45],[46,41],[48,49],[34,53]]);
+   r(32,45,1,9,metal);for(let y=45;y<50;y+=2){r(21,y,7,1,dark);r(37,y,7,1,dark)}
+  }else{
+   // Crown ornament, ornamental mantle and an illuminated shaku.
+   r(27,5,10,3,metal);r(30,3,4,6,light);r(31,4,2,3,magic);
+   poly(light,[[15,41],[21,36],[25,39],[20,49],[13,55],[9,53]]);
+   poly(light,[[49,41],[43,36],[39,39],[44,49],[51,55],[55,53]]);
+   poly(O,[[31,54],[35,34],[42,27],[47,32],[40,55]]);
+   poly(metal,[[34,52],[37,36],[42,30],[44,33],[38,52]]);
+   poly(light,[[37,49],[39,38],[42,33],[41,42]]);
+   r(40,30,4,4,magic);r(41,31,2,2,light);
+  }
+  r(37,47,6,4,skin);r(38,47,4,2,skinL);
   r(20,49,7,5,skin);r(21,49,5,2,skinL);
   // Plum-shaped clasp differentiates scholarship from the teacher boss.
   r(30,47,6,3,light);r(32,45,2,7,light);r(32,47,2,3,metal);
@@ -143,6 +206,18 @@ window.Review=(()=>{
    const rainbow=["#f7b1c2","#ffc67e","#f9f098","#84efd1","#87c7ff","#d0a9ff"];
    for(let i=0;i<6;i++){r(5+i*9,1,5,1,rainbow[i]);r(5+i*9,62,5,1,rainbow[i]);r(10+i*8,57,3,1,rainbow[i])}
   }
+  if(tier===5){
+   // Thunder god's secret regalia: golden crest, floating clouds and luminous purple lightning.
+   poly(O,[[22,12],[25,5],[28,7],[32,0],[36,7],[39,5],[42,12]]);
+   poly(metal,[[25,11],[27,7],[30,9],[32,3],[34,9],[37,7],[39,11]]);
+   r(31,5,2,4,light);r(27,10,10,2,light);
+   poly("#332b62",[[2,58],[7,54],[12,55],[16,58],[24,57],[32,60],[40,57],[48,58],[52,55],[58,54],[62,58],[58,62],[6,62]]);
+   r(7,59,14,2,magic);r(24,60,16,1,light);r(43,59,13,2,magic);
+   poly(light,[[1,21],[8,21],[5,30],[10,29],[1,45],[3,33],[0,34]]);
+   poly(magic,[[63,21],[56,21],[59,30],[54,29],[63,45],[61,33],[64,34]]);
+   // The last visible flourish is a five-petalled plum in purple and gold.
+   for(const [x,y] of [[5,5],[53,5],[4,51],[54,51]]){r(x+2,y,3,7,magic);r(x,y+2,7,3,light);r(x+2,y+2,3,3,"#e8ac59")}
+  }
  }
- return {defs,clean,mergeMemory,record,count,earned,candidates,deck,draw};
+ return {defs,secretDef,current,secretRecord,clean,mergeMemory,record,count,earned,candidates,deck,draw};
 })();

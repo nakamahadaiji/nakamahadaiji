@@ -70,12 +70,13 @@ assert.equal(m.run('game.finished'),true);
 assert.equal(m.run('game.attempts'),10);
 assert.equal(m.run('!!stats.cards["review:bronze"]'),true);
 assert.equal(m.run('!!stats.cards["review:silver"]'),false);
+assert.equal(m.run('game.evolution.tier'),0);
 assert.equal(m.run('stats.best'),0);
 m.run('const snapshotBefore=JSON.parse(JSON.stringify(stats));Review.record(stats,DATA[0],"name",false,true,Date.now()+100);stats=V2.merge(stats,snapshotBefore)');
 assert.equal(m.run('Review.count(stats)'),14);
 assert.equal(m.run('!!stats.cards["review:bronze"]'),true);
 m.run('changeView("collection")');
-assert.ok(m.html().includes("天智学聖 菅原道真")&&m.html().includes("宇多天皇のもとで894年"));
+assert.ok(m.html().includes("菅原道真")&&m.html().includes("現在の姿")&&m.html().includes("宇多天皇のもとで894年"));
 m.run('changeView("review")');
 assert.ok(m.html().includes('id="reviewStart"')&&!m.html().includes('id="reviewStart" disabled'));
 m.run('stats=V2.defaultStats();stats.records[1]={right:1,wrong:0};startGame(true,false);answer(game.q.opts.findIndex(a=>!a.correct));advance()');
@@ -90,12 +91,59 @@ console.log("PASS: review cards, 5 rarities, same character, 10-question limit, 
 // Star-only presentation must apply to all card collections, including legacy saved quests.
 const stars=html=>[...html.matchAll(/aria-label="レア度 (\d) \/ 5"/g)].map(m=>Number(m[1]));
 b.run('changeView("collection")');
-assert.deepEqual(stars(b.html()),[1,2,3,2,3,4,5,1,2,3,4,5]);
+assert.deepEqual(stars(b.html()),[1,2,3,4,5,1,2,3,2,3,4,5]);
 b.run('changeView("allcards")');
-assert.deepEqual(stars(b.html()),[1,2,3,2,3,4,5,1,2,3,4,5,1,2,3,2,3,4,5,3]);
+assert.deepEqual(stars(b.html()),[1,2,3,4,5,1,2,3,2,3,4,5,1,2,3,2,3,4,5,3]);
 assert.ok(b.html().includes('aria-hidden="true">★★★★★</span>'));
 assert.ok(b.html().includes('aria-hidden="true">☆☆☆☆</span>'));
 assert.ok(!/<span class="collect-rank">(?:銅|銀|金|白金|虹)<\/span>/.test(b.html()));
 assert.equal(b.run('Object.keys(stats.cards).length'),7);
 assert.equal(db.get("anki-tobatsu-v2"),old);
 console.log("PASS: five-star ratings on all regular, review, and legacy quest cards; previous awards unchanged.");
+
+// Evolution remains at the highest acquired form even if a later miss resets mastery.
+const e=runtime();
+e.run('stats=V2.defaultStats();changeView("collection")');
+assert.ok(e.html().includes("次の姿")&&e.html().includes("？？？"));
+assert.ok(!e.html().includes("梅雷天神")&&!e.html().includes("叡智の継承者"));
+assert.equal(e.run('Review.current(stats)'),null);
+e.run('const completeMemory={id:"memory-full",at:Date.now()-1000,mode:"memory",title:"復習",edition:window.ANKI_EDITION.title,range:"review",score:0,correct:115,total:115,win:true,full:true}; const oni80={id:"oni-80",at:Date.now(),mode:"oni",title:"鬼",edition:window.ANKI_EDITION.title,range:"all",score:15000,correct:92,total:115,win:false,full:true};');
+e.run('stats=V2.sanitize({cards:{"review:rainbow":{record:completeMemory}}});render()');
+assert.equal(e.run('Review.current(stats).tier'),4);
+assert.equal(e.run('Object.keys(stats.cards).filter(k=>k.startsWith("review:")).length'),5);
+assert.ok(!e.html().includes("梅雷天神"));
+e.run('stats=V2.merge(stats,{history:[oni80]});render()');
+assert.equal(e.run('Review.current(stats).tier'),5);
+assert.ok(e.html().includes("梅雷天神")&&e.html().includes("secret-card"));
+assert.equal(stars(e.html()).filter(x=>x===5).length,3);
+assert.equal(e.run('stats.cards["review:secret"].record.correct'),115);
+assert.equal(e.run('Object.keys(V2.sanitize(stats).cards).length'),Object.keys(e.run('stats.cards')).length);
+e.run('stats=V2.sanitize({history:[oni80]});render()');
+assert.ok(!e.html().includes("梅雷天神"));
+e.run('stats=V2.merge(stats,{cards:{"review:rainbow":{record:completeMemory}}});render()');
+assert.ok(e.html().includes("梅雷天神"));
+e.run('stats=V2.sanitize({history:[{...oni80,correct:91}],cards:{"review:rainbow":{record:completeMemory}}});render()');
+assert.ok(!e.html().includes("梅雷天神"));
+assert.equal(e.run('Review.secretDef({...window.ANKI_EDITION,reviewCharacter:{name:"他",art:"other"}})'),null);
+// Hinted answers do not contribute to mastery or establish fresh success evidence.
+e.run('stats=V2.defaultStats();');
+e.run('stats.records[1]={right:1,wrong:0};stats.records[2]={right:1,wrong:0};startGame(true,false);game.hint=true;answer(game.q.opts.findIndex(a=>a.correct));');
+assert.equal(e.run('Object.keys(stats.reviewMemory).length'),0);
+e.run('changeView("collection")');
+assert.equal(e.run('stats.history.length'),1);
+assert.equal(e.run('stats.history[0].full'),false);
+console.log("PASS: staged evolution, preserved prior cards, concealed future forms, both secret unlock orders, 80% boundary, no duplicated secret, separate edition policy, hinted evidence, navigation saves.");
+
+// A completed review session must award the secret immediately when the homework goal was already earned.
+e.run('stats=V2.sanitize({history:[oni80]});for(const d of DATA){stats.records[d.id]={right:1,wrong:0};Review.record(stats,d,"name",true,false,Date.parse("2026-12-01T09:00:00+09:00"));Review.record(stats,d,"pref",true,true,Date.parse("2026-12-02T09:00:00+09:00"))}');
+assert.equal(e.run('Review.count(stats)'),115);
+e.run('startGame(true,false);for(let i=0;i<10;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');
+assert.equal(e.run('game.evolution.id'),'review:secret');
+assert.equal(e.run('game.evolution.tier'),5);
+assert.equal(e.run('game.awards.length'),6);
+e.run('changeView("collection")');
+assert.ok(e.html().includes("梅雷天神")&&e.html().includes("現在の姿"));
+e.run('startGame(true,false);for(let i=0;i<10;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');
+assert.equal(e.run('game.awards.length'),0);
+assert.equal(e.run('game.evolution'),undefined);
+console.log("PASS: actual review finish grants all evolution forms and hidden variant once.");

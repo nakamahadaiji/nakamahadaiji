@@ -10,6 +10,7 @@ window.paintChapterScene=(difficulty,stage=0)=>{
   normal:{sky:["#171f3a","#354263","#69536d","#9d6e75","#e0a36d"],sun:"#ffd99b",far:"#6e5265",near:"#3c3b51",ink:"#262b40",stone:"#797276",light:"#c7b9a0",glow:"#ffcc8b"},
   hard:{sky:["#26192d","#483049","#713d4e","#a15451","#d98758"],sun:"#ffc279",far:"#713f54",near:"#493045",ink:"#2e2639",stone:"#7d5e69",light:"#cda28b",glow:"#ffb76a"},
   challenge:{sky:["#161426","#302044","#4e2b61","#743963","#b45a70"],sun:"#ffba73",far:"#533454",near:"#352a49",ink:"#261d36",stone:"#786084",light:"#c5a3ba",glow:"#ffcb76"},
+  review:{sky:["#181b35","#333352","#654f74","#b77a9a","#e2b0a5"],sun:"#f5d9ce",far:"#68536f",near:"#3c3a58",ink:"#28263f",stone:"#85809d",light:"#c9b9d2",glow:"#f6bdcf"},
   quest:{sky:["#142b36","#27475b","#3e6b75","#598b80","#a5a36a"],sun:"#f9dc83",far:"#527978",near:"#304e5d",ink:"#253344",stone:"#718f87",light:"#d6d8ac",glow:"#ffe6a4"}
  }[difficulty]||null;
  if(!palette)return;
@@ -43,6 +44,15 @@ window.paintChapterScene=(difficulty,stage=0)=>{
   r(left,y+6,5,57,P.ink);r(right,y+6,5,57,P.ink);
   r(left-5,y+14,right-left+15,5,P.ink);roof(120,y,54);
   r(left+1,y+8,1,38,P.stone);r(right+1,y+8,1,38,P.stone);
+ }
+ // Plum blossom trees for the scholar's arena, drawn as pixel clusters.
+ if(difficulty==="review"){
+  for(const x of [20,220]){
+   r(x-2,97,5,60,P.ink);poly(P.ink,[[x,124],[x-13,100],[x-10,98],[x+3,120],[x+11,91],[x+14,92],[x+4,125]]);
+   for(const [dx,dy] of [[-11,97],[-4,87],[7,92],[11,103],[-16,109]]){
+    r(x+dx-5,dy-4,11,8,"#a55f83");r(x+dx-3,dy-6,6,12,"#d98dac");r(x+dx-1,dy-1,3,3,"#f8d8d0");
+   }
+  }
  }
  // Platform and stylized cobblestone approach. The visible enemy stands above it.
  poly(P.ink,[[0,178],[42,166],[198,166],[240,178],[240,260],[0,260]]);

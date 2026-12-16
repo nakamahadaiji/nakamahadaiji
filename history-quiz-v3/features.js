@@ -34,7 +34,13 @@ const V2=(()=>{
   // A saved upper card or an actual completed result is enough evidence for lower awards.
   const candidates=[...d.history,...Object.values(d.cards).map(c=>c?.record)].filter(Boolean).sort((a,b)=>a.at-b.at);
   candidates.forEach(r=>[...earnedStandard(r,edition),...Review.earned(r,edition)].forEach(def=>putCard(d.cards,def,r)));
+  // Retroactive secret unlock also works for old saves and merged device histories.
+  grantSecret(d,edition);
   return d;
+ }
+ function grantSecret(profile,edition=ACTIVE){
+  const def=Review.secretDef(edition),rec=Review.secretRecord(profile,edition);
+  return def&&rec&&putCard(profile.cards,def,rec)?def:null;
  }
  const uniqHistory=rows=>[...new Map(rows.filter(x=>x&&typeof x.id==="string"&&Number.isFinite(x.at)&&x.total>0&&x.correct>=0&&x.correct<=x.total).map(x=>[x.id,x])).values()].sort(byDate).slice(0,30);
  function sanitize(raw,edition=ACTIVE){
@@ -69,12 +75,17 @@ const V2=(()=>{
   const full=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.win||g.lives===0;
   const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:EDITION,wrongQuestions:(g.results||[]).filter(x=>!x.correct).map(x=>({id:x.id,t:x.t,diff:g.diff}))};
   stats.history=uniqHistory([r,...stats.history]);g.awards=[];
+  const previous=Review.current(stats,ACTIVE);
   const earned=g.quest?(g.win&&full?[cardDef(r)]:[]):g.review?[]:earnedStandard(r);
   for(const d of earned){if(putCard(stats.cards,d,r))g.awards.push(d.title)}
   if(g.review&&ACTIVE.reviewCharacter){
    const memory={id:r.id+":memory",at:r.at,mode:"memory",title:"復習",edition:EDITION,range:"review",score:0,correct:Review.count(stats,ACTIVE),total:ACTIVE.total,win:true,full:true};
    for(const d of Review.earned(memory,ACTIVE))if(putCard(stats.cards,d,memory))g.awards.push(d.title);
   }
+  const secret=grantSecret(stats,ACTIVE);
+  if(secret)g.awards.push(secret.title);
+  const evolved=Review.current(stats,ACTIVE);
+  if(evolved&&evolved.id!==previous?.id)g.evolution=evolved;
   queueCloud();
  }
  function queueCloud(){window.ankiCloud?.queue?.()}
@@ -83,7 +94,12 @@ const V2=(()=>{
   const root=app.querySelector(".receipt-actions")||app.querySelector(".summary")||app.querySelector(".quest-result");
   if(!root)return;
   const wrap=document.createElement("div");wrap.className="result-awards";
-  wrap.innerHTML=(g.awards?.length?'<span class="award-label">新しいカード獲得</span><strong>'+g.awards.map(esc).join(" ／ ")+'</strong>':'<span>成績を保存しました</span>')+'<button class="secondary" data-view="collection">カードを見る</button>';
+  const e=g.evolution;
+  if(e){
+   wrap.classList.add("evolution-award");
+   wrap.innerHTML='<div class="evolution-message">'+(!g.review?'<canvas class="evolution-pixel" width="64" height="64" aria-hidden="true"></canvas>':'')+'<div><span class="award-label">'+(e.secret?"秘められた姿が覚醒":"進化達成")+'</span><strong>'+esc(e.title+" "+e.character.name)+'</strong>'+rarityMarkup(e)+'</div></div><button class="secondary" data-view="collection">カードを見る</button>';
+   if(!g.review)Review.draw(wrap.querySelector(".evolution-pixel"),e.tier,e.character);
+  }else wrap.innerHTML=(g.awards?.length?'<span class="award-label">新しいカード獲得</span><strong>'+g.awards.map(esc).join(" ／ ")+'</strong>':'<span>成績を保存しました</span>')+'<button class="secondary" data-view="collection">カードを見る</button>';
   const count=window.Worksheet?.fromResult(g).length||0;
   if(count){const button=document.createElement("button");button.className="personal-print-action result-print";button.dataset.worksheet="result";button.innerHTML="<span><strong>個人別復習プリント</strong><small>今回間違えた "+count+"問</small></span><span aria-hidden=\"true\">›</span>";root.appendChild(button)}
   root.appendChild(wrap);
@@ -105,24 +121,49 @@ const V2=(()=>{
    '<span class="rarity-filled" aria-hidden="true">'+'★'.repeat(n)+'</span>'+
    '<span class="rarity-empty" aria-hidden="true">'+'☆'.repeat(5-n)+'</span></span>';
  }
- function renderCard(d,r,i,sample=false,edition=ACTIVE){
+ function renderCard(d,r,i,sample=false,edition=ACTIVE,options={}){
   const locked=!r,rank=rankClass[d.rank]||"gold";
   const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
   const scope=r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"";
-  const memory=d.mode==="memory", enemyName=memory?d.character.epithet+" "+d.character.name:d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
-  return '<article class="collect-card '+rank+(memory?" memory-card":"")+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span>'+rarityMarkup(d)+'</div><div class="collect-edition">'+esc(r?.edition||edition.title)+'</div><h3>'+esc(d.title)+'</h3><div class="collect-enemy">'+esc(enemyName)+'</div><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+((d.mode==="oni"||memory)?64:32)+'" height="'+((d.mode==="oni"||memory)?64:32)+'" aria-label="'+esc(enemyName)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">'+(memory?"学":"討")+'</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' '+(memory?"語定着":"問正解")+'</span><b>'+(memory?"":r.score.toLocaleString("ja-JP")+" 点")+'</b></div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div>'+(memory&&r&&d.character.intro?'<p class="review-card-intro">'+esc(d.character.intro)+'</p>':"")+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
+  const memory=d.mode==="memory",concealed=memory&&locked&&d.tier>0&&!sample;
+  const enemyName=memory?d.character.name:d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
+  const name=concealed?"？？？":d.title;
+  const state=options.current?"現在の姿":options.next?"次の姿":d.secret?"秘伝":d.level;
+  const record=r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' '+(memory?"語定着":"問正解")+'</span>'+(memory?'':'<b>'+r.score.toLocaleString("ja-JP")+' 点</b>')+'</div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>';
+  return '<article class="collect-card '+rank+(memory?" memory-card":"")+(d.secret?" secret-card":"")+(options.current?" evolution-current":"")+(options.next?" evolution-next":"")+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(state)+'</span>'+rarityMarkup(d)+'</div><div class="collect-edition">'+esc(r?.edition||edition.title)+'</div><h3>'+esc(name)+'</h3><div class="collect-enemy">'+esc(enemyName)+'</div><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+((d.mode==="oni"||memory)?64:32)+'" height="'+((d.mode==="oni"||memory)?64:32)+'" aria-label="'+esc(concealed?"未獲得の進化姿":enemyName)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">'+(d.secret?"秘":memory?"学":"討")+'</span>')+'</div><div class="collect-record">'+record+'</div>'+(memory&&r&&d.character.intro?'<p class="review-card-intro">'+esc(d.character.intro)+'</p>':"")+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
  }
- function drawCard(d,i){const canvas=$("#collect-"+i);if(d.mode==="oni")drawResultBoss(canvas,d.tier);else if(d.mode==="memory")Review.draw(canvas,d.tier,d.character);else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas)}
+ function drawCard(d,i,concealed=false){
+  const canvas=$("#collect-"+i);
+  if(d.mode==="oni")drawResultBoss(canvas,d.tier);
+  else if(d.mode==="memory")Review.draw(canvas,concealed?0:d.tier,d.character);
+  else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas);
+ }
  function catalogFor(edition,profile){
   const standard=cardDefs(edition);
+  const review=Review.defs(edition);
+  const secret=Review.secretDef(edition);
+  if(secret&&profile.cards[secret.id]?.record)review.push(secret);
   const special=Object.values(profile.cards).filter(c=>c?.definition?.mode==="quest"&&sameEdition(c.record,edition)).map(c=>c.definition);
-  const catalog=[...standard,...Review.defs(edition),...special],got=catalog.filter(d=>profile.cards[d.id]?.record&&sameEdition(profile.cards[d.id].record,edition)).length;
-  return {edition,profile,catalog,got};
+  const catalog=[...review,...standard,...special],got=catalog.filter(d=>profile.cards[d.id]?.record&&sameEdition(profile.cards[d.id].record,edition)).length;
+  return {edition,profile,catalog,review,standard,special,got};
+ }
+ // Shared layout for chapter and archive; the current evolution is marked, not a new menu.
+ function cardGroups(g,drawings){
+  const render=(d,options={})=>{
+   const n=drawings.length,r=g.profile.cards[d.id]?.record;
+   drawings.push([d,n,!r&&d.mode==="memory"&&d.tier>0]);
+   return renderCard(d,r,n,false,g.edition,options);
+  };
+  const current=Review.current(g.profile,g.edition),next=g.review.find(d=>!d.secret&&!g.profile.cards[d.id]);
+  const count=Review.count(g.profile,g.edition);
+  const memory=g.review.length?'<section class="card-group evolution-group"><div class="card-group-head"><h3>復習進化 <small>'+esc(g.edition.reviewCharacter.name)+'</small></h3><span class="memory-count">定着 <b>'+count+'</b> / '+g.edition.total+'語</span></div><div class="evolution-track" role="progressbar" aria-label="定着した語句" aria-valuemin="0" aria-valuemax="'+g.edition.total+'" aria-valuenow="'+count+'"><span style="width:'+Math.min(100,100*count/g.edition.total)+'%"></span></div><div class="collect-grid evolution-grid">'+g.review.map(d=>render(d,{current:current?.id===d.id,next:next?.id===d.id})).join("")+'</div></section>':'';
+  const group=(title,cards)=>cards.length?'<section class="card-group"><div class="card-group-head"><h3>'+title+'</h3></div><div class="collect-grid">'+cards.map(d=>render(d)).join("")+'</div></section>':'';
+  return memory+group("討伐カード",g.standard)+group("限定カード",g.special);
  }
  function collection(){
-  const group=catalogFor(ACTIVE,stats),{catalog,got}=group;
-  app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>'+esc(EDITION)+'</p></div><div class="collection-counter"><strong>'+got+' / '+catalog.length+'</strong><span>枚獲得</span></div></div><div class="collect-grid">'+catalog.map((d,i)=>renderCard(d,stats.cards[d.id]?.record,i,false,ACTIVE)).join("")+'</div></section>';
-  catalog.forEach(drawCard);
+  const g=catalogFor(ACTIVE,stats),drawings=[];
+  app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>'+esc(EDITION)+'</p></div><div class="collection-counter"><strong>'+g.got+' / '+g.catalog.length+'</strong><span>枚獲得</span></div></div>'+cardGroups(g,drawings)+'</section>';
+  drawings.forEach(([d,n,concealed])=>drawCard(d,n,concealed));
  }
  function allGroups(){return window.ANKI_EDITIONS.map(e=>catalogFor(e,readStats(e.storageKey,e)))}
  // Original pixel-art backdrop for the game's opening screen.
@@ -152,15 +193,16 @@ const V2=(()=>{
   titleLandscape($("#title-landscape"));drawEnemy(0,"easy",$("#title-minion"));drawEnemy(2,"hard",$("#title-dragon"));drawEnemy(2,"challenge",$("#title-boss"));
  }
  function allCollection(){
-  const groups=allGroups(),total=groups.reduce((n,g)=>n+g.catalog.length,0),got=groups.reduce((n,g)=>n+g.got,0);let index=0;const drawings=[];
-  app.innerHTML='<div class="all-collection"><div class="all-collection-head"><button class="secondary" data-view="title">タイトルへ</button><div><h1>すべての称号</h1><p>獲得 '+got+' / '+total+' 枚</p></div></div>'+groups.map(g=>'<section class="pagebox collection-page global-edition"><div class="pagehead"><h2>'+esc(g.edition.title)+'</h2><strong>'+g.got+' / '+g.catalog.length+' 枚</strong></div><div class="collect-grid">'+g.catalog.map(d=>{const n=index++;drawings.push([d,n]);return renderCard(d,g.profile.cards[d.id]?.record,n,false,g.edition)}).join("")+'</div></section>').join("")+'</div>';
-  drawings.forEach(([d,n])=>drawCard(d,n));
+  const groups=allGroups(),total=groups.reduce((n,g)=>n+g.catalog.length,0),got=groups.reduce((n,g)=>n+g.got,0),drawings=[];
+  app.innerHTML='<div class="all-collection"><div class="all-collection-head"><button class="secondary" data-view="title">タイトルへ</button><div><h1>すべての称号</h1><p>獲得 '+got+' / '+total+' 枚</p></div></div>'+groups.map(g=>'<section class="pagebox collection-page global-edition"><div class="pagehead"><h2>'+esc(g.edition.title)+'</h2><strong>'+g.got+' / '+g.catalog.length+' 枚</strong></div>'+cardGroups(g,drawings)+'</section>').join("")+'</div>';
+  drawings.forEach(([d,n,concealed])=>drawCard(d,n,concealed));
  }
  function previewRainbow(){
   if(new URLSearchParams(location.search).get("review")==="1"&&ACTIVE.reviewCharacter){
-   const cards=Review.defs(ACTIVE);
-   app.innerHTML='<section class="pagebox collection-page review-sample"><div class="pagehead"><h2>'+esc(ACTIVE.reviewCharacter.epithet+" "+ACTIVE.reviewCharacter.name)+'</h2></div><div class="collect-grid">'+cards.map((d,i)=>renderCard(d,{mode:"memory",title:"復習",edition:EDITION,score:0,correct:Math.ceil(ACTIVE.total*d.threshold),total:ACTIVE.total},i,true,ACTIVE)).join("")+'</div></section>';
-   cards.forEach(drawCard);return;
+   const cards=Review.defs(ACTIVE),secret=Review.secretDef(ACTIVE);
+   if(secret&&new URLSearchParams(location.search).get("secret")==="1")cards.push({...secret,threshold:1});
+   app.innerHTML='<section class="pagebox collection-page review-sample"><div class="pagehead"><h2>'+esc(ACTIVE.reviewCharacter.name+"　進化の姿")+'</h2></div><div class="collect-grid evolution-grid">'+cards.map((d,i)=>renderCard(d,{mode:"memory",title:"復習",edition:EDITION,score:0,correct:Math.ceil(ACTIVE.total*d.threshold),total:ACTIVE.total},i,true,ACTIVE)).join("")+'</div></section>';
+   cards.forEach((d,i)=>drawCard(d,i));return;
   }
   const d=defs.at(-1),r={mode:"oni",title:"鬼",edition:EDITION,score:22700,correct:115,total:115};
   app.innerHTML='<div class="card-demo"><h2>星5カードの見本</h2>'+renderCard(d,r,0,true)+'</div>';

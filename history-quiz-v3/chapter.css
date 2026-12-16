@@ -49,3 +49,5 @@ body[data-edition] .panel .primary:disabled{box-shadow:none}
  body[data-edition] .shell{box-shadow:0 3px 0 #110e19}
  body[data-edition] .game-nav .nav.active{border-bottom-width:3px}
 }
+
+body[data-edition] .arena[data-scene="review"]{--scene-accent:#f9d1de;--scene-line:#aa8ba8}

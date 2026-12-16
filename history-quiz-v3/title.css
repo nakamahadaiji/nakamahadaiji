@@ -63,3 +63,14 @@
 @media(max-width:350px){.title-hero{height:280px}.title-hero-copy p{font-size:11px}.title-characters{height:157px}.edition-tile{padding:12px 8px}.edition-go{font-size:12px}}
 
 .title-playtime{text-align:center;margin:17px 0 0;color:#c9c1b2;font-size:12px;font-weight:700;letter-spacing:.03em}
+
+/* Keep the opening screen calm and make the chapter action fit even narrow phones. */
+.edition-tile-copy{min-width:0}
+.edition-tile h3{overflow-wrap:break-word;word-break:normal}
+@media(max-width:640px){
+ .title-page main[data-screen="title"]{margin:12px auto 24px}
+ .edition-tile{gap:10px}
+ .edition-tile h3{font-size:clamp(19px,5.1vw,23px);line-height:1.3}
+ .edition-go{min-height:42px}
+ .title-playtime{font-size:12px;margin-top:18px;padding-bottom:env(safe-area-inset-bottom,0px)}
+}

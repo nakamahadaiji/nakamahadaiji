@@ -2,14 +2,18 @@
 .personal-print-action{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 16px;margin:0 0 16px;border:1px solid #777a74;background:#f5f6f2;color:var(--ink);text-align:left;min-height:58px}
 .personal-print-action strong{display:block;font-size:17px}.personal-print-action small{display:block;color:#666d66;font-size:12px;margin-top:2px}.personal-print-action>span:last-child{font-size:27px;line-height:1}.personal-print-action:not(:disabled):hover{background:#e7ece5;border-color:#323932}.personal-print-action:disabled{opacity:.55}
 .result-print{margin:0;background:#fff9eb;border-color:#b99f64;color:#483c25}.history-print{justify-self:start;grid-column:1/-1;background:transparent;color:#444a45;border:1px solid #b9bcb6;padding:6px 12px;font-size:13px}
-.ws-print-document{display:none}
-.worksheet-open{overflow:hidden}
-.worksheet-dialog{border:0;background:#eeefec;color:#222;max-height:100dvh;height:100%;width:min(850px,100%);max-width:100%;margin:auto;padding:0;overflow-y:auto;overscroll-behavior:contain}
-.worksheet-dialog::backdrop{background:#141716c9}
-.ws-toolbar{position:sticky;top:0;z-index:3;background:#f5f5f1;border-bottom:1px solid #bbb;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px}
-.ws-toolbar h2{font-size:22px;line-height:1.3}.ws-toolbar p{font-size:12px;color:#646860;margin-top:4px}.ws-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}.ws-actions button{min-width:0;white-space:nowrap}
+/* The preview is a normal page, not a dialog/top-layer or a popup. */
+body.worksheet-open{background:#e9eae6!important;background-image:none!important;display:block!important;color:#222}
+body.worksheet-open> :not(.worksheet-view){display:none!important}
+.worksheet-view{width:min(870px,100%);margin:auto;background:#eeefec;color:#222;min-height:100vh}
+.ws-toolbar{position:sticky;top:0;z-index:3;background:#f5f5f1;border-bottom:1px solid #bbb;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;padding:15px 20px}
+.ws-toolbar h2{font-size:22px;line-height:1.3}.ws-toolbar p{font-size:13px;color:#646860;margin-top:4px}
+.ws-actions{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:8px}.ws-actions button{min-width:0;min-height:44px;white-space:nowrap;padding:10px 16px}
+.ws-toolbar .ws-status{grid-column:1/-1;margin:0;font-size:13px;line-height:1.5}
+.ws-ready{grid-column:1/-1;justify-self:start;color:#255e84;font-size:14px;font-weight:900;text-decoration:underline;text-underline-offset:3px;padding:3px 0}
+.ws-ready[hidden],.ws-status[hidden]{display:none}
 .ws-preview{padding:20px;display:grid;gap:20px}
-.ws-sheet{width:100%;max-width:210mm;margin:0 auto;min-height:275mm;background:white;box-shadow:0 2px 7px #0002;padding:13mm 14mm;color:#111;font-size:11pt;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
+.ws-sheet{width:100%;max-width:210mm;margin:0 auto;min-height:297mm;background:white;box-shadow:0 2px 7px #0002;padding:13mm 14mm;color:#111;font-size:11pt;font-weight:400;line-height:1.5;overflow-wrap:anywhere}
 .ws-sheet-head{border-bottom:1.5pt solid #252525;padding-bottom:3mm;display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;margin-bottom:3mm}
 .ws-sheet-head small{font-size:9pt;font-weight:700}.ws-sheet-head h2{font-size:20pt;line-height:1.35;letter-spacing:.02em}.ws-page-number{font-size:9pt;white-space:nowrap}
 .ws-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:9pt;gap:2mm 6mm;margin-bottom:3mm}.ws-meta i{display:inline-block;width:32mm;border-bottom:.5pt solid #444}
@@ -18,17 +22,23 @@
 .ws-questions>li{padding:2.5mm 0 3mm;min-height:23mm}.ws-num{font-size:11pt;font-weight:700;padding-top:1mm}
 .ws-label{font-size:10pt;font-weight:400}.ws-prompt{font-weight:700;font-size:11pt;line-height:1.5;margin:1mm 0 0}
 .ws-writing{border-bottom:.6pt solid #333;height:8mm;margin-top:1mm}.ws-answers>li{border-bottom:.5pt solid #ddd;padding:2mm 0;font-size:10pt}.ws-answers strong{font-weight:700}.ws-answers p,.ws-answers small{font-size:9pt;color:#444}
-@media(max-width:640px){
- .ws-toolbar{padding:11px 10px;gap:6px}.ws-toolbar h2{font-size:16px}.ws-toolbar p{font-size:11px}.ws-actions{gap:5px}.ws-actions button{padding:9px 8px;font-size:13px}
- .ws-preview{padding:8px;gap:10px}.ws-sheet{padding:6mm 5mm;min-height:0}.ws-sheet-head{gap:2mm}.ws-sheet-head h2{font-size:17pt}.ws-meta i{width:22mm}
+@media screen and (max-width:640px){
+ .ws-toolbar{grid-template-columns:1fr;padding:12px 12px 10px;gap:9px}
+ .ws-toolbar h2{font-size:19px}.ws-toolbar p{font-size:12px}
+ .ws-actions{grid-template-columns:1fr 1fr 1.4fr;gap:7px}.ws-actions button{padding:9px 8px;font-size:15px;min-height:44px}
+ .ws-preview{padding:9px;gap:12px}.ws-sheet{padding:7mm 5mm;min-height:0}
+ .ws-sheet-head{gap:2mm}.ws-sheet-head h2{font-size:17pt}.ws-meta i{width:22mm}
+ .ws-meta{gap:1mm 3mm}.ws-sheet-head small{font-size:9pt}
+ .ws-questions>li,.ws-answers>li{grid-template-columns:6mm minmax(0,1fr)}
+ .ws-questions>li{padding:3mm 0}.ws-label{font-size:10pt}.ws-prompt{font-size:11pt}
 }
 @page{size:A4 portrait;margin:13mm 14mm}
 @media print{
- html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important;background:white!important;display:block!important;color:#111!important}
- body.worksheet-open>*:not(.ws-print-document){display:none!important}
- body.worksheet-open .ws-print-document{display:block!important;width:100%;height:auto;margin:0;padding:0;overflow:visible}
- .worksheet-dialog::backdrop{display:none!important;background:transparent!important}
+ html,body.worksheet-open{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible!important;background:white!important;display:block!important;color:#111!important}
+ body.worksheet-open> :not(.worksheet-view){display:none!important}
+ body.worksheet-open .worksheet-view{display:block!important;width:auto;max-width:none;min-height:0;margin:0;padding:0;overflow:visible;background:white}
  .ws-toolbar{display:none!important}.ws-preview{display:block;padding:0;margin:0;overflow:visible}
  .ws-sheet{box-shadow:none;min-height:0;width:auto;max-width:none;margin:0;padding:0;break-after:page;page-break-after:always;overflow:visible;color:#111;background:white}
  .ws-sheet:last-child{break-after:auto;page-break-after:auto}
+ .ws-questions>li,.ws-answers>li{break-inside:avoid;page-break-inside:avoid}
 }

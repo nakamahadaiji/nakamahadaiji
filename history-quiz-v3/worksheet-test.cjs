@@ -86,3 +86,16 @@ const sameName=m.run('DATA.find(x=>DATA.filter(d=>d.name===x.name).length>1).nam
 m.run('stats=V2.defaultStats();const dup=DATA.filter(d=>d.name==='+JSON.stringify(sameName)+');Review.record(stats,dup[0],"name",true,false,testingDay1);Review.record(stats,dup[1],"feature",true,true,testingDay2)');
 assert.equal(m.run('Review.count(stats)'),1);
 console.log("PASS: review cards, 5 rarities, same character, 10-question limit, different-day/pattern mastery, correct-only review, merge, no card loss and 115 distinct terms.");
+
+// Star-only presentation must apply to all card collections, including legacy saved quests.
+const stars=html=>[...html.matchAll(/aria-label="レア度 (\d) \/ 5"/g)].map(m=>Number(m[1]));
+b.run('changeView("collection")');
+assert.deepEqual(stars(b.html()),[1,2,3,2,3,4,5,1,2,3,4,5]);
+b.run('changeView("allcards")');
+assert.deepEqual(stars(b.html()),[1,2,3,2,3,4,5,1,2,3,4,5,1,2,3,2,3,4,5,3]);
+assert.ok(b.html().includes('aria-hidden="true">★★★★★</span>'));
+assert.ok(b.html().includes('aria-hidden="true">☆☆☆☆</span>'));
+assert.ok(!/<span class="collect-rank">(?:銅|銀|金|白金|虹)<\/span>/.test(b.html()));
+assert.equal(b.run('Object.keys(stats.cards).length'),7);
+assert.equal(db.get("anki-tobatsu-v2"),old);
+console.log("PASS: five-star ratings on all regular, review, and legacy quest cards; previous awards unchanged.");

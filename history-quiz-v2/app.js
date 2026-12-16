@@ -1,0 +1,423 @@
+"use strict";
+const DATA=window.PRINT_DATA;
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const STAGES=[
+ {name:"石の番人",hp:3,body:"#738c80",light:"#a9c2a3",dark:"#465b53",eye:"#f3be52"},
+ {name:"青銅の魔像",hp:4,body:"#629798",light:"#a2c3b2",dark:"#35595d",eye:"#efc463"},
+ {name:"歴史の魔王",hp:5,body:"#94534e",light:"#d98b68",dark:"#613d41",eye:"#ffe48b"}
+];
+const ENEMIES={
+ easy:[
+  {name:"小さな石像",body:"#87a991",light:"#c4e4af",dark:"#4e755a",eye:"#f9d477"},
+  {name:"土の小人",body:"#c19769",light:"#f0cb8e",dark:"#865c3b",eye:"#fff0a8"},
+  {name:"森の番人",body:"#609662",light:"#a8d88b",dark:"#315c41",eye:"#f7d674"}
+ ],
+ normal:STAGES,
+ hard:[
+  {name:"黒鉄の戦士",body:"#69717e",light:"#b1b9c9",dark:"#363d50",eye:"#ffbd5a"},
+  {name:"雷の魔獣",body:"#8c699e",light:"#c9a8e9",dark:"#47375f",eye:"#ffe476"},
+  {name:"古代の龍",body:"#a54441",light:"#f39865",dark:"#602b36",eye:"#ffc955"}
+ ]
+};
+const CHALLENGE_ENEMY={name:"前岡先生",title:"全知天魔王",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb"};
+const stagesFor=d=>ENEMIES[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
+const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
+const TYPES={name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
+const TYPE_KEYS=Object.keys(TYPES);
+const ambiguousName=d=>DATA.filter(x=>x.name===d.name).length>1;
+// Challenge uses one entry per distinct printed term, including one random row for a name listed twice.
+const CHALLENGE_GROUPS=new Map();
+for(const d of DATA){
+ if(!CHALLENGE_GROUPS.has(d.name))CHALLENGE_GROUPS.set(d.name,[]);
+ CHALLENGE_GROUPS.get(d.name).push(d);
+}
+const challengeTotal=CHALLENGE_GROUPS.size;
+const storeKey="anki-tobatsu-v2";
+let activeStoreKey=storeKey;
+let stats=V2.readStats(activeStoreKey);
+const save=()=>{try{localStorage.setItem(activeStoreKey,JSON.stringify(stats))}catch{};syncHeader()};
+const saveChallenge=()=>{if(game?.challenge&&!game.finished)stats.challengeRun={...game,source:undefined,version:3};save()};
+const missed=()=>DATA.filter(d=>stats.records[d.id]?.wrong>0&&!stats.records[d.id]?.mastered);
+const syncHeader=()=>{$("#best").textContent=stats.best;$("#missCount").textContent=missed().length};
+let view="home",range="all",diff="easy",libraryRange="all",search="",starFilter=0,game=null;
+const esc=(v)=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+function challengeDeck(){
+ const groups=shuffle([...CHALLENGE_GROUPS.values()]);
+ let formats=[];
+ return groups.map(rows=>{
+   if(!formats.length)formats=shuffle(TYPE_KEYS);
+   const d=rows[Math.floor(Math.random()*rows.length)];
+   return {id:d.id,t:formats.shift()};
+ });
+}
+const unique=(a,key)=>[...new Map(a.map(o=>[key(o),o])).values()];
+const category=(d)=>d.kind==="寺院"?"寺院":d.name.includes("古墳")||d.name==="吉見百穴"?"古墳":"遺跡";
+const inRange=(d,r)=>r==="all"||r==="temple"&&d.kind==="寺院"||r==="site"&&d.kind==="遺跡・古墳"||r==="arch"&&category(d)==="遺跡"||r==="tomb"&&category(d)==="古墳"||r==="review"&&missed().some(x=>x.id===d.id);
+const pool=()=>diff==="oni"?DATA:DATA.filter(d=>inRange(d,range)&&d.stars>=DIFF[diff].stars);
+const stars=d=>"★".repeat(d.stars)+"☆".repeat(3-d.stars);
+const periodText=d=>d.kind==="寺院"?d.period:d.section+(d.period==="旧石器"?"":"・"+d.period.replace("※",""));
+const quizPeriod=d=>game.diff==="easy"&&d.kind!=="寺院"?d.section:periodText(d);
+const showReading=()=>game?.diff==="easy"||game?.hint;
+const niceName=(d,reading=false)=>esc(d.name)+(reading?'<span class="reading">'+esc(d.reading)+'</span>':"");
+function changeView(v){
+  if(v===view)return;
+  if(view==="battle"&&game&&!game.finished&&v!=="battle"&&!confirm(game.challenge?"中断しますか？ 続きから再開できます。":"バトルを中断しますか？"))return;
+  if(view==="battle"&&game?.challenge&&!game.finished&&v!=="battle")saveChallenge();
+  view=v;game=v==="battle"?game:null;
+  document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.view===v||v==="battle"&&b.dataset.view==="home"||v==="result"&&b.dataset.view==="home"));
+  render();window.scrollTo({top:0,behavior:"instant"});
+}
+function seg(key,items,value,locked=false){return '<div class="seg '+(items.length===3?'three':items.length===4?'four':'five')+(locked?' locked':'')+'">'+items.map(([id,label,sub])=>'<button data-setting="'+key+'" data-value="'+id+'" class="'+(value===id?'selected':'')+'" aria-pressed="'+(value===id)+'" '+(locked?'disabled':'')+'>'+esc(label)+(sub?'<span class="segsub">'+esc(sub)+'</span>':'')+'</button>').join("")+'</div>'}
+function challengeArena(preview=false){
+ const total=challengeTotal,g=preview?(stats.challengeRun||{hp:total,attempts:0,qNumber:0,score:0,streak:0}):game,pct=100*g.hp/total;
+ return '<aside class="arena difficulty-challenge" id="arena"><div class="arenahead"><span class="label">難易度：鬼</span><span class="stagecounter">'+(preview?(g.attempts?'<b>'+g.attempts+'</b> / '+total+' 問':'全 <b>'+total+'</b> 問'):'<b>'+g.qNumber+'</b> / '+total+' 問')+'</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="48" height="48" aria-label="'+CHALLENGE_ENEMY.title+CHALLENGE_ENEMY.name+'"></canvas></div><div class="enemytag boss-title">'+CHALLENGE_ENEMY.title+'</div><div class="enemyname">'+CHALLENGE_ENEMY.name+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+g.hp+' / '+total+'</strong></div><div class="hp challenge-hp"><span style="width:'+pct+'%"></span></div></div><div class="arena-foot"><div class="small-stat">残り問題<strong>'+(total-g.attempts)+'</strong></div><div class="score-area"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></div></aside>';
+}
+function arena(stage=0,hp=STAGES[stage].hp,preview=false){
+  if(!preview&&game?.quest)return V2.questArena(game);
+  if(!preview&&game?.challenge)return challengeArena();
+  const difficulty=preview?diff:game?.diff||diff,stages=stagesFor(difficulty),st=stages[stage],lives=preview?DIFF[diff].lives:game?.lives??DIFF[diff].lives,max=preview?lives:game?.maxLives??lives;
+  return '<aside class="arena difficulty-'+difficulty+'" id="arena"><div class="arenahead"><span class="label">討伐ミッション</span><span class="stagecounter">第 <b>'+(stage+1)+'</b> / 3 戦</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="32" height="32" aria-label="'+esc(st.name)+'"></canvas></div><div class="enemytag">'+(stage===2?"最終ボス":"敵")+'</div><div class="enemyname">'+esc(st.name)+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+hp+' / '+st.hp+'</strong></div><div class="hp">'+Array.from({length:st.hp},(_,i)=>'<span class="'+(i<hp?'full':'')+'"></span>').join("")+'</div></div><div class="stages">'+stages.map((s,i)=>'<div class="stage '+(i<stage?'done':i===stage?'current':'')+'"><span>第'+(i+1)+'戦</span><strong>'+(i<stage?'撃破':esc(s.name))+'</strong></div>').join("")+'</div><div class="arena-foot"><div><span class="small-stat">自分の体力</span><span class="hearts" aria-label="残り'+lives+'">'+Array.from({length:max},(_,i)=>'<span class="'+(i>=lives?'lost':'')+'">♥</span>').join("")+'</span></div><div class="score-area"><div class="small-stat">得点<strong>'+(game?.score||0)+'</strong></div><div class="small-stat">連続正解<strong>'+(game?.streak||0)+'</strong></div></div></div></aside>';
+}
+function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,canvas=$("#enemy")){
+ if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ if(difficulty==="challenge"){
+  // Original 48px teacher-boss character. Gold-trimmed academic robe, crown, red bow tie and book.
+  const O="#16171e",G="#d3a440",GL="#ffe29a",GD="#8d5c22",HAIR="#24232c",HAIRL="#41404a",SKIN="#e4a875",SKINL="#ffcf9f",SKIND="#ad6e53",CAPE="#7f2639",CAPEL="#b3414b",COAT="#30303d",COATL="#555464",WHITE="#f5e9d1";
+  // Golden rays behind the teacher.
+  rect(22,0,4,3,GL);rect(6,7,3,3,G);rect(39,7,3,3,G);rect(1,22,3,3,GL);rect(44,22,3,3,GL);rect(6,36,3,3,G);rect(39,36,3,3,G);
+  // Sweeping robe and stepped gold borders.
+  rect(12,23,24,17,O);rect(8,27,32,15,O);rect(5,33,38,10,O);rect(3,39,42,4,O);
+  rect(13,24,22,16,CAPE);rect(9,28,30,13,CAPE);rect(6,34,36,8,CAPE);rect(4,40,40,2,GD);
+  rect(10,28,2,10,CAPEL);rect(36,28,2,10,CAPEL);rect(6,34,2,7,G);rect(40,34,2,7,G);
+  rect(16,37,7,9,O);rect(25,37,7,9,O);rect(17,38,5,6,COAT);rect(26,38,5,6,COAT);
+  rect(14,44,9,3,O);rect(25,44,9,3,O);rect(15,44,7,1,COATL);rect(26,44,7,1,COATL);
+  // Human face and hairstyle, intentionally stylized rather than an actual likeness.
+  rect(16,7,16,17,O);rect(14,10,20,11,O);rect(17,8,14,15,SKIN);rect(15,12,2,8,SKIND);rect(31,12,2,8,SKIND);
+  rect(18,10,12,10,SKINL);rect(18,20,12,2,SKIN);rect(20,22,8,3,SKIND);
+  rect(15,7,18,7,HAIR);rect(17,5,14,3,HAIR);rect(15,8,4,9,HAIR);rect(29,8,4,8,HAIR);
+  rect(18,7,10,2,HAIRL);rect(19,9,7,2,HAIR);rect(19,11,3,2,HAIR);
+  // Golden crown, bold eyes, an amused expression.
+  rect(16,2,16,5,O);rect(15,1,3,5,O);rect(22,0,4,6,O);rect(30,1,3,5,O);
+  rect(16,3,16,3,G);rect(16,2,2,3,GL);rect(23,1,2,4,GL);rect(30,2,2,3,GL);rect(22,4,4,2,"#be3748");
+  rect(19,14,4,1,O);rect(25,14,4,1,O);rect(19,16,3,2,O);rect(26,16,3,2,O);rect(20,16,1,1,WHITE);rect(27,16,1,1,WHITE);
+  rect(23,17,2,3,SKIND);rect(21,20,6,1,O);rect(22,21,4,1,WHITE);
+  // Gold-trimmed formal jacket and academic collar.
+  rect(14,25,20,13,O);rect(15,26,18,11,COAT);rect(17,26,14,3,COATL);
+  rect(18,25,12,4,WHITE);rect(20,28,8,6,WHITE);rect(21,29,6,2,CAPEL);rect(23,30,2,8,CAPE);
+  rect(15,26,2,11,G);rect(31,26,2,11,G);rect(17,35,14,1,GD);rect(23,33,2,2,GL);
+  // Left hand holding an open book; right hand raised, as though conducting a lesson.
+  rect(8,29,9,9,O);rect(9,30,7,7,COATL);rect(8,31,4,5,SKIN);
+  rect(4,29,12,11,O);rect(5,30,10,9,GD);rect(5,30,5,7,WHITE);rect(10,31,5,7,WHITE);
+  rect(9,31,1,7,G);rect(6,32,3,1,GD);rect(11,33,3,1,GD);rect(6,34,2,1,GD);rect(11,35,3,1,GD);
+  rect(33,26,6,10,O);rect(34,27,4,8,COATL);rect(37,22,5,9,O);rect(38,23,3,7,SKINL);rect(39,19,2,5,SKINL);rect(35,26,3,3,SKIN);
+  rect(33,29,4,2,G);return;
+ }
+ // Original 32x32 stone guardians: layered pixel silhouettes, stepped armour, no borrowed characters.
+ const outline="#11191a";
+ const body=(x,y,w,h)=>{rect(x-1,y,w+2,h,outline);rect(x,y-1,w,h+2,outline);rect(x,y,w,h,s.body);rect(x+1,y+1,w-2,2,s.light);rect(x,y+h-2,w,2,s.dark)};
+ // Separate silhouettes for each level: small creatures, stone guardians and armoured monsters.
+ const eye=(x,y,w=2)=>{rect(x,y,w,2,outline);rect(x,y,w-1||1,1,s.eye)};
+ if(difficulty==="easy"){
+  if(n===0){
+   // A squat, friendly little stone creature.
+   body(10,10,12,12);body(7,15,4,6);body(21,15,4,6);body(10,22,4,4);body(18,22,4,4);
+   rect(13,7,6,4,s.light);rect(12,13,2,3,outline);rect(18,13,2,3,outline);rect(12,13,1,1,s.eye);rect(18,13,1,1,s.eye);
+   rect(14,18,4,1,s.dark);rect(12,20,2,1,s.light);
+  }else if(n===1){
+   // A round clay figure with a broad cap and short feet.
+   body(9,11,14,11);body(6,7,20,5);body(11,4,10,4);body(5,16,4,5);body(23,16,4,5);body(10,22,5,5);body(17,22,5,5);
+   eye(12,14);eye(18,14);rect(14,18,4,1,s.dark);rect(8,9,16,1,s.eye);
+  }else{
+   // Leaf-crowned woodland guardian, rounded shoulders and wooden trunk.
+   body(9,11,14,12);body(6,16,4,6);body(22,16,4,6);body(9,23,5,5);body(18,23,5,5);
+   body(9,6,6,7);body(17,6,6,7);body(13,3,6,7);rect(15,2,2,4,s.light);
+   eye(12,14);eye(18,14);rect(14,19,4,1,s.dark);rect(15,21,2,5,s.dark);
+  }
+  return;
+ }
+ if(difficulty==="hard"){
+  if(n===0){
+   // Shield, spear and full-face helmet.
+   body(10,4,12,11);body(9,15,14,11);body(11,26,4,4);body(18,26,4,4);body(22,16,5,9);
+   rect(15,1,2,5,s.light);rect(11,8,10,4,outline);rect(12,9,3,1,s.eye);rect(17,9,3,1,s.eye);rect(15,12,2,3,s.light);
+   body(3,15,8,10);rect(4,17,6,5,s.dark);rect(6,16,2,8,s.light);rect(4,19,6,2,s.light);
+   rect(28,2,2,28,outline);rect(28,6,1,22,s.light);rect(26,3,5,3,s.light);rect(28,0,2,4,s.eye);
+   rect(12,17,8,2,s.light);rect(14,19,4,5,s.dark);
+  }else if(n===1){
+   // Four-legged storm beast with a jagged mane and lightning tail.
+   body(5,13,20,10);body(7,9,10,10);body(5,22,5,6);body(13,22,4,6);body(20,22,5,6);
+   body(3,7,5,8);body(10,5,5,6);body(16,8,5,5);rect(3,4,2,5,s.eye);rect(14,2,2,5,s.eye);
+   rect(6,13,7,3,outline);rect(7,14,2,1,s.eye);rect(11,14,1,1,s.eye);rect(4,17,6,3,s.light);rect(5,19,3,1,outline);
+   rect(24,13,4,4,outline);rect(26,9,3,7,s.body);rect(28,5,3,4,s.eye);rect(25,8,4,3,s.eye);rect(26,10,2,4,s.eye);
+   rect(14,14,3,6,s.light);rect(12,17,7,2,s.light);
+  }else{
+   // Winged dragon: horns, articulated wings and winding tail.
+   rect(1,8,3,12,outline);rect(3,5,3,13,outline);rect(6,8,3,13,outline);rect(9,12,4,10,outline);
+   rect(2,8,2,10,s.dark);rect(4,6,2,9,s.body);rect(6,9,3,10,s.dark);rect(8,12,4,7,s.body);
+   rect(28,8,3,12,outline);rect(26,5,3,13,outline);rect(23,8,3,13,outline);rect(19,12,4,10,outline);
+   rect(28,8,2,10,s.dark);rect(26,6,2,9,s.body);rect(23,9,3,10,s.dark);rect(20,12,4,7,s.body);
+   body(11,12,10,11);body(10,7,12,8);body(8,12,8,5);body(10,22,5,5);body(18,22,5,5);
+   rect(10,3,3,5,s.light);rect(20,3,3,5,s.light);rect(11,9,4,3,outline);rect(17,9,4,3,outline);rect(12,10,2,1,s.eye);rect(18,10,2,1,s.eye);
+   rect(9,14,6,1,outline);rect(12,15,2,2,s.eye);rect(13,17,6,5,s.light);rect(15,18,2,3,s.dark);
+   rect(23,21,3,5,outline);rect(23,25,6,3,outline);rect(27,23,4,4,outline);rect(29,20,2,5,s.light);rect(24,22,2,4,s.body);rect(24,26,5,1,s.body);
+  }
+  return;
+ }
+ if(n===0){
+  body(10,4,12,11);body(8,15,16,10);body(4,16,4,9);body(24,16,4,9);body(9,25,5,4);body(18,25,5,4);
+  rect(13,8,2,2,outline);rect(17,8,2,2,outline);rect(13,8,1,1,s.eye);rect(17,8,1,1,s.eye);rect(14,12,4,1,s.dark);rect(15,17,2,5,s.dark);rect(14,19,4,1,s.light);
+ }else if(n===1){
+  body(9,5,14,10);body(6,15,20,11);body(3,14,5,11);body(24,14,5,11);body(8,26,6,3);body(18,26,6,3);
+  rect(12,2,8,3,s.light);rect(8,5,3,3,s.dark);rect(21,5,3,3,s.dark);rect(11,9,4,2,outline);rect(17,9,4,2,outline);rect(12,9,2,1,s.eye);rect(18,9,2,1,s.eye);rect(12,18,8,5,s.dark);rect(15,19,2,3,s.eye);rect(4,18,3,1,s.light);rect(25,18,3,1,s.light);
+ }else{
+  body(8,5,16,10);body(6,15,20,11);body(2,15,5,12);body(25,15,5,12);body(7,26,7,4);body(18,26,7,4);
+  rect(7,2,3,5,s.light);rect(5,1,3,4,s.dark);rect(22,2,3,5,s.light);rect(24,1,3,4,s.dark);rect(12,3,8,2,s.light);
+  rect(10,8,5,3,outline);rect(17,8,5,3,outline);rect(11,9,3,1,s.eye);rect(18,9,3,1,s.eye);rect(13,13,6,1,outline);
+  rect(11,17,10,7,s.dark);rect(14,18,4,5,s.eye);rect(15,19,2,3,"#fff2bf");rect(3,16,3,2,s.light);rect(26,16,3,2,s.light);
+ }
+}
+function home(){
+ const oni=diff==="oni",count=oni?challengeTotal:pool().length,resume=oni&&!!stats.challengeRun;
+ const difficulties=[...Object.entries(DIFF).map(([k,x])=>[k,x.label,x.sub]),["oni","鬼","全"+challengeTotal+"問・前岡先生"]];
+ const counter=resume?'<strong>'+stats.challengeRun.attempts+'</strong> / '+challengeTotal+' 問':'<strong>'+count+'</strong> '+(oni?'問':'項目');
+ app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="print-links"><p>復習用プリント</p><div class="print-link-row"><a class="print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span>遺跡・古墳一覧</span><small>PDF</small></a><a class="print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span>寺院一覧</span><small>PDF</small></a></div></div></section></div>';
+ drawEnemy(oni?2:0,oni?"challenge":diff);V2.homeExtras();
+}
+function distractors(d,t,correct){
+ const all=DATA.filter(x=>x.id!==d.id&&(game.review||x.stars>=DIFF[game.diff].stars));
+ const within=all.filter(x=>x.kind===d.kind);
+ const val=x=>t==="name"?x.name:t==="pref"?x.prefecture:t==="period"?quizPeriod(x):t==="feature"?x.note:x.reading;
+ // A distractor must be a distinct printed value and cannot be another row for the same named place.
+ const valid=x=>x.name!==d.name&&val(x)!==correct;
+ let near=within.filter(x=>x.section===d.section&&valid(x)),rest=within.filter(valid),everyone=all.filter(valid);
+ let candidates;
+ if(game.diff==="hard")candidates=[...shuffle(near),...shuffle(rest),...shuffle(everyone)];
+ else if(game.diff==="easy")candidates=[...shuffle(within.filter(x=>x.section!==d.section&&valid(x))),...shuffle(rest),...shuffle(everyone)];
+ else candidates=[...shuffle(near),...shuffle(rest),...shuffle(everyone)];
+ if(t==="period"&&d.kind!=="寺院"&&game.diff!=="easy"){
+   // Use precise worksheet labels plus the era, not ambiguous overlapping choices in isolation.
+   candidates=[...shuffle(near),...candidates];
+ }
+ return unique(candidates,val).slice(0,3).map(x=>({text:val(x),reading:t==="name"?x.reading:"",id:x.id}));
+}
+function makeQuestion(d,t){
+ // Rows that share one site name span two periods; include the relevant printed feature if asking period.
+ let label="",prompt="",answer="";
+ if(t==="name"){label="この特徴に当てはまる名称は？";prompt=d.note;answer=d.name}
+ if(t==="pref"){label="この場所がある都道府県は？";prompt=d.name;answer=d.prefecture}
+ if(t==="period"){label=game.diff==="easy"&&d.kind!=="寺院"?"この遺跡・古墳が分類される時代は？":"この場所の時期・文化は？";prompt=ambiguousName(d)?d.name+"： "+d.note:d.name;answer=quizPeriod(d)}
+ if(t==="feature"){label="この名称に対応する特徴は？";prompt=ambiguousName(d)?d.name+"（"+d.section+"）":d.name;answer=d.note}
+ if(t==="reading"){label="この名称の読み方は？";prompt=d.name;answer=d.reading}
+ const ds=distractors(d,t,answer);
+ if(ds.length<3)throw Error("not enough answers");
+ const opts=shuffle([{text:answer,reading:t==="name"?d.reading:"",id:d.id,correct:true},...ds.map(x=>({...x,correct:false}))]);
+ return {d,t,label,prompt,answer,opts};
+}
+function nextQuestion(){
+ const g=game;let d,t;
+ if(g.challenge||g.quest){
+   const pair=g.deck.shift();if(!pair){finish();return}d=DATA.find(x=>x.id===pair.id);t=pair.t;
+ }else{
+   if(!g.deck.length)g.deck=shuffle(g.source);
+   d=g.deck.shift();
+   if(!g.typeDeck.length)g.typeDeck=shuffle(TYPE_KEYS);
+   t=g.typeDeck.shift();
+ }
+ g.q=makeQuestion(d,t);g.answered=false;g.selected=-1;g.hint=false;g.qNumber++;
+ if(g.challenge)saveChallenge();
+ render();
+}
+function startGame(review=false,challenge=!review&&diff==="oni"){
+ if(challenge)diff="oni";
+ if(challenge&&stats.challengeRun){
+   game={...stats.challengeRun,source:DATA};
+   view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
+ }
+ const source=challenge?DATA:review?missed():pool();
+ if(!source.length)return;
+ const dd=challenge?"hard":review?"normal":diff;
+ // Each challenge independently shuffles the terms and selects one randomized format per term.
+ const deck=challenge?challengeDeck():shuffle(source);
+ game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,stage:challenge?2:0,hp:challenge?challengeTotal:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
+ view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
+}
+function battle(){
+ const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.lives===0||g.hp===0&&g.stage===2;
+ const showNameReading=show&&q.t!=="name"&&q.t!=="reading";
+ const question=esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'');
+ const options=q.opts.map((a,i)=>{
+  let cl=g.answered?(a.correct?" correct":i===g.selected?" wrong":" dim"):"";
+  return '<button class="answer '+(q.t==="feature"?"small":"")+cl+'" data-answer="'+i+'" '+(g.answered?"disabled":"")+'><span class="num">'+(i+1)+'</span><span class="ansbody">'+esc(a.text)+(q.t==="name"&&show&&a.reading?'<span class="reading">'+esc(a.reading)+'</span>':'')+'</span></button>'
+ }).join("");
+ const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact"><strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
+ app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
+ drawEnemy(g.stage);
+}
+function answer(i){
+ const g=game;if(view!=="battle"||!g||g.answered||!g.q.opts[i])return;
+ if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return}
+ const q=g.q,correct=q.opts[i].correct;
+ g.answered=true;g.selected=i;g.attempts++;g.lastCorrect=correct;
+ const rec=stats.records[q.d.id]||{right:0,wrong:0,mastered:false};
+ if(correct){g.correct++;g.streak++;g.score+=100+Math.min(g.streak-1,5)*20;g.hp--;rec.right++;if(g.review)rec.mastered=true}
+ else{g.streak=0;if(!g.challenge&&!g.quest)g.lives--;rec.wrong++;rec.mastered=false}
+ rec.updatedAt=Date.now();stats.records[q.d.id]=rec;g.results.push({id:q.d.id,t:q.t,correct});if(g.challenge)saveChallenge();else save();render();
+ if(correct){const box=$("#enemybox");box.classList.add(g.hp===0?"defeat":"hit");const hit=document.createElement("span");hit.className="damage";hit.textContent="−1";box.appendChild(hit)}
+ else $("#arena").classList.add("shake");
+ $("#next")?.focus({preventScroll:true});
+}
+function advance(){
+ if(!game||!game.answered)return;
+ if(game.quest){if(!V2.questStillOpen(game.quest)){V2.cancelQuest();return}if(game.attempts===game.quest.total){finish();return}nextQuestion();return}
+ if(game.challenge){if(game.attempts===challengeTotal){finish();return}nextQuestion();return}
+ if(game.lives===0||game.hp===0&&game.stage===2){finish();return}
+ if(game.hp===0){game.stage++;game.hp=STAGES[game.stage].hp}
+ nextQuestion();
+}
+function finish(){
+ const g=game;if(g.quest){if(!V2.questStillOpen(g.quest)){V2.cancelQuest();return}g.finished=true;g.win=g.attempts===g.quest.total&&g.correct/g.attempts>=.8;V2.recordFinish(g);save();view="result";render();window.scrollTo({top:0,behavior:"instant"});return}g.finished=true;g.win=g.hp===0&&g.stage===2;g.newlyUnlocked=!g.challenge&&!g.review&&g.diff==="hard"&&g.win&&!stats.hardCleared;
+ if(g.newlyUnlocked)stats.hardCleared=true;
+ if(g.challenge){stats.challengeRun=null;g.newBest=g.attempts===challengeTotal&&g.score>stats.challengeBest;if(g.newBest)stats.challengeBest=g.score}
+ else{g.newBest=g.score>stats.best;if(g.newBest)stats.best=g.score}
+ V2.recordFinish(g);save();view="result";render();window.scrollTo({top:0,behavior:"instant"});
+}
+const CHALLENGE_RESULTS=[
+ {min:0,status:"まだ勝てない",line:"まだまだだね。",accent:"#a4c0b5",dark:"#263b34",label:"#cfe6dc",ink:"#24433a"},
+ {min:.4,status:"健闘",line:"なかなかやるね。",accent:"#a6c5d2",dark:"#25363f",label:"#def2fb",ink:"#284b60"},
+ {min:.6,status:"前岡先生を追い詰めた",line:"手ごわいな…",accent:"#f1c46d",dark:"#3e3225",label:"#fae3bc",ink:"#8a5c12"},
+ {min:.8,status:"前岡先生、大ピンチ",line:"まずい、やられる…",accent:"#f4a268",dark:"#4b2c2a",label:"#ffddbb",ink:"#9d4b28"},
+ {min:.9,status:"討伐まであと一歩",line:"あ、危なかった…",accent:"#fb8276",dark:"#46252b",label:"#ffe2dd",ink:"#9f363b"},
+ {min:1,status:"前岡先生の討伐に成功",line:"ま、参りました…",accent:"#f6d77c",dark:"#252321",label:"#fff3ce",ink:"#876019"}
+];
+function challengeGrade(g){
+ const fraction=g.correct/challengeTotal;
+ let tier=0;
+ CHALLENGE_RESULTS.forEach((r,i)=>{if(fraction>=r.min)tier=i});
+ return {...CHALLENGE_RESULTS[tier],tier,percent:String(Math.round(fraction*1000)/10),correct:g.correct,wrong:challengeTotal-g.correct,total:challengeTotal,score:g.score.toLocaleString("ja-JP"),perfect:g.correct===challengeTotal};
+}
+function drawResultBoss(canvas,tier){
+ if(!canvas)return;
+ // Draw recognizably the same teacher, then modify expression and posture at each result tier.
+ const base=document.createElement("canvas");base.width=48;base.height=48;
+ drawEnemy(2,"challenge",base);
+ const b=base.getContext("2d"),rect=(x,y,w,h,color)=>{b.fillStyle=color;b.fillRect(x,y,w,h)};
+ const O="#16171e",SKINL="#ffcf9f",SKIN="#e4a875",WHITE="#f5e9d1",BLUE="#81d5ee",BLUEL="#e0f9ff",CAPE="#7f2639";
+ if(tier>0){
+  for(const [x,y,w,h] of [[1,22,3,3],[44,22,3,3],[6,7,3,3],[39,7,3,3],[6,36,3,3],[39,36,3,3],[22,0,4,3]])b.clearRect(x,y,w,h);
+  // Brows, mouth, sweat and robe marks become more pronounced as the boss loses HP.
+  rect(18,14,12,4,SKINL);
+  if(tier===1){rect(19,14,4,1,O);rect(25,14,4,1,O);rect(19,16,3,2,O);rect(26,16,3,2,O);rect(20,16,1,1,WHITE);rect(27,16,1,1,WHITE);rect(20,20,8,2,SKINL);rect(22,20,5,1,O);rect(32,15,2,3,BLUE)}
+  if(tier===2){rect(19,14,3,1,O);rect(22,15,1,1,O);rect(26,15,1,1,O);rect(27,14,3,1,O);rect(19,16,3,2,O);rect(27,16,3,2,O);rect(20,20,8,3,SKINL);rect(21,21,6,1,O);rect(32,13,2,4,BLUE);rect(33,14,1,1,BLUEL);rect(36,34,2,2,"#53232e")}
+  if(tier===3){rect(19,14,4,1,O);rect(26,14,4,1,O);rect(19,16,3,2,WHITE);rect(26,16,3,2,WHITE);rect(20,16,1,2,O);rect(27,16,1,2,O);rect(22,19,4,3,O);rect(23,21,2,1,"#b96461");rect(32,12,2,5,BLUE);rect(33,14,1,2,BLUEL);rect(16,17,2,3,BLUE);rect(12,34,3,2,"#53232e")}
+  if(tier===4){rect(19,15,4,1,O);rect(20,16,2,1,O);rect(26,15,4,1,O);rect(27,16,2,1,O);rect(21,19,6,3,O);rect(22,19,4,1,WHITE);rect(33,12,2,5,BLUE);rect(16,13,2,4,BLUE);rect(12,34,3,2,"#53232e");rect(36,36,3,2,"#53232e");b.clearRect(15,0,18,6)}
+  if(tier===5){
+    // Dazed X-shaped eyes and open mouth: a cartoon knockout, with no injury detail.
+    for(const off of [19,26]){rect(off,14,1,1,O);rect(off+2,14,1,1,O);rect(off+1,15,1,1,O);rect(off,16,1,1,O);rect(off+2,16,1,1,O)}
+    rect(22,19,4,3,O);rect(23,21,2,1,"#b96461");b.clearRect(15,0,18,6);rect(12,34,3,2,"#53232e");rect(36,35,3,2,"#53232e");
+  }
+ }
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,64,64);
+ const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const star=(x,y,color)=>{r(x+2,y,2,2,color);r(x,y+2,6,2,color);r(x+2,y+4,2,2,color)};
+ // All poses remain visible, including the defeated pose (no opacity fade).
+ const pose=[{x:32,y:32,angle:0},{x:32,y:33,angle:0},{x:33,y:35,angle:-.07},{x:34,y:37,angle:-.22},{x:35,y:39,angle:-.44},{x:32,y:39,angle:-Math.PI/2}][tier];
+ r(10,57,44,3,"#15181b");r(15,60,34,1,"#15181b");
+ c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.drawImage(base,-24,-24);c.restore();
+ if(tier===0){star(4,12,"#f6d77c");star(53,10,"#f6d77c")}
+ if(tier===1){r(50,14,2,5,"#82d6e8")}
+ if(tier===2){r(47,6,2,5,"#f0c77b");r(51,10,2,2,"#f0c77b")}
+ if(tier===3){r(47,7,2,4,"#ffce87");r(52,12,3,2,"#ffce87");r(48,16,2,4,"#ffce87")}
+ if(tier>=4){
+   // Crown separated from the head.
+   r(5,49,13,6,"#16171e");r(6,50,11,4,"#d3a440");r(6,47,2,5,"#ffe29a");r(10,46,3,6,"#ffe29a");r(15,47,2,5,"#ffe29a");r(10,51,3,2,"#be3748");
+   star(7,11,"#f6d77c");star(17,7,"#f6d77c");
+ }
+ if(tier===5){star(28,10,"#f6d77c");r(39,13,3,2,"#f6d77c")}
+}
+function challengeResult(g){
+ const v=challengeGrade(g);
+ const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～遺跡・古墳・寺院編～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ drawResultBoss($("#resultBoss"),v.tier);
+}
+function saveResultImage(){
+ if(!game?.challenge||!game.finished)return;
+ const v=challengeGrade(game),canvas=document.createElement("canvas");canvas.width=720;canvas.height=910;
+ const c=canvas.getContext("2d");if(!c)return;
+ const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const text=(value,x,y,size,color,weight=900,align="center")=>{c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+' '+size+'px "Noto Sans JP", sans-serif';c.fillText(value,x,y)};
+ r(0,0,720,910,"#f7f4ee");r(0,0,720,75,"#202528");r(0,75,720,391,v.dark);r(0,75,720,7,v.accent);
+ text("【日本史】暗記討伐",28,24,23,"#f4f0e6",900,"left");
+ text("～遺跡・古墳・寺院編～",28,51,19,"#e4e1d7",700,"left");
+ text("チャレンジ成績",692,38,27,"#fff",900,"right");
+ text(v.status,360,125,35,v.label);text("全知天魔王 前岡先生",360,169,22,v.accent,700);
+ c.imageSmoothingEnabled=false;c.drawImage($("#resultBoss"),232,184,256,256);
+ r(28,438,664,83,"#fcf8f0");r(28,438,5,83,v.accent);
+ text("「"+v.line+"」",360,479,29,"#262523");
+ if(v.perfect)text("全問正解",360,566,29,v.ink);
+ text(String(v.correct),326,635,100,v.ink,900,"right");text("/ "+v.total+" 問正解",345,655,34,"#202528",900,"left");
+ r(28,713,664,2,"#d0cdc4");r(251,739,2,98,"#d0cdc4");r(474,739,2,98,"#d0cdc4");
+ for(const [label,value,x] of [["正答率",v.percent+"%",140],["不正解",v.wrong+"問",363],["得点",v.score,585]]){
+  text(label,x,755,24,"#696861",700);text(value,x,805,41,"#202528");
+ }
+ if(game.newBest)text("最高得点更新",360,869,22,v.ink);
+ r(0,0,5,910,v.accent);r(715,0,5,910,v.accent);r(0,905,720,5,v.accent);
+ try{const a=document.createElement("a");a.download="nihonshi-challenge-"+v.correct+"of"+v.total+".png";a.href=canvas.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove()}catch{alert("画像を保存できませんでした。スクリーンショットをご利用ください。")}
+}
+function result(){
+ if(game.quest){V2.questResult(game);return}
+ if(game.challenge){challengeResult(game);V2.resultAwards();return}
+ const g=game,cleared=g.stage+(g.hp===0?1:0),rate=g.attempts?Math.round(g.correct/g.attempts*100):0;
+ const title=g.challenge?(g.win?"完全制覇":g.attempts===challengeTotal?"全問終了":"チャレンジ終了"):(g.win?"完全撃破！":"討伐終了");
+ const unlocked=!g.challenge&&!g.review&&g.diff==="hard"&&g.win;
+ const challengeLink=unlocked?'<button class="challenge-button" id="startChallenge"><strong>鬼に挑戦</strong><span>全 '+challengeTotal+' 問</span><span aria-hidden="true">→</span></button>':'';
+ app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="summary"><div class="overline"><span class="rule"></span>'+ (g.challenge?"チャレンジ結果":"討伐結果")+'</div><h2>'+title+'</h2>'+(g.newBest?'<span class="newbest">最高得点を更新</span>':'')+'<div class="metrics"><div class="metric"><span>'+(g.challenge?"解答":"撃破")+'</span><b>'+(g.challenge?g.attempts+"/"+challengeTotal:cleared+"/3")+'</b></div><div class="metric"><span>正答率</span><b>'+rate+'%</b></div><div class="metric"><span>得点</span><b>'+g.score+'</b></div></div><p class="intro">正解 '+g.correct+'問 ／ 解答 '+g.attempts+'問</p>'+challengeLink+'<div class="btnrow"><button class="primary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section></div>';drawEnemy(g.stage);if(g.win)$("#enemybox").classList.add("defeat");V2.resultAwards();
+}
+function record(d,review=false){
+ const rec=stats.records[d.id];
+ return '<article class="record"><div class="meta"><span>'+esc(category(d))+'</span><span>'+esc(periodText(d))+'</span><span>'+esc(d.prefecture)+'</span><span class="stars">'+stars(d)+'</span></div><h3>'+niceName(d,true)+'</h3><p>'+esc(d.note)+'</p>'+(review?'<div class="recbottom"><span class="muted">誤答 '+(rec?.wrong||0)+'回</span><button data-mastered="'+d.id+'">覚えた</button></div>':'')+'</article>';
+}
+function review(){
+ const list=missed();app.innerHTML='<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!list.length?"disabled":"")+'>復習バトル</button></div>'+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>復習する項目はありません</strong>バトルで間違えた問題がここに表示されます。</div>')+'</div>';
+}
+function library(){
+ app.innerHTML='<div class="pagebox"><div class="pagehead"><div><h2>項目一覧</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="寺院・遺跡名、都道府県、特徴で検索" value="'+esc(search)+'"><div class="chips">'+[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]].map(([k,v])=>'<button data-lib-range="'+k+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
+}
+function updateList(){
+ const s=search.trim().toLowerCase();
+ const list=DATA.filter(d=>inRange(d,libraryRange)&&d.stars>=starFilter&&(!s||[d.name,d.reading,d.note,d.prefecture,periodText(d)].join(" ").toLowerCase().includes(s)));
+ $("#shownCount").textContent=list.length+"項目";
+ $("#records").innerHTML=list.length?list.map(d=>record(d)).join(""):'<div class="empty"><strong>該当する項目がありません</strong></div>';
+}
+function render(){app.dataset.screen=view;syncHeader();if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(b.dataset.view){changeView(b.dataset.view);return}
+ if(V2.click(b))return;
+ if(b.dataset.setting){const k=b.dataset.setting,v=b.dataset.value;if(k==="range")range=v;else if(k==="diff")diff=v;home();return}
+ if(b.id==="start")startGame();
+ if(b.id==="startChallenge")startGame(false,true);
+ if(b.id==="reviewStart")startGame(true);
+ if(b.dataset.answer!==undefined)answer(Number(b.dataset.answer));
+ if(b.id==="next")advance();
+ if(b.id==="hint"){game.hint=true;battle()}
+ if(b.id==="quit"){if(game?.quest){if(confirm("緊急クエストを中断しますか？"))changeView("quests");return}if(game?.challenge){if(confirm("中断しますか？ 続きから再開できます。")){saveChallenge();view="home";game=null;render();window.scrollTo({top:0,behavior:"instant"})}}else if(confirm("バトルを終了しますか？"))finish()}
+ if(b.id==="saveResult")saveResultImage();
+ if(b.id==="again"){if(game?.quest){const id=game.quest.id;V2.startQuest(id)}else startGame(!!game?.review,!!game?.challenge)}
+ if(b.id==="toReview")changeView("review");
+ if(b.id==="backHome")changeView("home");
+ if(b.dataset.mastered){stats.records[b.dataset.mastered].mastered=true;stats.records[b.dataset.mastered].updatedAt=Date.now();save();V2.queueCloud();review()}
+ if(b.dataset.libRange){libraryRange=b.dataset.libRange;library()}
+ if(b.dataset.libStar!==undefined){starFilter=Number(b.dataset.libStar);library()}
+});
+document.addEventListener("input",e=>{if(e.target.id==="search"){search=e.target.value;updateList()}});
+document.addEventListener("keydown",e=>{
+ if(view!=="battle"||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key>="1"&&e.key<="4"){e.preventDefault();answer(Number(e.key)-1)}
+ if(game?.answered&&e.code==="Space"&&document.activeElement?.id!=="next"){e.preventDefault();advance()}
+});
+render();
+V2.init();

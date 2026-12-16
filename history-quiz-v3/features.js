@@ -13,7 +13,7 @@ const V2=(()=>{
  ];
  const cardDefs=edition=>Array.isArray(edition.cardDefs)?edition.cardDefs:defs;
  const sameEdition=(r,edition)=>!r?.edition||r.edition===edition.title;
- const defaultStats=()=>({best:0,records:{},hardCleared:false,challengeBest:0,challengeRun:null,history:[],cards:{}});
+ const defaultStats=()=>({best:0,records:{},hardCleared:false,challengeBest:0,challengeRun:null,history:[],cards:{},reviewMemory:{}});
  const date=t=>new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
  const rate=r=>r.total?Math.round(r.correct/r.total*1000)/10:0;
  const id=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2);
@@ -33,7 +33,7 @@ const V2=(()=>{
  function expandStandardCards(d,edition=ACTIVE){
   // A saved upper card or an actual completed result is enough evidence for lower awards.
   const candidates=[...d.history,...Object.values(d.cards).map(c=>c?.record)].filter(Boolean).sort((a,b)=>a.at-b.at);
-  candidates.forEach(r=>earnedStandard(r,edition).forEach(def=>putCard(d.cards,def,r)));
+  candidates.forEach(r=>[...earnedStandard(r,edition),...Review.earned(r,edition)].forEach(def=>putCard(d.cards,def,r)));
   return d;
  }
  const uniqHistory=rows=>[...new Map(rows.filter(x=>x&&typeof x.id==="string"&&Number.isFinite(x.at)&&x.total>0&&x.correct>=0&&x.correct<=x.total).map(x=>[x.id,x])).values()].sort(byDate).slice(0,30);
@@ -42,6 +42,7 @@ const V2=(()=>{
   d.best=Math.max(0,Number(raw.best)||0);d.challengeBest=Math.max(0,Number(raw.challengeBest)||0);d.hardCleared=!!raw.hardCleared;
   d.records=raw.records&&typeof raw.records==="object"&&!Array.isArray(raw.records)?raw.records:{};
   d.challengeRun=raw.challengeRun?.version===3?raw.challengeRun:null;
+  d.reviewMemory=Review.clean(raw.reviewMemory);
   d.history=uniqHistory((Array.isArray(raw.history)?raw.history:[]).filter(r=>sameEdition(r,edition)));d.cards=raw.cards&&typeof raw.cards==="object"&&!Array.isArray(raw.cards)?Object.fromEntries(Object.entries(raw.cards).filter(([,c])=>c?.record&&sameEdition(c.record,edition))):{};
   return expandStandardCards(d,edition);
  }
@@ -57,7 +58,7 @@ const V2=(()=>{
   }
  }catch{}return defaultStats()}
  function merge(local,remote){
-  const a=sanitize(local),b=sanitize(remote),out={...a,best:Math.max(a.best,b.best),challengeBest:Math.max(a.challengeBest,b.challengeBest),hardCleared:a.hardCleared||b.hardCleared,history:uniqHistory([...a.history,...b.history]),cards:{...a.cards},records:{...a.records}};
+  const a=sanitize(local),b=sanitize(remote),out={...a,best:Math.max(a.best,b.best),challengeBest:Math.max(a.challengeBest,b.challengeBest),hardCleared:a.hardCleared||b.hardCleared,history:uniqHistory([...a.history,...b.history]),cards:{...a.cards},records:{...a.records},reviewMemory:Review.mergeMemory(a.reviewMemory,b.reviewMemory)};
   Object.entries(b.cards).forEach(([k,v])=>{if(v?.record&&good(v.record,out.cards[k]?.record))out.cards[k]=v});
   Object.entries(b.records).forEach(([k,v])=>{const old=out.records[k];if(!old)out.records[k]=v;else out.records[k]={right:Math.max(old.right||0,v.right||0),wrong:Math.max(old.wrong||0,v.wrong||0),mastered:(v.updatedAt||0)>(old.updatedAt||0)?!!v.mastered:!!old.mastered,updatedAt:Math.max(v.updatedAt||0,old.updatedAt||0),lastMiss:(v.lastMiss?.at||0)>(old.lastMiss?.at||0)?v.lastMiss:old.lastMiss}});
   return expandStandardCards(out);
@@ -65,11 +66,15 @@ const V2=(()=>{
  const cardDef=(r)=>({id:"quest:"+r.questId,title:"緊急討伐・"+r.title,rank:"金",mode:"quest",level:"限定",condition:"クエスト80%以上",enemy:2});
  function recordFinish(g){
   if(g.attempts<=0||g.savedV2)return;g.savedV2=true;
-  const full=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.win||g.lives===0;
+  const full=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.win||g.lives===0;
   const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:EDITION,wrongQuestions:(g.results||[]).filter(x=>!x.correct).map(x=>({id:x.id,t:x.t,diff:g.diff}))};
   stats.history=uniqHistory([r,...stats.history]);g.awards=[];
   const earned=g.quest?(g.win&&full?[cardDef(r)]:[]):g.review?[]:earnedStandard(r);
   for(const d of earned){if(putCard(stats.cards,d,r))g.awards.push(d.title)}
+  if(g.review&&ACTIVE.reviewCharacter){
+   const memory={id:r.id+":memory",at:r.at,mode:"memory",title:"復習",edition:EDITION,range:"review",score:0,correct:Review.count(stats,ACTIVE),total:ACTIVE.total,win:true,full:true};
+   for(const d of Review.earned(memory,ACTIVE))if(putCard(stats.cards,d,memory))g.awards.push(d.title);
+  }
   queueCloud();
  }
  function queueCloud(){window.ankiCloud?.queue?.()}
@@ -96,14 +101,14 @@ const V2=(()=>{
   const locked=!r,rank=rankClass[d.rank]||"gold";
   const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
   const scope=r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"";
-  const enemyName=d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
-  return '<article class="collect-card '+rank+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span><span class="collect-rank">'+esc(d.rank)+'</span></div><div class="collect-edition">'+esc(r?.edition||edition.title)+'</div><h3>'+esc(d.title)+'</h3><div class="collect-enemy">'+esc(enemyName)+'</div><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+(d.mode==="oni"?64:32)+'" height="'+(d.mode==="oni"?64:32)+'" aria-label="'+esc(enemyName)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">討</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' 問正解</span><b>'+r.score.toLocaleString("ja-JP")+' 点</b></div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div>'+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
+  const memory=d.mode==="memory", enemyName=memory?d.character.epithet+" "+d.character.name:d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
+  return '<article class="collect-card '+rank+(memory?" memory-card":"")+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span><span class="collect-rank">'+esc(d.rank)+'</span></div><div class="collect-edition">'+esc(r?.edition||edition.title)+'</div><h3>'+esc(d.title)+'</h3><div class="collect-enemy">'+esc(enemyName)+'</div><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+((d.mode==="oni"||memory)?64:32)+'" height="'+((d.mode==="oni"||memory)?64:32)+'" aria-label="'+esc(enemyName)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">'+(memory?"学":"討")+'</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' '+(memory?"語定着":"問正解")+'</span><b>'+(memory?"":r.score.toLocaleString("ja-JP")+" 点")+'</b></div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div>'+(memory&&r&&d.character.intro?'<p class="review-card-intro">'+esc(d.character.intro)+'</p>':"")+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
  }
- function drawCard(d,i){const canvas=$("#collect-"+i);if(d.mode==="oni")drawResultBoss(canvas,d.tier);else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas)}
+ function drawCard(d,i){const canvas=$("#collect-"+i);if(d.mode==="oni")drawResultBoss(canvas,d.tier);else if(d.mode==="memory")Review.draw(canvas,d.tier,d.character);else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas)}
  function catalogFor(edition,profile){
   const standard=cardDefs(edition);
   const special=Object.values(profile.cards).filter(c=>c?.definition?.mode==="quest"&&sameEdition(c.record,edition)).map(c=>c.definition);
-  const catalog=[...standard,...special],got=catalog.filter(d=>profile.cards[d.id]?.record&&sameEdition(profile.cards[d.id].record,edition)).length;
+  const catalog=[...standard,...Review.defs(edition),...special],got=catalog.filter(d=>profile.cards[d.id]?.record&&sameEdition(profile.cards[d.id].record,edition)).length;
   return {edition,profile,catalog,got};
  }
  function collection(){
@@ -144,6 +149,11 @@ const V2=(()=>{
   drawings.forEach(([d,n])=>drawCard(d,n));
  }
  function previewRainbow(){
+  if(new URLSearchParams(location.search).get("review")==="1"&&ACTIVE.reviewCharacter){
+   const cards=Review.defs(ACTIVE);
+   app.innerHTML='<section class="pagebox collection-page review-sample"><div class="pagehead"><h2>'+esc(ACTIVE.reviewCharacter.epithet+" "+ACTIVE.reviewCharacter.name)+'</h2></div><div class="collect-grid">'+cards.map((d,i)=>renderCard(d,{mode:"memory",title:"復習",edition:EDITION,score:0,correct:Math.ceil(ACTIVE.total*d.threshold),total:ACTIVE.total},i,true,ACTIVE)).join("")+'</div></section>';
+   cards.forEach(drawCard);return;
+  }
   const d=defs.at(-1),r={mode:"oni",title:"鬼",edition:EDITION,score:22700,correct:115,total:115};
   app.innerHTML='<div class="card-demo"><h2>虹カードの見本</h2>'+renderCard(d,r,0,true)+'</div>';
   drawCard(d,0);

@@ -80,8 +80,18 @@ function challengeArena(preview=false){
 function arena(stage=0,hp=STAGES[stage].hp,preview=false){
   if(!preview&&game?.quest)return V2.questArena(game);
   if(!preview&&game?.challenge)return challengeArena();
+  if(!preview&&game?.review)return reviewArena(game);
   const difficulty=preview?diff:game?.diff||diff,stages=stagesFor(difficulty),st=stages[stage],lives=preview?DIFF[diff].lives:game?.lives??DIFF[diff].lives,max=preview?lives:game?.maxLives??lives;
   return '<aside class="arena difficulty-'+difficulty+'" id="arena"><div class="arenahead"><span class="label">討伐ミッション</span><span class="stagecounter">第 <b>'+(stage+1)+'</b> / 3 戦</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="32" height="32" aria-label="'+esc(st.name)+'"></canvas></div><div class="enemytag">'+(stage===2?"最終ボス":"敵")+'</div><div class="enemyname">'+esc(st.name)+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+hp+' / '+st.hp+'</strong></div><div class="hp">'+Array.from({length:st.hp},(_,i)=>'<span class="'+(i<hp?'full':'')+'"></span>').join("")+'</div></div><div class="stages">'+stages.map((s,i)=>'<div class="stage '+(i<stage?'done':i===stage?'current':'')+'"><span>第'+(i+1)+'戦</span><strong>'+(i<stage?'撃破':esc(s.name))+'</strong></div>').join("")+'</div><div class="arena-foot"><div><span class="small-stat">自分の体力</span><span class="hearts" aria-label="残り'+lives+'">'+Array.from({length:max},(_,i)=>'<span class="'+(i>=lives?'lost':'')+'">♥</span>').join("")+'</span></div><div class="score-area"><div class="small-stat">得点<strong>'+(game?.score||0)+'</strong></div><div class="small-stat">連続正解<strong>'+(game?.streak||0)+'</strong></div></div></div></aside>';
+}
+function reviewArena(g){
+ const character=window.ANKI_EDITION.reviewCharacter;
+ const name=character?.name||"記憶の番人",title=character?.epithet||"復習",total=g.reviewTotal;
+ return '<aside class="arena difficulty-hard" id="arena"><div class="arenahead"><span class="label">復習バトル</span><span class="stagecounter"><b>'+g.qNumber+'</b> / '+total+' 問</span></div><div class="enemybox" id="enemybox"><canvas id="enemy" class="enemycanvas" width="64" height="64" aria-label="'+esc(name)+'"></canvas></div><div class="enemytag">'+esc(title)+'</div><div class="enemyname">'+esc(name)+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+g.hp+' / '+total+'</strong></div><div class="hp challenge-hp"><span style="width:'+(g.hp/total*100)+'%"></span></div></div><div class="arena-foot"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></aside>';
+}
+function drawBattleEnemy(g){
+ if(g.review&&window.ANKI_EDITION.reviewCharacter){Review.draw($("#enemy"),0);return}
+ drawEnemy(g.stage);
 }
 function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,canvas=$("#enemy")){
  if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
@@ -225,7 +235,7 @@ function makeQuestion(d,t){
 }
 function nextQuestion(){
  const g=game;let d,t;
- if(g.challenge||g.quest){
+ if(g.challenge||g.quest||g.review){
    const pair=g.deck.shift();if(!pair){finish();return}d=DATA.find(x=>x.id===pair.id);t=pair.t;
  }else{
    if(!g.deck.length)g.deck=shuffle(g.source);
@@ -243,25 +253,26 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
    game={...stats.challengeRun,source:DATA};
    view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
  }
- const source=challenge?DATA:review?missed():pool();
+ const reviewDeck=review?Review.deck(stats):null;
+ const source=challenge?DATA:review?reviewDeck.map(x=>DATA.find(d=>d.id===x.id)):pool();
  if(!source.length)return;
  const dd=challenge?"hard":review?"normal":diff;
  // Each challenge independently shuffles the terms and selects one randomized format per term.
- const deck=challenge?challengeDeck():shuffle(source);
- game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,stage:challenge?2:0,hp:challenge?challengeTotal:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
+ const deck=challenge?challengeDeck():review?reviewDeck:shuffle(source);
+ game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,reviewTotal:review?deck.length:0,stage:challenge?2:review?2:0,hp:challenge?challengeTotal:review?deck.length:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
 }
 function battle(){
- const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.lives===0||g.hp===0&&g.stage===2;
+ const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.lives===0||g.hp===0&&g.stage===2;
  const showNameReading=show&&q.t!=="name"&&q.t!=="reading";
  const question=esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'');
  const options=q.opts.map((a,i)=>{
   let cl=g.answered?(a.correct?" correct":i===g.selected?" wrong":" dim"):"";
   return '<button class="answer '+(q.t==="feature"?"small":"")+cl+'" data-answer="'+i+'" '+(g.answered?"disabled":"")+'><span class="num">'+(i+1)+'</span><span class="ansbody">'+esc(a.text)+(q.t==="name"&&show&&a.reading?'<span class="reading">'+esc(a.reading)+'</span>':'')+'</span></button>'
  }).join("");
- const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact"><strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
- app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
- drawEnemy(g.stage);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.diff,g.stage);
+ const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact"><strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
+ app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
+ drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.diff,g.stage);
 }
 function answer(i){
  const g=game;if(view!=="battle"||!g||g.answered||!g.q.opts[i])return;
@@ -270,8 +281,8 @@ function answer(i){
  g.answered=true;g.selected=i;g.attempts++;g.lastCorrect=correct;
  const rec=stats.records[q.d.id]||{right:0,wrong:0,mastered:false};
  if(correct){g.correct++;g.streak++;g.score+=100+Math.min(g.streak-1,5)*20;g.hp--;rec.right++;if(g.review)rec.mastered=true}
- else{g.streak=0;if(!g.challenge&&!g.quest)g.lives--;rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now()}}
- rec.updatedAt=Date.now();stats.records[q.d.id]=rec;g.results.push({id:q.d.id,t:q.t,correct});if(g.challenge)saveChallenge();else save();render();
+ else{g.streak=0;if(!g.challenge&&!g.quest&&!g.review)g.lives--;rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now()}}
+ rec.updatedAt=Date.now();stats.records[q.d.id]=rec;Review.record(stats,q.d,q.t,correct,g.review&&!g.hint,rec.updatedAt);g.results.push({id:q.d.id,t:q.t,correct});if(g.challenge)saveChallenge();else save();render();
  if(correct){const box=$("#enemybox");box.classList.add(g.hp===0?"defeat":"hit");const hit=document.createElement("span");hit.className="damage";hit.textContent="−1";box.appendChild(hit)}
  else $("#arena").classList.add("shake");
  $("#next")?.focus({preventScroll:true});
@@ -280,15 +291,16 @@ function advance(){
  if(!game||!game.answered)return;
  if(game.quest){if(!V2.questStillOpen(game.quest)){V2.cancelQuest();return}if(game.attempts===game.quest.total){finish();return}nextQuestion();return}
  if(game.challenge){if(game.attempts===challengeTotal){finish();return}nextQuestion();return}
+ if(game.review){if(game.attempts===game.reviewTotal){finish();return}nextQuestion();return}
  if(game.lives===0||game.hp===0&&game.stage===2){finish();return}
  if(game.hp===0){game.stage++;game.hp=STAGES[game.stage].hp}
  nextQuestion();
 }
 function finish(){
- const g=game;if(g.quest){if(!V2.questStillOpen(g.quest)){V2.cancelQuest();return}g.finished=true;g.win=g.attempts===g.quest.total&&g.correct/g.attempts>=.8;V2.recordFinish(g);save();view="result";render();window.scrollTo({top:0,behavior:"instant"});return}g.finished=true;g.win=g.hp===0&&g.stage===2;g.newlyUnlocked=!g.challenge&&!g.review&&g.diff==="hard"&&g.win&&!stats.hardCleared;
+ const g=game;if(g.quest){if(!V2.questStillOpen(g.quest)){V2.cancelQuest();return}g.finished=true;g.win=g.attempts===g.quest.total&&g.correct/g.attempts>=.8;V2.recordFinish(g);save();view="result";render();window.scrollTo({top:0,behavior:"instant"});return}g.finished=true;g.win=g.review?g.attempts===g.reviewTotal&&g.correct===g.reviewTotal:g.hp===0&&g.stage===2;g.newlyUnlocked=!g.challenge&&!g.review&&g.diff==="hard"&&g.win&&!stats.hardCleared;
  if(g.newlyUnlocked)stats.hardCleared=true;
  if(g.challenge){stats.challengeRun=null;g.newBest=g.attempts===challengeTotal&&g.score>stats.challengeBest;if(g.newBest)stats.challengeBest=g.score}
- else{g.newBest=g.score>stats.best;if(g.newBest)stats.best=g.score}
+ else if(!g.review){g.newBest=g.score>stats.best;if(g.newBest)stats.best=g.score}
  V2.recordFinish(g);save();view="result";render();window.scrollTo({top:0,behavior:"instant"});
 }
 const CHALLENGE_RESULTS=[
@@ -378,10 +390,10 @@ function result(){
  if(game.quest){V2.questResult(game);return}
  if(game.challenge){challengeResult(game);V2.resultAwards();return}
  const g=game,cleared=g.stage+(g.hp===0?1:0),rate=g.attempts?Math.round(g.correct/g.attempts*100):0;
- const title=g.challenge?(g.win?"完全制覇":g.attempts===challengeTotal?"全問終了":"チャレンジ終了"):(g.win?"完全撃破！":"討伐終了");
+ const title=g.review?(g.win?"完全撃破！":"復習終了"):g.challenge?(g.win?"完全制覇":g.attempts===challengeTotal?"全問終了":"チャレンジ終了"):(g.win?"完全撃破！":"討伐終了");
  const unlocked=!g.challenge&&!g.review&&g.diff==="hard"&&g.win;
  const challengeLink=unlocked?'<button class="challenge-button" id="startChallenge"><strong>鬼に挑戦</strong><span>全 '+challengeTotal+' 問</span><span aria-hidden="true">→</span></button>':'';
- app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="summary"><div class="overline"><span class="rule"></span>'+ (g.challenge?"チャレンジ結果":"討伐結果")+'</div><h2>'+title+'</h2>'+(g.newBest?'<span class="newbest">最高得点を更新</span>':'')+'<div class="metrics"><div class="metric"><span>'+(g.challenge?"解答":"撃破")+'</span><b>'+(g.challenge?g.attempts+"/"+challengeTotal:cleared+"/3")+'</b></div><div class="metric"><span>正答率</span><b>'+rate+'%</b></div><div class="metric"><span>得点</span><b>'+g.score+'</b></div></div><p class="intro">正解 '+g.correct+'問 ／ 解答 '+g.attempts+'問</p>'+challengeLink+'<div class="btnrow"><button class="primary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section></div>';drawEnemy(g.stage);window.paintChapterScene?.(g.diff,g.stage);if(g.win)$("#enemybox").classList.add("defeat");V2.resultAwards();
+ app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="summary"><div class="overline"><span class="rule"></span>'+ (g.challenge?"チャレンジ結果":"討伐結果")+'</div><h2>'+title+'</h2>'+(g.newBest?'<span class="newbest">最高得点を更新</span>':'')+'<div class="metrics"><div class="metric"><span>'+(g.challenge||g.review?"解答":"撃破")+'</span><b>'+(g.challenge?g.attempts+"/"+challengeTotal:g.review?g.attempts+"/"+g.reviewTotal:cleared+"/3")+'</b></div><div class="metric"><span>正答率</span><b>'+rate+'%</b></div><div class="metric"><span>得点</span><b>'+g.score+'</b></div></div><p class="intro">正解 '+g.correct+'問 ／ 解答 '+g.attempts+'問</p>'+challengeLink+'<div class="btnrow"><button class="primary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section></div>';drawBattleEnemy(g);window.paintChapterScene?.(g.diff,g.stage);if(g.win)$("#enemybox").classList.add("defeat");V2.resultAwards();
 }
 function record(d,review=false){
  const rec=stats.records[d.id];
@@ -395,7 +407,7 @@ function prints(){
  app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div>'+'<button class="personal-print-action" data-worksheet="missed" '+(!missed().length?"disabled":"")+'><span><strong>個人別復習プリント</strong><small>未復習の誤答 '+missed().length+'件から作成</small></span><span aria-hidden="true">›</span></button>'+'<div class="study-print-list"><a class="study-print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
 }
 function review(){
- const list=missed();app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!list.length?"disabled":"")+'>復習バトル</button></div>'+window.Worksheet.entry(list.length)+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>復習する項目はありません</strong>バトルで間違えた問題がここに表示されます。</div>')+'</div>';
+ const list=missed(),canReview=Review.candidates(stats).length>0;app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!canReview?"disabled":"")+'>復習バトル</button></div>'+window.Worksheet.entry(list.length)+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>誤答なし</strong>'+(canReview?"これまでの問題を復習できます。":"バトルで間違えた問題がここに表示されます。")+'</div>')+'</div>';
 }
 function library(){
  app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>覚えること</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="寺院・遺跡名、都道府県、特徴で検索" value="'+esc(search)+'"><div class="chips">'+[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]].map(([k,v])=>'<button data-lib-range="'+k+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();

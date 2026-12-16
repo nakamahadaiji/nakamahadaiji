@@ -6,7 +6,7 @@ const old=db.get("anki-tobatsu-v2");
 function runtime(title=false){
  const el=new Map(),get=s=>{if(!el.has(s))el.set(s,element());return el.get(s)};
  const ctx={console,window:null,location:{pathname:title?"/history-quiz-v3/":"/history-quiz-v3/sites-temples.html"},document:{body:{dataset:title?{page:"title"}:{edition:"sites-temples"}},querySelector:get,querySelectorAll(){return []},createElement:element,addEventListener(){}},localStorage:{getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)},confirm:()=>true,alert(){},setInterval(){},setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>({quests:[]})}),crypto:require('crypto').webcrypto};ctx.window=ctx;ctx.scrollTo=()=>{};
- vm.createContext(ctx);for(const name of ['editions.js','data.js','features.js','worksheet.js','app.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),ctx,{filename:name});
+ vm.createContext(ctx);for(const name of ['editions.js','data.js','review.js','features.js','worksheet.js','app.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),ctx,{filename:name});
  return {ctx,run:s=>vm.runInContext(s,ctx),html:()=>get("#app").innerHTML};
 }
 const t=runtime(true);
@@ -45,3 +45,44 @@ w.run('changeView("history")');assert.ok(w.html().includes('data-worksheet="hist
 const out=w.run('Worksheet.markup(Worksheet.build(DATA.map(d=>({id:d.id,t:"feature",diff:"hard"}))),"検証")');
 assert.equal((out.match(/class="ws-num"/g)||[]).length,232);
 console.log("PASS: personal worksheets, single-session results, saved history, legacy missed data, cloud merge, duplicate elimination, and all 116 data rows.");
+
+const m=runtime();
+m.run('stats=V2.defaultStats(); const testingDay1=Date.parse("2026-12-01T10:00:00+09:00"), testingDay2=Date.parse("2026-12-08T10:00:00+09:00");');
+assert.equal(m.run('Review.defs(window.ANKI_EDITION).length'),5);
+assert.equal(m.run('Review.defs(window.ANKI_EDITION).every(x=>x.character.name==="菅原道真")'),true);
+assert.equal(m.run('Review.defs({...window.ANKI_EDITION,reviewCharacter:undefined}).length'),0);
+assert.equal(m.run('Review.defs({...window.ANKI_EDITION,reviewCharacter:{name:"別人物",epithet:"別の称号",art:"future"}}).every(x=>x.character.name==="別人物")'),true);
+m.run('Review.record(stats,DATA[0],"name",true,false,testingDay1);Review.record(stats,DATA[0],"pref",true,true,testingDay1+60000)');
+assert.equal(m.run('Review.count(stats)'),0);
+m.run('Review.record(stats,DATA[0],"name",true,true,testingDay2)');
+assert.equal(m.run('Review.count(stats)'),1); // another format, different day
+m.run('Review.record(stats,DATA[0],"name",false,true,testingDay2+60000)');
+assert.equal(m.run('Review.count(stats)'),0);
+m.run('Review.record(stats,DATA[0],"name",true,true,testingDay2+120000);Review.record(stats,DATA[0],"pref",true,true,testingDay2+180000)');
+assert.equal(m.run('Review.count(stats)'),0);
+m.run('stats=V2.defaultStats();for(const d of DATA.slice(0,15)){stats.records[d.id]={right:1,wrong:0};Review.record(stats,d,"name",true,false,testingDay1);Review.record(stats,d,"pref",true,true,testingDay2)}');
+assert.equal(m.run('Review.count(stats)'),15);
+assert.equal(m.run('Review.deck(stats).length'),10);
+assert.equal(m.run('new Set(Review.deck(stats).map(x=>x.id)).size'),10);
+m.run('startGame(true,false);for(let i=0;i<10;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');
+assert.equal(m.run('game.reviewTotal'),10);
+assert.equal(m.run('game.finished'),true);
+assert.equal(m.run('game.attempts'),10);
+assert.equal(m.run('!!stats.cards["review:bronze"]'),true);
+assert.equal(m.run('!!stats.cards["review:silver"]'),false);
+assert.equal(m.run('stats.best'),0);
+m.run('const snapshotBefore=JSON.parse(JSON.stringify(stats));Review.record(stats,DATA[0],"name",false,true,Date.now()+100);stats=V2.merge(stats,snapshotBefore)');
+assert.equal(m.run('Review.count(stats)'),14);
+assert.equal(m.run('!!stats.cards["review:bronze"]'),true);
+m.run('changeView("collection")');
+assert.ok(m.html().includes("天智学聖 菅原道真")&&m.html().includes("宇多天皇のもとで894年"));
+m.run('changeView("review")');
+assert.ok(m.html().includes('id="reviewStart"')&&!m.html().includes('id="reviewStart" disabled'));
+m.run('stats=V2.defaultStats();stats.records[1]={right:1,wrong:0};startGame(true,false);answer(game.q.opts.findIndex(a=>!a.correct));advance()');
+assert.equal(m.run('game.attempts'),1);
+assert.equal(m.run('game.finished'),true);
+assert.equal(m.run('game.reviewTotal'),1);
+const sameName=m.run('DATA.find(x=>DATA.filter(d=>d.name===x.name).length>1).name');
+m.run('stats=V2.defaultStats();const dup=DATA.filter(d=>d.name==='+JSON.stringify(sameName)+');Review.record(stats,dup[0],"name",true,false,testingDay1);Review.record(stats,dup[1],"feature",true,true,testingDay2)');
+assert.equal(m.run('Review.count(stats)'),1);
+console.log("PASS: review cards, 5 rarities, same character, 10-question limit, different-day/pattern mastery, correct-only review, merge, no card loss and 115 distinct terms.");

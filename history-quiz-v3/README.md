@@ -11,3 +11,6 @@
 - Firebaseは未接続。現在は端末内保存。接続する場合は専用プロジェクトの設定と権限管理が必要。第3版のFirestore保存先は players_v3/{uid}/editions/{editionId} で、編ごとに分離する。
 
 - 各編の背景は chapter.css と chapter-scene.js で構成。新規編の背景テーマ・問題・称号・プリントPDF・クエストを既存編と分けて登録する。
+
+## 復習の称号
+編ごとに editions.js の reviewCharacter（name / epithet / art / intro）を設定。review.js の専用ドット絵を art キーで追加する。復習は最大10問。別の日・異なる出題形式の正解から定着を確認し、誤答で定着状態をリセットする。獲得したカードは保持し、下位も同時付与。

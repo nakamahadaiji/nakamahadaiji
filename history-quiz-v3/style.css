@@ -349,3 +349,8 @@
  .global-edition .pagehead h2{font-size:17px}
 }
 @media(max-width:350px){.title-hero{grid-template-columns:minmax(0,1fr) 82px}.title-hero h1{font-size:24px}.title-mark{width:32px;height:32px;font-size:21px}#title-boss{width:82px}}
+
+/* Review cards retain the existing card layout and use a small history fact only after acquisition. */
+.memory-card .review-card-intro{margin:7px 1px 0;font-size:11px;line-height:1.5;color:var(--deep);font-weight:700;overflow-wrap:anywhere}
+.memory-card .collect-meta{justify-content:center}.memory-card .collect-pixel{width:83%}.memory-card .collect-enemy{min-height:2.5em}.review-sample{max-width:1000px;margin:auto}
+@media(max-width:640px){.memory-card .review-card-intro{font-size:10px}.memory-card .collect-enemy{font-size:11px}}

@@ -1,5 +1,6 @@
 "use strict";
 const V2=(()=>{
+ const EDITION="遺跡・古墳・寺院編";
  const defs=[
   {id:"easy",title:"石像の征服者",rank:"銅",mode:"easy",level:"易しい",condition:"易しいを完全撃破",enemy:2},
   {id:"normal",title:"青銅の勇者",rank:"銀",mode:"normal",level:"ふつう",condition:"ふつうを完全撃破",enemy:2},
@@ -15,6 +16,22 @@ const V2=(()=>{
  const id=()=>globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2);
  const byDate=(a,b)=>b.at-a.at||String(b.id).localeCompare(String(a.id));
  const good=(a,b)=>!b||a.correct/a.total>b.correct/b.total||a.correct/a.total===b.correct/b.total&&(a.score>b.score||a.score===b.score&&a.at>b.at);
+ const earnedStandard=r=>{
+  if(!r||r.edition&&r.edition!==EDITION||!r.total||!r.full)return [];
+  const level=r.mode==="oni"?defs.reduce((n,d,i)=>d.mode==="oni"&&r.correct/r.total>=d.threshold?i:n,-1):r.win?defs.findIndex(d=>d.id===r.mode):-1;
+  return level<0?[]:defs.slice(0,level+1);
+ };
+ const putCard=(cards,d,r)=>{
+  const old=cards[d.id];
+  if(!old||good(r,old.record)){cards[d.id]={record:r,earnedAt:old?.earnedAt||r.at,definition:d.mode==="quest"?d:undefined};return !old}
+  return false;
+ };
+ function expandStandardCards(d){
+  // A saved upper card or an actual completed result is enough evidence for lower awards.
+  const candidates=[...d.history,...Object.values(d.cards).map(c=>c?.record)].filter(Boolean).sort((a,b)=>a.at-b.at);
+  candidates.forEach(r=>earnedStandard(r).forEach(def=>putCard(d.cards,def,r)));
+  return d;
+ }
  const uniqHistory=rows=>[...new Map(rows.filter(x=>x&&typeof x.id==="string"&&Number.isFinite(x.at)&&x.total>0&&x.correct>=0&&x.correct<=x.total).map(x=>[x.id,x])).values()].sort(byDate).slice(0,30);
  function sanitize(raw){
   const d=defaultStats();if(!raw||typeof raw!=="object")return d;
@@ -22,10 +39,10 @@ const V2=(()=>{
   d.records=raw.records&&typeof raw.records==="object"&&!Array.isArray(raw.records)?raw.records:{};
   d.challengeRun=raw.challengeRun?.version===3?raw.challengeRun:null;
   d.history=uniqHistory(Array.isArray(raw.history)?raw.history:[]);d.cards=raw.cards&&typeof raw.cards==="object"&&!Array.isArray(raw.cards)?raw.cards:{};
-  return d;
+  return expandStandardCards(d);
  }
  function readStats(key){try{
-  const raw=localStorage.getItem(key);if(raw)return sanitize(JSON.parse(raw));
+  const raw=localStorage.getItem(key);if(raw){const d=sanitize(JSON.parse(raw));try{localStorage.setItem(key,JSON.stringify(d))}catch{}return d}
   if(key==="anki-tobatsu-v2"){
    const legacy=JSON.parse(localStorage.getItem("anki-tobatsu-v1"));const d=sanitize(legacy);
    // Copy prior practice, but do not invent grades or cards from incomplete old statistics.
@@ -36,18 +53,16 @@ const V2=(()=>{
   const a=sanitize(local),b=sanitize(remote),out={...a,best:Math.max(a.best,b.best),challengeBest:Math.max(a.challengeBest,b.challengeBest),hardCleared:a.hardCleared||b.hardCleared,history:uniqHistory([...a.history,...b.history]),cards:{...a.cards},records:{...a.records}};
   Object.entries(b.cards).forEach(([k,v])=>{if(v?.record&&good(v.record,out.cards[k]?.record))out.cards[k]=v});
   Object.entries(b.records).forEach(([k,v])=>{const old=out.records[k];if(!old)out.records[k]=v;else out.records[k]={right:Math.max(old.right||0,v.right||0),wrong:Math.max(old.wrong||0,v.wrong||0),mastered:(v.updatedAt||0)>(old.updatedAt||0)?!!v.mastered:!!old.mastered,updatedAt:Math.max(v.updatedAt||0,old.updatedAt||0)}});
-  return out;
+  return expandStandardCards(out);
  }
  const cardDef=(r)=>({id:"quest:"+r.questId,title:"緊急討伐・"+r.title,rank:"金",mode:"quest",level:"限定",condition:"クエスト80%以上",enemy:2});
  function recordFinish(g){
   if(g.attempts<=0||g.savedV2)return;g.savedV2=true;
   const full=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.win||g.lives===0;
-  const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:"遺跡・古墳・寺院編"};
+  const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:EDITION};
   stats.history=uniqHistory([r,...stats.history]);g.awards=[];
-  const earned=g.quest?(g.win&&full?[cardDef(r)]:[]):g.review?[]:defs.filter(d=>d.mode===r.mode&&(r.mode==="oni"?full&&r.correct/r.total>=d.threshold:g.win));
-  for(const d of earned){
-   const old=stats.cards[d.id];if(!old||good(r,old.record)){stats.cards[d.id]={record:r,earnedAt:old?.earnedAt||r.at,definition:d.mode==="quest"?d:undefined};if(!old)g.awards.push(d.title)}
-  }
+  const earned=g.quest?(g.win&&full?[cardDef(r)]:[]):g.review?[]:earnedStandard(r);
+  for(const d of earned){if(putCard(stats.cards,d,r))g.awards.push(d.title)}
   queueCloud();
  }
  function queueCloud(){window.ankiCloud?.queue?.()}
@@ -65,17 +80,26 @@ const V2=(()=>{
  };
  function history(){
   const rows=stats.history;
-  app.innerHTML='<section class="pagebox v2-page"><div class="pagehead"><div><h2>成績記録</h2><p>最新 '+rows.length+' / 30 件</p></div>'+cloudPanel()+'</div><div class="history-list">'+(rows.length?rows.map(r=>'<article class="history-row"><div class="history-info"><span class="hist-edition">'+esc(r.edition)+'</span><strong>'+esc(r.title)+'</strong><small>'+esc(date(r.at))+'　'+(r.full?(r.win?"クリア":"終了"):"中断")+'</small></div><div class="hist-correct"><strong>'+r.correct+'<small> / '+r.total+'問</small></strong><span>'+esc(rate(r))+'%</span></div><div class="hist-score"><small>得点</small><strong>'+Number(r.score).toLocaleString("ja-JP")+'</strong></div></article>').join(""):'<div class="empty"><strong>まだ成績記録がありません</strong>バトルを終了すると記録されます。</div>')+'</div></section>';
+  app.innerHTML='<section class="pagebox v2-page"><div class="pagehead"><div><h2>成績記録</h2><p>最新 '+rows.length+' / 30 件</p></div>'+cloudPanel()+'</div><div class="history-best"><span>通常バトル最高得点 <strong>'+stats.best.toLocaleString("ja-JP")+' 点</strong></span><span>鬼 最高得点 <strong>'+stats.challengeBest.toLocaleString("ja-JP")+' 点</strong></span></div><div class="history-list">'+(rows.length?rows.map(r=>'<article class="history-row"><div class="history-info"><span class="hist-edition">'+esc(r.edition)+'</span><strong>'+esc(r.title)+'</strong><small>'+esc(date(r.at))+'　'+(r.full?(r.win?"クリア":"終了"):"中断")+'</small></div><div class="hist-correct"><strong>'+r.correct+'<small> / '+r.total+'問</small></strong><span>'+esc(rate(r))+'%</span></div><div class="hist-score"><small>得点</small><strong>'+Number(r.score).toLocaleString("ja-JP")+'</strong></div></article>').join(""):'<div class="empty"><strong>まだ成績記録がありません</strong>バトルを終了すると記録されます。</div>')+'</div></section>';
  }
  const rankClass={"銅":"bronze","銀":"silver","金":"gold","白金":"platinum","虹":"rainbow"};
+ function renderCard(d,r,i,sample=false){
+  const locked=!r,rank=rankClass[d.rank]||"gold";
+  const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
+  const scope=r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"";
+  return '<article class="collect-card '+rank+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span><span class="collect-rank">'+esc(d.rank)+'</span></div><div class="collect-edition">'+esc(r?.edition||EDITION)+'</div><h3>'+esc(d.title)+'</h3><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+(d.mode==="oni"?64:32)+'" height="'+(d.mode==="oni"?64:32)+'" aria-label="'+esc(d.title)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">討</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' 問正解</span><b>'+r.score.toLocaleString("ja-JP")+' 点</b></div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div>'+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
+ }
+ function drawCard(d,i){const canvas=$("#collect-"+i);if(d.mode==="oni")drawResultBoss(canvas,d.tier);else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas)}
  function collection(){
   const special=Object.values(stats.cards).filter(c=>c?.definition?.mode==="quest").map(c=>c.definition);
   const catalog=[...defs,...special],got=catalog.filter(d=>stats.cards[d.id]?.record).length;
-  app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>獲得 <b>'+got+'</b> / '+catalog.length+' 枚</p></div><div class="collection-counter"><span>COLLECTION</span><strong>'+got+'/'+catalog.length+'</strong></div></div><div class="collect-grid">'+catalog.map((d,i)=>{
-   const r=stats.cards[d.id]?.record,locked=!r,rank=rankClass[d.rank]||"gold";
-   return '<article class="collect-card '+rank+(locked?" card-locked":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span><span class="collect-rank">'+esc(d.rank)+'</span></div><h3>'+esc(d.title)+'</h3><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+(d.mode==="oni"?64:32)+'" height="'+(d.mode==="oni"?64:32)+'" aria-label="'+esc(d.title)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">討</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' 問正解</span><b>'+r.score.toLocaleString("ja-JP")+' 点</b></div><div class="collect-date">'+esc(date(r.at).split(" ")[0])+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div></article>'
-  }).join("")+'</div></section>';
-  catalog.forEach((d,i)=>{const canvas=$("#collect-"+i);if(d.mode==="oni")drawResultBoss(canvas,d.tier);else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas)});
+  app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>'+esc(EDITION)+'</p></div><div class="collection-counter"><strong>'+got+' / '+catalog.length+'</strong><span>枚獲得</span></div></div><div class="collect-grid">'+catalog.map((d,i)=>renderCard(d,stats.cards[d.id]?.record,i)).join("")+'</div></section>';
+  catalog.forEach(drawCard);
+ }
+ function previewRainbow(){
+  const d=defs.at(-1),r={mode:"oni",title:"鬼",edition:EDITION,score:22700,correct:115,total:115};
+  app.innerHTML='<div class="card-demo"><h2>虹カードの見本</h2>'+renderCard(d,r,0,true)+'</div>';
+  drawCard(d,0);
  }
  let available=[],loaded=false,questError=false;
  const active=q=>q&&q.enabled===true&&Number.isFinite(Date.parse(q.start))&&Number.isFinite(Date.parse(q.end))&&Date.now()>=Date.parse(q.start)&&Date.now()<Date.parse(q.end);
@@ -133,5 +157,5 @@ const V2=(()=>{
   return false;
  }
  function init(){refreshQuests();setInterval(refreshQuests,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshQuests()})}
- return {readStats,sanitize,merge,defaultStats,recordFinish,queueCloud,resultAwards,history,collection,quests,questStillOpen,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
+ return {readStats,sanitize,merge,defaultStats,recordFinish,previewRainbow,queueCloud,resultAwards,history,collection,quests,questStillOpen,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
 })();

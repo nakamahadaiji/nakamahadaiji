@@ -169,3 +169,13 @@
  .receipt-number b{font-size:48px}
  .receipt-number span{font-size:16px}
 }
+
+/* Four difficulty choices; Oni always covers the complete worksheet. */
+.seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.locked button:not(.selected){opacity:.5;cursor:default}
+.seg.locked button:hover{border-color:var(--line);background:#fff}
+.seg.locked button.selected:hover{border-color:var(--red);background:#fbeddf}
+.seg.four button[data-value="oni"]{border-color:#9c8351;color:#685023}
+.seg.four button[data-value="oni"].selected{background:#302820;color:#ffe4a4;border-color:#b58c37}
+.seg.four button[data-value="oni"].selected .segsub{color:#f1ce80}
+@media(max-width:850px){.seg.four{grid-template-columns:repeat(2,minmax(0,1fr))}}

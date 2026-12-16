@@ -20,7 +20,7 @@ const ENEMIES={
   {name:"古代の龍",body:"#a54441",light:"#f39865",dark:"#602b36",eye:"#ffc955"}
  ]
 };
-const CHALLENGE_ENEMY={name:"黄金の龍",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb"};
+const CHALLENGE_ENEMY={name:"前岡先生",title:"全知天魔王",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb"};
 const stagesFor=d=>ENEMIES[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
 const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
 const TYPES={name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
@@ -72,7 +72,7 @@ function changeView(v){
 function seg(key,items,value){return '<div class="seg '+(items.length===3?'three':'five')+'">'+items.map(([id,label,sub])=>'<button data-setting="'+key+'" data-value="'+id+'" class="'+(value===id?'selected':'')+'" aria-pressed="'+(value===id)+'">'+esc(label)+(sub?'<span class="segsub">'+esc(sub)+'</span>':'')+'</button>').join("")+'</div>'}
 function challengeArena(){
  const g=game,total=challengeTotal,pct=100*g.hp/total;
- return '<aside class="arena difficulty-challenge" id="arena"><div class="arenahead"><span class="label">チャレンジ</span><span class="stagecounter"><b>'+g.qNumber+'</b> / '+total+' 問</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="32" height="32" aria-label="'+CHALLENGE_ENEMY.name+'"></canvas></div><div class="enemytag">特別ボス</div><div class="enemyname">'+CHALLENGE_ENEMY.name+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+g.hp+' / '+total+'</strong></div><div class="hp challenge-hp"><span style="width:'+pct+'%"></span></div></div><div class="arena-foot"><div class="small-stat">残り問題<strong>'+(total-g.attempts)+'</strong></div><div class="score-area"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></div></aside>';
+ return '<aside class="arena difficulty-challenge" id="arena"><div class="arenahead"><span class="label">チャレンジ</span><span class="stagecounter"><b>'+g.qNumber+'</b> / '+total+' 問</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="48" height="48" aria-label="'+CHALLENGE_ENEMY.title+CHALLENGE_ENEMY.name+'"></canvas></div><div class="enemytag boss-title">'+CHALLENGE_ENEMY.title+'</div><div class="enemyname">'+CHALLENGE_ENEMY.name+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+g.hp+' / '+total+'</strong></div><div class="hp challenge-hp"><span style="width:'+pct+'%"></span></div></div><div class="arena-foot"><div class="small-stat">残り問題<strong>'+(total-g.attempts)+'</strong></div><div class="score-area"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></div></aside>';
 }
 function arena(stage=0,hp=STAGES[stage].hp,preview=false){
   if(!preview&&game?.challenge)return challengeArena();
@@ -80,8 +80,40 @@ function arena(stage=0,hp=STAGES[stage].hp,preview=false){
   return '<aside class="arena difficulty-'+difficulty+'" id="arena"><div class="arenahead"><span class="label">討伐ミッション</span><span class="stagecounter">第 <b>'+(stage+1)+'</b> / 3 戦</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="32" height="32" aria-label="'+esc(st.name)+'"></canvas></div><div class="enemytag">'+(stage===2?"最終ボス":"敵")+'</div><div class="enemyname">'+esc(st.name)+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+hp+' / '+st.hp+'</strong></div><div class="hp">'+Array.from({length:st.hp},(_,i)=>'<span class="'+(i<hp?'full':'')+'"></span>').join("")+'</div></div><div class="stages">'+stages.map((s,i)=>'<div class="stage '+(i<stage?'done':i===stage?'current':'')+'"><span>第'+(i+1)+'戦</span><strong>'+(i<stage?'撃破':esc(s.name))+'</strong></div>').join("")+'</div><div class="arena-foot"><div><span class="small-stat">自分の体力</span><span class="hearts" aria-label="残り'+lives+'">'+Array.from({length:max},(_,i)=>'<span class="'+(i>=lives?'lost':'')+'">♥</span>').join("")+'</span></div><div class="score-area"><div class="small-stat">得点<strong>'+(game?.score||0)+'</strong></div><div class="small-stat">連続正解<strong>'+(game?.streak||0)+'</strong></div></div></div></aside>';
 }
 function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff){
- const canvas=$("#enemy");if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,32,32);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
+ const canvas=$("#enemy");if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ if(difficulty==="challenge"){
+  // Original 48px teacher-boss character. Gold-trimmed academic robe, crown, red bow tie and book.
+  const O="#16171e",G="#d3a440",GL="#ffe29a",GD="#8d5c22",HAIR="#24232c",HAIRL="#41404a",SKIN="#e4a875",SKINL="#ffcf9f",SKIND="#ad6e53",CAPE="#7f2639",CAPEL="#b3414b",COAT="#30303d",COATL="#555464",WHITE="#f5e9d1";
+  // Golden rays behind the teacher.
+  rect(22,0,4,3,GL);rect(6,7,3,3,G);rect(39,7,3,3,G);rect(1,22,3,3,GL);rect(44,22,3,3,GL);rect(6,36,3,3,G);rect(39,36,3,3,G);
+  // Sweeping robe and stepped gold borders.
+  rect(12,23,24,17,O);rect(8,27,32,15,O);rect(5,33,38,10,O);rect(3,39,42,4,O);
+  rect(13,24,22,16,CAPE);rect(9,28,30,13,CAPE);rect(6,34,36,8,CAPE);rect(4,40,40,2,GD);
+  rect(10,28,2,10,CAPEL);rect(36,28,2,10,CAPEL);rect(6,34,2,7,G);rect(40,34,2,7,G);
+  rect(16,37,7,9,O);rect(25,37,7,9,O);rect(17,38,5,6,COAT);rect(26,38,5,6,COAT);
+  rect(14,44,9,3,O);rect(25,44,9,3,O);rect(15,44,7,1,COATL);rect(26,44,7,1,COATL);
+  // Human face and hairstyle, intentionally stylized rather than an actual likeness.
+  rect(16,7,16,17,O);rect(14,10,20,11,O);rect(17,8,14,15,SKIN);rect(15,12,2,8,SKIND);rect(31,12,2,8,SKIND);
+  rect(18,10,12,10,SKINL);rect(18,20,12,2,SKIN);rect(20,22,8,3,SKIND);
+  rect(15,7,18,7,HAIR);rect(17,5,14,3,HAIR);rect(15,8,4,9,HAIR);rect(29,8,4,8,HAIR);
+  rect(18,7,10,2,HAIRL);rect(19,9,7,2,HAIR);rect(19,11,3,2,HAIR);
+  // Golden crown, bold eyes, an amused expression.
+  rect(16,2,16,5,O);rect(15,1,3,5,O);rect(22,0,4,6,O);rect(30,1,3,5,O);
+  rect(16,3,16,3,G);rect(16,2,2,3,GL);rect(23,1,2,4,GL);rect(30,2,2,3,GL);rect(22,4,4,2,"#be3748");
+  rect(19,14,4,1,O);rect(25,14,4,1,O);rect(19,16,3,2,O);rect(26,16,3,2,O);rect(20,16,1,1,WHITE);rect(27,16,1,1,WHITE);
+  rect(23,17,2,3,SKIND);rect(21,20,6,1,O);rect(22,21,4,1,WHITE);
+  // Gold-trimmed formal jacket and academic collar.
+  rect(14,25,20,13,O);rect(15,26,18,11,COAT);rect(17,26,14,3,COATL);
+  rect(18,25,12,4,WHITE);rect(20,28,8,6,WHITE);rect(21,29,6,2,CAPEL);rect(23,30,2,8,CAPE);
+  rect(15,26,2,11,G);rect(31,26,2,11,G);rect(17,35,14,1,GD);rect(23,33,2,2,GL);
+  // Left hand holding an open book; right hand raised, as though conducting a lesson.
+  rect(8,29,9,9,O);rect(9,30,7,7,COATL);rect(8,31,4,5,SKIN);
+  rect(4,29,12,11,O);rect(5,30,10,9,GD);rect(5,30,5,7,WHITE);rect(10,31,5,7,WHITE);
+  rect(9,31,1,7,G);rect(6,32,3,1,GD);rect(11,33,3,1,GD);rect(6,34,2,1,GD);rect(11,35,3,1,GD);
+  rect(33,26,6,10,O);rect(34,27,4,8,COATL);rect(37,22,5,9,O);rect(38,23,3,7,SKINL);rect(39,19,2,5,SKINL);rect(35,26,3,3,SKIN);
+  rect(33,29,4,2,G);return;
+ }
  // Original 32x32 stone guardians: layered pixel silhouettes, stepped armour, no borrowed characters.
  const outline="#11191a";
  const body=(x,y,w,h)=>{rect(x-1,y,w+2,h,outline);rect(x,y-1,w,h+2,outline);rect(x,y,w,h,s.body);rect(x+1,y+1,w-2,2,s.light);rect(x,y+h-2,w,2,s.dark)};
@@ -105,7 +137,7 @@ function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff){
   }
   return;
  }
- if(difficulty==="hard"||difficulty==="challenge"){
+ if(difficulty==="hard"){
   if(n===0){
    // Shield, spear and full-face helmet.
    body(10,4,12,11);body(9,15,14,11);body(11,26,4,4);body(18,26,4,4);body(22,16,5,9);
@@ -129,7 +161,7 @@ function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff){
    body(11,12,10,11);body(10,7,12,8);body(8,12,8,5);body(10,22,5,5);body(18,22,5,5);
    rect(10,3,3,5,s.light);rect(20,3,3,5,s.light);rect(11,9,4,3,outline);rect(17,9,4,3,outline);rect(12,10,2,1,s.eye);rect(18,10,2,1,s.eye);
    rect(9,14,6,1,outline);rect(12,15,2,2,s.eye);rect(13,17,6,5,s.light);rect(15,18,2,3,s.dark);
-   rect(23,21,3,5,outline);rect(23,25,6,3,outline);rect(27,23,4,4,outline);rect(29,20,2,5,s.light);rect(24,22,2,4,s.body);rect(24,26,5,1,s.body);if(difficulty==="challenge"){rect(12,2,8,3,s.eye);rect(12,0,2,3,s.light);rect(15,0,2,3,s.eye);rect(18,0,2,3,s.light)}
+   rect(23,21,3,5,outline);rect(23,25,6,3,outline);rect(27,23,4,4,outline);rect(29,20,2,5,s.light);rect(24,22,2,4,s.body);rect(24,26,5,1,s.body);
   }
   return;
  }

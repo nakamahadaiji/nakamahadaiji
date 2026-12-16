@@ -26,23 +26,32 @@ const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふ�
 const TYPES={name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
 const TYPE_KEYS=Object.keys(TYPES);
 const ambiguousName=d=>DATA.filter(x=>x.name===d.name).length>1;
-const CHALLENGE_BANK=[];
-const pairKeys=new Set();
-for(const d of DATA)for(const t of TYPE_KEYS){
- const key=(t==="pref"||t==="reading")?t+"|"+d.name+"|"+(t==="pref"?d.prefecture:d.reading):t+"|"+d.id;
- if(!pairKeys.has(key)){pairKeys.add(key);CHALLENGE_BANK.push({id:d.id,t})}
+// Challenge uses one entry per distinct printed term, including one random row for a name listed twice.
+const CHALLENGE_GROUPS=new Map();
+for(const d of DATA){
+ if(!CHALLENGE_GROUPS.has(d.name))CHALLENGE_GROUPS.set(d.name,[]);
+ CHALLENGE_GROUPS.get(d.name).push(d);
 }
-const challengeTotal=CHALLENGE_BANK.length;
+const challengeTotal=CHALLENGE_GROUPS.size;
 const storeKey="anki-tobatsu-v1";
 let stats={best:0,records:{},hardCleared:false,challengeBest:0,challengeRun:null};
-try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&typeof saved==="object"){stats.best=Number(saved.best)||0;stats.records=saved.records||{};stats.hardCleared=!!saved.hardCleared;stats.challengeBest=Number(saved.challengeBest)||0;stats.challengeRun=saved.challengeRun?.version===2?saved.challengeRun:null}}catch{}
+try{const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&typeof saved==="object"){stats.best=Number(saved.best)||0;stats.records=saved.records||{};stats.hardCleared=!!saved.hardCleared;stats.challengeBest=Number(saved.challengeBest)||0;stats.challengeRun=saved.challengeRun?.version===3?saved.challengeRun:null}}catch{}
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(stats))}catch{};syncHeader()};
-const saveChallenge=()=>{if(game?.challenge&&!game.finished)stats.challengeRun={...game,source:undefined,version:2};save()};
+const saveChallenge=()=>{if(game?.challenge&&!game.finished)stats.challengeRun={...game,source:undefined,version:3};save()};
 const missed=()=>DATA.filter(d=>stats.records[d.id]?.wrong>0&&!stats.records[d.id]?.mastered);
 const syncHeader=()=>{$("#best").textContent=stats.best;$("#missCount").textContent=missed().length};
 let view="home",range="all",diff="easy",libraryRange="all",search="",starFilter=0,game=null;
 const esc=(v)=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+function challengeDeck(){
+ const groups=shuffle([...CHALLENGE_GROUPS.values()]);
+ let formats=[];
+ return groups.map(rows=>{
+   if(!formats.length)formats=shuffle(TYPE_KEYS);
+   const d=rows[Math.floor(Math.random()*rows.length)];
+   return {id:d.id,t:formats.shift()};
+ });
+}
 const unique=(a,key)=>[...new Map(a.map(o=>[key(o),o])).values()];
 const category=(d)=>d.kind==="寺院"?"寺院":d.name.includes("古墳")||d.name==="吉見百穴"?"古墳":"遺跡";
 const inRange=(d,r)=>r==="all"||r==="temple"&&d.kind==="寺院"||r==="site"&&d.kind==="遺跡・古墳"||r==="arch"&&category(d)==="遺跡"||r==="tomb"&&category(d)==="古墳"||r==="review"&&missed().some(x=>x.id===d.id);
@@ -195,8 +204,8 @@ function startGame(review=false,challenge=false){
  const source=challenge?DATA:review?missed():pool();
  if(!source.length)return;
  const dd=challenge?"hard":review?"normal":diff;
- // All entry/format pairs are shuffled in challenge; standard runs shuffle the entry deck and format deck independently.
- const deck=shuffle(challenge?CHALLENGE_BANK:source);
+ // Each challenge independently shuffles the terms and selects one randomized format per term.
+ const deck=challenge?challengeDeck():shuffle(source);
  game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,stage:challenge?2:0,hp:challenge?challengeTotal:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
 }

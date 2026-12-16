@@ -80,14 +80,15 @@ const V2=(()=>{
  };
  function history(){
   const rows=stats.history;
-  app.innerHTML='<section class="pagebox v2-page"><div class="pagehead"><div><h2>成績記録</h2><p>最新 '+rows.length+' / 30 件</p></div>'+cloudPanel()+'</div><div class="history-best"><span>通常バトル最高得点 <strong>'+stats.best.toLocaleString("ja-JP")+' 点</strong></span><span>鬼 最高得点 <strong>'+stats.challengeBest.toLocaleString("ja-JP")+' 点</strong></span></div><div class="history-list">'+(rows.length?rows.map(r=>'<article class="history-row"><div class="history-info"><span class="hist-edition">'+esc(r.edition)+'</span><strong>'+esc(r.title)+'</strong><small>'+esc(date(r.at))+'　'+(r.full?(r.win?"クリア":"終了"):"中断")+'</small></div><div class="hist-correct"><strong>'+r.correct+'<small> / '+r.total+'問</small></strong><span>'+esc(rate(r))+'%</span></div><div class="hist-score"><small>得点</small><strong>'+Number(r.score).toLocaleString("ja-JP")+'</strong></div></article>').join(""):'<div class="empty"><strong>まだ成績記録がありません</strong>バトルを終了すると記録されます。</div>')+'</div></section>';
+  app.innerHTML=studyTabs('history')+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>成績記録</h2><p>最新 '+rows.length+' / 30 件</p></div>'+cloudPanel()+'</div><div class="history-best"><span>通常バトル最高得点 <strong>'+stats.best.toLocaleString("ja-JP")+' 点</strong></span><span>鬼 最高得点 <strong>'+stats.challengeBest.toLocaleString("ja-JP")+' 点</strong></span></div><div class="history-list">'+(rows.length?rows.map(r=>'<article class="history-row"><div class="history-info"><span class="hist-edition">'+esc(r.edition)+'</span><strong>'+esc(r.title)+'</strong><small>'+esc(date(r.at))+'　'+(r.full?(r.win?"クリア":"終了"):"中断")+'</small></div><div class="hist-correct"><strong>'+r.correct+'<small> / '+r.total+'問</small></strong><span>'+esc(rate(r))+'%</span></div><div class="hist-score"><small>得点</small><strong>'+Number(r.score).toLocaleString("ja-JP")+'</strong></div></article>').join(""):'<div class="empty"><strong>まだ成績記録がありません</strong>バトルを終了すると記録されます。</div>')+'</div></section>';
  }
  const rankClass={"銅":"bronze","銀":"silver","金":"gold","白金":"platinum","虹":"rainbow"};
  function renderCard(d,r,i,sample=false){
   const locked=!r,rank=rankClass[d.rank]||"gold";
   const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
   const scope=r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"";
-  return '<article class="collect-card '+rank+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span><span class="collect-rank">'+esc(d.rank)+'</span></div><div class="collect-edition">'+esc(r?.edition||EDITION)+'</div><h3>'+esc(d.title)+'</h3><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+(d.mode==="oni"?64:32)+'" height="'+(d.mode==="oni"?64:32)+'" aria-label="'+esc(d.title)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">討</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' 問正解</span><b>'+r.score.toLocaleString("ja-JP")+' 点</b></div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div>'+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
+  const enemyName=d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
+  return '<article class="collect-card '+rank+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(d.level)+'</span><span class="collect-rank">'+esc(d.rank)+'</span></div><div class="collect-edition">'+esc(r?.edition||EDITION)+'</div><h3>'+esc(d.title)+'</h3><div class="collect-enemy">'+esc(enemyName)+'</div><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+(d.mode==="oni"?64:32)+'" height="'+(d.mode==="oni"?64:32)+'" aria-label="'+esc(enemyName)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">討</span>')+'</div><div class="collect-record">'+(r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' 問正解</span><b>'+r.score.toLocaleString("ja-JP")+' 点</b></div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>')+'</div>'+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
  }
  function drawCard(d,i){const canvas=$("#collect-"+i);if(d.mode==="oni")drawResultBoss(canvas,d.tier);else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas)}
  function collection(){
@@ -126,10 +127,12 @@ const V2=(()=>{
  }
  function questStillOpen(q){return Date.now()<Date.parse(q.end)&&available.some(a=>a.id===q.id&&a.start===q.start&&a.end===q.end&&a.title===q.title&&a.ids.join(",")===q.ids.join(","))}
  function homeExtras(){
-  const panel=app.querySelector(".panel");if(!panel)return;
-  panel.querySelector(".quest-home")?.remove();const activeList=available.filter(active);
-  if(activeList.length){const n=document.createElement("button");n.className="quest-home";n.dataset.view="quests";n.innerHTML='<span>緊急クエスト発生中</span><strong>'+activeList.length+' 件　→</strong>';panel.append(n)}
-  document.querySelector(".quest-nav")?.classList.toggle("quest-active",activeList.length>0);
+  const button=app.querySelector(".quest-home");if(!button)return;
+  const activeList=available.filter(active);
+  const state=questError?"開催情報を取得できません":!loaded?"開催情報を確認中":activeList.length?activeList.length+"件 開催中":"開催中のクエストなし";
+  const label=button.querySelector(".quest-state");
+  if(label&&label.textContent!==state)label.textContent=state;
+  button.classList.toggle("quest-open",activeList.length>0&&!questError);
  }
  function quests(){
   const list=available.filter(active);

@@ -62,7 +62,7 @@ const periodText=d=>d.kind==="寺院"?d.period:d.section+(d.period==="旧石器"
 const quizPeriod=d=>game.diff==="easy"&&d.kind!=="寺院"?d.section:periodText(d);
 const showReading=()=>game?.diff==="easy"||game?.hint;
 const niceName=(d,reading=false)=>esc(d.name)+(reading?'<span class="reading">'+esc(d.reading)+'</span>':"");
-function syncNav(){const target=view==="battle"||view==="result"?"home":view==="library"?"review":view;document.querySelectorAll(".nav").forEach(b=>{const selected=b.dataset.view===target;b.classList.toggle("active",selected);b.setAttribute("aria-current",selected?"page":"false")})}
+function syncNav(){const target=["battle","result","quests"].includes(view)?"home":["library","review","history","prints"].includes(view)?"library":view;document.querySelectorAll(".nav").forEach(b=>{const selected=b.dataset.view===target;b.classList.toggle("active",selected);b.setAttribute("aria-current",selected?"page":"false")})}
 function changeView(v){
   if(v===view)return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"&&!confirm(game.challenge?"中断しますか？ 続きから再開できます。":"バトルを中断しますか？"))return;
@@ -185,7 +185,7 @@ function home(){
  const oni=diff==="oni",count=oni?challengeTotal:pool().length,resume=oni&&!!stats.challengeRun;
  const difficulties=[...Object.entries(DIFF).map(([k,x])=>[k,x.label,x.sub]),["oni","鬼","全"+challengeTotal+"問・前岡先生"]];
  const counter=resume?'<strong>'+stats.challengeRun.attempts+'</strong> / '+challengeTotal+' 問':'<strong>'+count+'</strong> '+(oni?'問':'項目');
- app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="print-links"><p>復習用プリント</p><div class="print-link-row"><a class="print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span>遺跡・古墳一覧</span><small>PDF</small></a><a class="print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span>寺院一覧</span><small>PDF</small></a></div></div></section></div>';
+ app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
  drawEnemy(oni?2:0,oni?"challenge":diff);V2.homeExtras();
 }
 function distractors(d,t,correct){
@@ -382,12 +382,18 @@ function record(d,review=false){
  const rec=stats.records[d.id];
  return '<article class="record"><div class="meta"><span>'+esc(category(d))+'</span><span>'+esc(periodText(d))+'</span><span>'+esc(d.prefecture)+'</span><span class="stars">'+stars(d)+'</span></div><h3>'+niceName(d,true)+'</h3><p>'+esc(d.note)+'</p>'+(review?'<div class="recbottom"><span class="muted">誤答 '+(rec?.wrong||0)+'回</span><button data-mastered="'+d.id+'">覚えた</button></div>':'')+'</article>';
 }
-function studyTabs(active){return '<div class="study-tabs" aria-label="学習メニュー"><button data-view="review" class="'+(active==="review"?"selected":"")+'">間違い復習</button><button data-view="library" class="'+(active==="library"?"selected":"")+'">項目一覧</button></div>'}
+function studyTabs(active){
+ const items=[["library","覚えること"],["review","間違い復習"],["history","成績"],["prints","プリントPDF"]];
+ return '<div class="study-tabs" aria-label="学習メニュー">'+items.map(([id,label])=>'<button data-view="'+id+'" class="'+(active===id?"selected":"")+'" aria-current="'+(active===id?"page":"false")+'">'+label+'</button>').join("")+'</div>';
+}
+function prints(){
+ app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div><div class="study-print-list"><a class="study-print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
+}
 function review(){
  const list=missed();app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!list.length?"disabled":"")+'>復習バトル</button></div>'+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>復習する項目はありません</strong>バトルで間違えた問題がここに表示されます。</div>')+'</div>';
 }
 function library(){
- app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>項目一覧</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="寺院・遺跡名、都道府県、特徴で検索" value="'+esc(search)+'"><div class="chips">'+[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]].map(([k,v])=>'<button data-lib-range="'+k+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
+ app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>覚えること</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="寺院・遺跡名、都道府県、特徴で検索" value="'+esc(search)+'"><div class="chips">'+[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]].map(([k,v])=>'<button data-lib-range="'+k+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
 }
 function updateList(){
  const s=search.trim().toLowerCase();
@@ -395,7 +401,7 @@ function updateList(){
  $("#shownCount").textContent=list.length+"項目";
  $("#records").innerHTML=list.length?list.map(d=>record(d)).join(""):'<div class="empty"><strong>該当する項目がありません</strong></div>';
 }
-function render(){app.dataset.screen=view;syncHeader();syncNav();if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
+function render(){app.dataset.screen=view;syncHeader();syncNav();if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="prints")prints();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.dataset.view){changeView(b.dataset.view);return}

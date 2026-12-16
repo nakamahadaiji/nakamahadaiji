@@ -79,8 +79,8 @@ function arena(stage=0,hp=STAGES[stage].hp,preview=false){
   const difficulty=preview?diff:game?.diff||diff,stages=stagesFor(difficulty),st=stages[stage],lives=preview?DIFF[diff].lives:game?.lives??DIFF[diff].lives,max=preview?lives:game?.maxLives??lives;
   return '<aside class="arena difficulty-'+difficulty+'" id="arena"><div class="arenahead"><span class="label">討伐ミッション</span><span class="stagecounter">第 <b>'+(stage+1)+'</b> / 3 戦</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="32" height="32" aria-label="'+esc(st.name)+'"></canvas></div><div class="enemytag">'+(stage===2?"最終ボス":"敵")+'</div><div class="enemyname">'+esc(st.name)+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+hp+' / '+st.hp+'</strong></div><div class="hp">'+Array.from({length:st.hp},(_,i)=>'<span class="'+(i<hp?'full':'')+'"></span>').join("")+'</div></div><div class="stages">'+stages.map((s,i)=>'<div class="stage '+(i<stage?'done':i===stage?'current':'')+'"><span>第'+(i+1)+'戦</span><strong>'+(i<stage?'撃破':esc(s.name))+'</strong></div>').join("")+'</div><div class="arena-foot"><div><span class="small-stat">自分の体力</span><span class="hearts" aria-label="残り'+lives+'">'+Array.from({length:max},(_,i)=>'<span class="'+(i>=lives?'lost':'')+'">♥</span>').join("")+'</span></div><div class="score-area"><div class="small-stat">得点<strong>'+(game?.score||0)+'</strong></div><div class="small-stat">連続正解<strong>'+(game?.streak||0)+'</strong></div></div></div></aside>';
 }
-function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff){
- const canvas=$("#enemy");if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
+function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,canvas=$("#enemy")){
+ if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  if(difficulty==="challenge"){
   // Original 48px teacher-boss character. Gold-trimmed academic robe, crown, red bow tie and book.
@@ -279,7 +279,90 @@ function finish(){
  else{g.newBest=g.score>stats.best;if(g.newBest)stats.best=g.score}
  save();view="result";render();window.scrollTo({top:0,behavior:"instant"});
 }
+const CHALLENGE_RESULTS=[
+ {min:0,status:"まだ勝てない",line:"まだまだだね。",accent:"#a4c0b5",dark:"#263b34",label:"#cfe6dc",ink:"#24433a"},
+ {min:.4,status:"健闘",line:"なかなかやるね。",accent:"#a6c5d2",dark:"#25363f",label:"#def2fb",ink:"#284b60"},
+ {min:.6,status:"前岡先生を追い詰めた",line:"手ごわいな…",accent:"#f1c46d",dark:"#3e3225",label:"#fae3bc",ink:"#8a5c12"},
+ {min:.8,status:"前岡先生、大ピンチ",line:"まずい、やられる…",accent:"#f4a268",dark:"#4b2c2a",label:"#ffddbb",ink:"#9d4b28"},
+ {min:.9,status:"討伐まであと一歩",line:"あ、危なかった…",accent:"#fb8276",dark:"#46252b",label:"#ffe2dd",ink:"#9f363b"},
+ {min:1,status:"前岡先生の討伐に成功",line:"ま、参りました…",accent:"#f6d77c",dark:"#252321",label:"#fff3ce",ink:"#876019"}
+];
+function challengeGrade(g){
+ const fraction=g.correct/challengeTotal;
+ let tier=0;
+ CHALLENGE_RESULTS.forEach((r,i)=>{if(fraction>=r.min)tier=i});
+ return {...CHALLENGE_RESULTS[tier],tier,percent:String(Math.round(fraction*1000)/10),correct:g.correct,wrong:challengeTotal-g.correct,total:challengeTotal,score:g.score.toLocaleString("ja-JP"),perfect:g.correct===challengeTotal};
+}
+function drawResultBoss(canvas,tier){
+ if(!canvas)return;
+ // Draw recognizably the same teacher, then modify expression and posture at each result tier.
+ const base=document.createElement("canvas");base.width=48;base.height=48;
+ drawEnemy(2,"challenge",base);
+ const b=base.getContext("2d"),rect=(x,y,w,h,color)=>{b.fillStyle=color;b.fillRect(x,y,w,h)};
+ const O="#16171e",SKINL="#ffcf9f",SKIN="#e4a875",WHITE="#f5e9d1",BLUE="#81d5ee",BLUEL="#e0f9ff",CAPE="#7f2639";
+ if(tier>0){
+  for(const [x,y,w,h] of [[1,22,3,3],[44,22,3,3],[6,7,3,3],[39,7,3,3],[6,36,3,3],[39,36,3,3],[22,0,4,3]])b.clearRect(x,y,w,h);
+  // Brows, mouth, sweat and robe marks become more pronounced as the boss loses HP.
+  rect(18,14,12,4,SKINL);
+  if(tier===1){rect(19,14,4,1,O);rect(25,14,4,1,O);rect(19,16,3,2,O);rect(26,16,3,2,O);rect(20,16,1,1,WHITE);rect(27,16,1,1,WHITE);rect(20,20,8,2,SKINL);rect(22,20,5,1,O);rect(32,15,2,3,BLUE)}
+  if(tier===2){rect(19,14,3,1,O);rect(22,15,1,1,O);rect(26,15,1,1,O);rect(27,14,3,1,O);rect(19,16,3,2,O);rect(27,16,3,2,O);rect(20,20,8,3,SKINL);rect(21,21,6,1,O);rect(32,13,2,4,BLUE);rect(33,14,1,1,BLUEL);rect(36,34,2,2,"#53232e")}
+  if(tier===3){rect(19,14,4,1,O);rect(26,14,4,1,O);rect(19,16,3,2,WHITE);rect(26,16,3,2,WHITE);rect(20,16,1,2,O);rect(27,16,1,2,O);rect(22,19,4,3,O);rect(23,21,2,1,"#b96461");rect(32,12,2,5,BLUE);rect(33,14,1,2,BLUEL);rect(16,17,2,3,BLUE);rect(12,34,3,2,"#53232e")}
+  if(tier===4){rect(19,15,4,1,O);rect(20,16,2,1,O);rect(26,15,4,1,O);rect(27,16,2,1,O);rect(21,19,6,3,O);rect(22,19,4,1,WHITE);rect(33,12,2,5,BLUE);rect(16,13,2,4,BLUE);rect(12,34,3,2,"#53232e");rect(36,36,3,2,"#53232e");b.clearRect(15,0,18,6)}
+  if(tier===5){
+    // Dazed X-shaped eyes and open mouth: a cartoon knockout, with no injury detail.
+    for(const off of [19,26]){rect(off,14,1,1,O);rect(off+2,14,1,1,O);rect(off+1,15,1,1,O);rect(off,16,1,1,O);rect(off+2,16,1,1,O)}
+    rect(22,19,4,3,O);rect(23,21,2,1,"#b96461");b.clearRect(15,0,18,6);rect(12,34,3,2,"#53232e");rect(36,35,3,2,"#53232e");
+  }
+ }
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,64,64);
+ const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const star=(x,y,color)=>{r(x+2,y,2,2,color);r(x,y+2,6,2,color);r(x+2,y+4,2,2,color)};
+ // All poses remain visible, including the defeated pose (no opacity fade).
+ const pose=[{x:32,y:32,angle:0},{x:32,y:33,angle:0},{x:33,y:35,angle:-.07},{x:34,y:37,angle:-.22},{x:35,y:39,angle:-.44},{x:32,y:39,angle:-Math.PI/2}][tier];
+ r(10,57,44,3,"#15181b");r(15,60,34,1,"#15181b");
+ c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.drawImage(base,-24,-24);c.restore();
+ if(tier===0){star(4,12,"#f6d77c");star(53,10,"#f6d77c")}
+ if(tier===1){r(50,14,2,5,"#82d6e8")}
+ if(tier===2){r(47,6,2,5,"#f0c77b");r(51,10,2,2,"#f0c77b")}
+ if(tier===3){r(47,7,2,4,"#ffce87");r(52,12,3,2,"#ffce87");r(48,16,2,4,"#ffce87")}
+ if(tier>=4){
+   // Crown separated from the head.
+   r(5,49,13,6,"#16171e");r(6,50,11,4,"#d3a440");r(6,47,2,5,"#ffe29a");r(10,46,3,6,"#ffe29a");r(15,47,2,5,"#ffe29a");r(10,51,3,2,"#be3748");
+   star(7,11,"#f6d77c");star(17,7,"#f6d77c");
+ }
+ if(tier===5){star(28,10,"#f6d77c");r(39,13,3,2,"#f6d77c")}
+}
+function challengeResult(g){
+ const v=challengeGrade(g);
+ const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span>日本史 暗記討伐</span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ drawResultBoss($("#resultBoss"),v.tier);
+}
+function saveResultImage(){
+ if(!game?.challenge||!game.finished)return;
+ const v=challengeGrade(game),canvas=document.createElement("canvas");canvas.width=720;canvas.height=910;
+ const c=canvas.getContext("2d");if(!c)return;
+ const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ const text=(value,x,y,size,color,weight=900,align="center")=>{c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+' '+size+'px "Noto Sans JP", sans-serif';c.fillText(value,x,y)};
+ r(0,0,720,910,"#f7f4ee");r(0,0,720,75,"#202528");r(0,75,720,391,v.dark);r(0,75,720,7,v.accent);
+ text("日本史 暗記討伐",28,38,23,"#f4f0e6",700,"left");
+ text("チャレンジ成績",692,38,27,"#fff",900,"right");
+ text(v.status,360,125,35,v.label);text("全知天魔王 前岡先生",360,169,22,v.accent,700);
+ c.imageSmoothingEnabled=false;c.drawImage($("#resultBoss"),232,184,256,256);
+ r(28,438,664,83,"#fcf8f0");r(28,438,5,83,v.accent);
+ text("「"+v.line+"」",360,479,29,"#262523");
+ if(v.perfect)text("全問正解",360,566,29,v.ink);
+ text(String(v.correct),326,635,100,v.ink,900,"right");text("/ "+v.total+" 問正解",345,655,34,"#202528",900,"left");
+ r(28,713,664,2,"#d0cdc4");r(251,739,2,98,"#d0cdc4");r(474,739,2,98,"#d0cdc4");
+ for(const [label,value,x] of [["正答率",v.percent+"%",140],["不正解",v.wrong+"問",363],["得点",v.score,585]]){
+  text(label,x,755,24,"#696861",700);text(value,x,805,41,"#202528");
+ }
+ if(game.newBest)text("最高得点更新",360,869,22,v.ink);
+ r(0,0,5,910,v.accent);r(715,0,5,910,v.accent);r(0,905,720,5,v.accent);
+ try{const a=document.createElement("a");a.download="nihonshi-challenge-"+v.correct+"of"+v.total+".png";a.href=canvas.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove()}catch{alert("画像を保存できませんでした。スクリーンショットをご利用ください。")}
+}
 function result(){
+ if(game.challenge){challengeResult(game);return}
  const g=game,cleared=g.stage+(g.hp===0?1:0),rate=g.attempts?Math.round(g.correct/g.attempts*100):0;
  const title=g.challenge?(g.win?"完全制覇":g.attempts===challengeTotal?"全問終了":"チャレンジ終了"):(g.win?"完全撃破！":"討伐終了");
  const unlocked=!g.challenge&&!g.review&&g.diff==="hard"&&g.win;
@@ -314,6 +397,7 @@ document.addEventListener("click",e=>{
  if(b.id==="next")advance();
  if(b.id==="hint"){game.hint=true;battle()}
  if(b.id==="quit"){if(game?.challenge){if(confirm("中断しますか？ 続きから再開できます。")){saveChallenge();view="home";game=null;render();window.scrollTo({top:0,behavior:"instant"})}}else if(confirm("バトルを終了しますか？"))finish()}
+ if(b.id==="saveResult")saveResultImage();
  if(b.id==="again")startGame(!!game?.review,!!game?.challenge);
  if(b.id==="toReview")changeView("review");
  if(b.id==="backHome")changeView("home");

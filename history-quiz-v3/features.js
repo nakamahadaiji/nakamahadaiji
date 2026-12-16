@@ -110,10 +110,31 @@ const V2=(()=>{
   catalog.forEach(drawCard);
  }
  function allGroups(){return window.ANKI_EDITIONS.map(e=>catalogFor(e,readStats(e.storageKey,e)))}
+ // Original pixel-art backdrop for the game's opening screen.
+ function titleLandscape(canvas){
+  if(!canvas)return;
+  const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  const fill=(color,x,y,a,b)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
+  const poly=(color,points)=>{c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+  const sky=["#171728","#201b31","#2e213b","#46273b","#65303f","#873943","#af4d46","#c96f50"];
+  sky.forEach((col,i)=>fill(col,0,i*14,w,14));
+  // A stepped sun and layered mountain silhouettes. All art is original.
+  for(let y=-33;y<=33;y++){const half=Math.floor(Math.sqrt(33*33-y*y));fill(y<8?"#ffd98d":"#efac5b",225-half,43+y,half*2+1,1)}
+  poly("#7a454c",[[0,93],[0,81],[28,67],[52,75],[80,56],[109,80],[130,59],[157,75],[191,56],[211,71],[244,53],[288,79],[288,140],[0,140]]);
+  poly("#4e3448",[[0,97],[43,69],[75,91],[101,80],[140,100],[168,76],[194,96],[218,83],[255,103],[288,72],[288,140],[0,140]]);
+  poly("#2f293b",[[0,103],[30,87],[60,107],[86,92],[116,110],[154,96],[192,109],[226,94],[250,104],[288,89],[288,140],[0,140]]);
+  // Distant pagoda, foreground ridge and floating sparks.
+  for(let level=0;level<5;level++){const y=49+level*11,half=5+level*2;
+   fill("#262333",266-half+2,y+3,half*2-3,10);poly("#262333",[[266-half-3,y+3],[266-half,y+1],[266-3,y],[266-2,y-3],[269,y-3],[270,y],[266+half,y+1],[266+half+3,y+3],[266+half+3,y+5],[266-half-3,y+5]]);
+  }
+  fill("#262333",266,42,2,8);
+  poly("#1a1b29",[[0,119],[20,115],[44,117],[68,113],[100,118],[130,113],[171,116],[198,119],[231,115],[264,113],[288,119],[288,140],[0,140]]);
+  for(let i=0;i<40;i++){let x=(i*47+19)%w,y=(i*31+7)%113;fill(i%3===0?"#f9c76b":"#cf7350",x,y,i%3===0?2:1,i%3===0?2:1)}
+ }
  function titleHome(){
   const groups=allGroups(),got=groups.reduce((n,g)=>n+g.got,0),total=groups.reduce((n,g)=>n+g.catalog.length,0);
-  app.innerHTML='<div class="title-wrap"><header class="title-hero"><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1></div><canvas id="title-boss" width="48" height="48" aria-label="全知天魔王 前岡先生"></canvas></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+groups.map(g=>'<a class="edition-tile" href="'+esc(g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>鬼：全'+g.edition.total+'問</span></div><span class="edition-go" aria-hidden="true">›</span></a>').join("")+'</div></section><button class="all-titles-button" data-view="allcards"><span><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small></span><span aria-hidden="true">›</span></button></div>';
-  drawEnemy(2,"challenge",$("#title-boss"));
+  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="全知天魔王 前岡先生"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas><div class="title-boss-caption">全知天魔王　前岡先生</div></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+groups.map(g=>'<a class="edition-tile" href="'+esc(g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>鬼：全'+g.edition.total+'問　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'</div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button></div>';
+  titleLandscape($("#title-landscape"));drawEnemy(0,"easy",$("#title-minion"));drawEnemy(2,"hard",$("#title-dragon"));drawEnemy(2,"challenge",$("#title-boss"));
  }
  function allCollection(){
   const groups=allGroups(),total=groups.reduce((n,g)=>n+g.catalog.length,0),got=groups.reduce((n,g)=>n+g.got,0);let index=0;const drawings=[];

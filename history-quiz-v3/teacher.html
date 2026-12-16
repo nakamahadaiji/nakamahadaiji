@@ -1,10 +1,46 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>緊急クエスト設定｜暗記討伐</title><link rel="stylesheet" href="style.css?v=3.1"><style>main{max-width:900px}label{display:grid;gap:5px}input,select,textarea{border:1px solid #8a9188;padding:9px;background:#fff;min-width:0;border-radius:0}input[type=checkbox]{min-width:16px;min-height:16px}.teacher-form{display:grid;gap:12px}.teacher-row{display:flex;gap:12px;flex-wrap:wrap}.teacher-row label{flex:1;min-width:160px}.teacher-list{max-height:360px;overflow:auto;border:1px solid #aaa;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:2px}.teacher-list label{display:flex;padding:6px 3px;align-items:center;font-size:14px;border-bottom:1px solid #eee}.teacher-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.teacher-tools>*{min-height:36px}.teacher-list input{flex:none}.teacher-output{width:100%;height:170px;font-family:monospace;font-size:12px}.teacher-help{font-size:14px;margin:12px 0}.teacher-note{background:#fff0ce;padding:10px;border:1px solid #c3a160;font-size:14px}.teacher-status{font-size:13px;color:#386a46}@media(max-width:640px){.teacher-list{grid-template-columns:1fr}} </style></head>
-<body><header class="top"><div class="identity"><span class="brandmark">討</span><h1>緊急クエスト設定</h1></div><a style="color:white" href="./">タイトルへ</a></header><main><section class="pagebox"><div class="teacher-note">公開中のデータの編集にはGitHubの編集権限が必要です。ここで設定を作成してからGitHubに反映します。</div>
-<p class="teacher-help">① クエストを選択・編集　② 公開データを作成　③ GitHubで内容を貼り替えて保存</p>
-<div class="teacher-form"><div class="teacher-tools"><select id="questSelect" aria-label="クエストを選択"></select><button id="newQuest" class="secondary">新規作成</button><button id="deleteQuest" class="secondary">このクエストを削除</button></div>
-<div class="teacher-row"><label>管理ID（英数字・変更不可）<input id="qid" maxlength="60" readonly></label><label>名称<input id="title" maxlength="60"></label></div>
-<div class="teacher-row"><label>公開開始（日本時間）<input type="datetime-local" id="start"></label><label>公開終了（日本時間）<input type="datetime-local" id="end"></label></div>
-<label style="display:flex;align-items:center"><input type="checkbox" id="enabled"> 開催を有効にする</label>
-<div class="teacher-tools"><input id="filter" placeholder="名称・特徴で検索"><button class="secondary" id="all">全選択</button><button class="secondary" id="none">選択解除</button><strong id="selectedCount"></strong></div>
-<div class="teacher-list" id="list"></div><button class="primary" id="generate">設定を反映・公開データを作成</button><textarea class="teacher-output" id="json" readonly aria-label="公開用JSON"></textarea><div class="teacher-tools"><button class="secondary" id="copyJson">コピー</button><a class="print-link" href="https://github.com/nakamahadaiji/nakamahadaiji/edit/main/history-quiz-v3/quests.json" target="_blank" rel="noopener noreferrer">GitHubで公開データを編集</a><span class="teacher-status" id="status"></span></div></div>
-<p class="teacher-help">コピーした内容をGitHubの編集画面にすべて貼り付け、変更を確定してください。公開まで数分かかる場合があります。問題の削除はチェック解除、全体の停止は「開催を有効にする」の解除またはクエスト削除で行えます。クエストIDを再利用すると過去の限定カードと同じ扱いになります。</p></section></main><script src="data.js"></script><script src="teacher.js"></script></body></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>先生用｜緊急クエスト管理</title>
+<link rel="stylesheet" href="style.css?v=3.1"><link rel="stylesheet" href="teacher.css?v=3.2">
+</head>
+<body class="teacher-page">
+<header class="teacher-header"><div class="teacher-identity"><span class="brandmark">討</span><div><small>【日本史】暗記討伐</small><h1>緊急クエスト管理</h1></div></div><a href="./">生徒用サイト ↗</a></header>
+<main>
+<div class="teacher-intro"><div><h2>遺跡・古墳・寺院編</h2><p id="liveStatus" role="status">公開状況を確認中…</p></div><span class="teacher-version">Ver.3</span></div>
+<section class="teacher-panel teacher-select">
+<label for="questSelect">編集するクエスト</label><div class="teacher-tools"><select id="questSelect"></select><button id="newQuest" class="teacher-btn">＋ 新規作成</button></div>
+</section>
+<div id="editArea" hidden>
+<div class="teacher-layout">
+<section class="teacher-panel teacher-settings">
+<div class="teacher-section-head"><h2>開催設定</h2><span id="questState" class="teacher-state"></span></div>
+<div class="teacher-fields">
+<label for="title">クエスト名<input id="title" maxlength="60" placeholder="例：冬の特別討伐"></label>
+<label for="start">開始日時<input type="datetime-local" id="start"></label>
+<label for="end">終了日時<input type="datetime-local" id="end"></label>
+<small class="field-note">日時は日本時間</small>
+<label class="teacher-toggle"><input type="checkbox" id="enabled"><span>開催を有効にする</span></label>
+</div>
+<details class="teacher-management"><summary>その他の設定</summary><label>管理ID<input id="qid" maxlength="60" readonly></label><button id="deleteQuest" class="teacher-danger">このクエストを削除</button></details>
+</section>
+<section class="teacher-panel teacher-question">
+<div class="teacher-section-head"><h2>出題する語句</h2><strong id="selectedCount">0問選択中</strong></div>
+<div class="teacher-search"><input id="filter" aria-label="語句を検索" placeholder="名称・特徴で検索"><select id="kind" aria-label="出題範囲"><option value="">すべて</option><option value="遺跡・古墳">遺跡・古墳</option><option value="寺院">寺院</option></select></div>
+<div class="teacher-list-tools"><button class="teacher-text-btn" id="all">表示中を全選択</button><button class="teacher-text-btn" id="none">選択をすべて解除</button></div>
+<div class="teacher-list" id="list"></div>
+</section>
+</div>
+</div>
+<section class="teacher-panel teacher-publish">
+<div class="teacher-section-head"><h2>公開する</h2><span class="teacher-publish-note">GitHubで確定</span></div>
+<p>下のボタンで公開データをコピーし、GitHubで内容を貼り替えて保存してください。</p>
+<div class="teacher-publish-actions"><button class="teacher-btn teacher-primary" id="copyJson">公開データをコピー</button><a class="teacher-btn" href="https://github.com/nakamahadaiji/nakamahadaiji/edit/main/history-quiz-v3/quests.json" target="_blank" rel="noopener noreferrer">GitHubで公開 ↗</a></div>
+<p class="teacher-status" id="status" role="status">GitHubに反映するまで、生徒の画面は変わりません。</p>
+<details class="teacher-json" id="jsonDetails"><summary>公開データを確認</summary><button class="teacher-text-btn" id="generate">最新の編集内容を表示</button><textarea id="json" readonly aria-label="公開用データ" spellcheck="false"></textarea></details>
+</section>
+</main>
+<script src="data.js"></script><script src="teacher.js?v=3.2"></script>
+</body>
+</html>

@@ -409,7 +409,7 @@ const showReading=()=>game?.diff==="easy"||game?.hint;
 const niceName=(d,reading=false)=>esc(d.name)+(reading?'<span class="reading">'+esc(d.reading)+'</span>':"");
 function syncNav(){const target=["battle","result","quests"].includes(view)?"home":["library","review","history","prints"].includes(view)?"library":view;document.querySelectorAll(".nav").forEach(b=>{const selected=b.dataset.view===target;b.classList.toggle("active",selected);b.setAttribute("aria-current",selected?"page":"false")})}
 function changeView(v){
-  if(v===view)return;
+  if(v===view||game?.cardBusy)return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"&&!confirm(game.challenge?"中断しますか？ 続きから再開できます。":"バトルを中断しますか？"))return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"){
    if(game.challenge)saveChallenge();
@@ -642,8 +642,9 @@ function drawPrimeMob(canvas,art){
 function home(){
  const oni=!NO_ONI&&diff==="oni",count=oni?challengeTotal:pool().length,resume=oni&&!!stats.challengeRun;
  const difficulties=[...Object.entries(DIFF).map(([k,x])=>[k,x.label,x.sub]),...(!NO_ONI?[["oni","鬼","全"+challengeTotal+"問・前岡先生"]]:[])];
+ const dropText=oni?"":!stats.cardWallet?.[diff]?.cleared?"初回クリアでカード1枚":diff==="hard"?"クリアでカード1枚":"カード獲得率 "+(diff==="easy"?"1/3":"1/2");
  const counter=resume?'<strong>'+stats.challengeRun.attempts+'</strong> / '+challengeTotal+' 問':'<strong>'+count+'</strong> '+(oni?'問':'項目');
- app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",BASIC?window.ANKI_EDITION.ranges:IS_PM?PM_RANGES:[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
+ app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",BASIC?window.ANKI_EDITION.ranges:IS_PM?PM_RANGES:[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+(dropText?'<small class="card-drop-note">'+dropText+'</small>':"")+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
  drawEnemy(oni?2:0,oni?"challenge":diff);window.paintChapterScene?.(oni?"challenge":diff,0,stats,window.ANKI_EDITION);V2.homeExtras();
 }
 function distractors(d,t,correct){
@@ -694,7 +695,7 @@ function nextQuestion(){
    if(!g.typeDeck.length)g.typeDeck=shuffle(TYPE_KEYS);
    t=g.typeDeck.shift();
  }
- g.q={...makeQuestion(d,t),policy:QuestionPolicy.version};g.answered=false;g.selected=-1;g.mapSelection=-1;g.mapSelections=[];g.mapView=null;g.mapZoom="all";g.hint=false;g.qNumber++;
+ g.q={...makeQuestion(d,t),policy:QuestionPolicy.version};g.answered=false;g.selected=-1;g.mapSelection=-1;g.mapSelections=[];g.mapView=null;g.mapZoom="all";g.hint=false;g.paidHint=false;g.cardChoice=null;g.cardSelection=null;g.cardError="";g.qNumber++;
  if(g.challenge)saveChallenge();
  render();
 }
@@ -704,7 +705,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(NO_ONI){challenge=false;if(diff==="oni")diff="hard"}
  if(challenge)diff="oni";
  if(challenge&&stats.challengeRun){
-   game={...stats.challengeRun,source:DATA};
+   game={...stats.challengeRun,source:DATA,cardChoice:null,cardSelection:null,cardBusy:false,cardError:""};
    if(game.qNumber===1&&!BOSS_DIALOGUE.opening.includes(game.bossOpening)){game.bossOpening=pickBossDialogue("opening");saveChallenge()}
    if(!game.answered&&game.q?.policy!==QuestionPolicy.version){const d=DATA.find(x=>x.id===game.q?.d?.id);if(d){game.q={...makeQuestion(d,game.q.t),policy:QuestionPolicy.version};game.selected=-1;game.hint=false;saveChallenge()}}
    view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
@@ -715,19 +716,79 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  const dd=challenge?"hard":review?"normal":diff;
  // Each challenge independently shuffles the terms and selects one randomized format per term.
  const deck=challenge?challengeDeck():review?reviewDeck:regularDeck(source);
- game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,reviewTotal:review?deck.length:0,stage:challenge?2:review?2:0,hp:challenge?challengeTotal:review?deck.length:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
+ game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,reviewTotal:review?deck.length:0,stage:challenge?2:review?2:0,hp:challenge?challengeTotal:review?deck.length:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,continues:0,hintUses:0,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
  if(challenge)game.bossOpening=pickBossDialogue("opening");
  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
 }
+const CONTINUE_LIMIT=1,HINT_LIMIT=3;
+const canContinue=g=>!!g&&!g.challenge&&!g.review&&g.answered&&g.lives===0&&(g.continues||0)<CONTINUE_LIMIT&&(!g.quest||g.attempts<g.quest.total);
+const canPaidHint=g=>!!g&&g.challenge&&!g.answered&&!g.paidHint&&g.q?.opts?.length===4&&(g.hintUses||0)<HINT_LIMIT;
+function openCardChoice(kind){
+ const g=game;if(view!=="battle"||!g||g.cardBusy||g.cardChoice)return;
+ if(kind==="continue"?!canContinue(g):kind==="hint"?!canPaidHint(g):true)return;
+ if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return}
+ g.cardChoice=kind;g.cardSelection=null;g.cardError="";battle();$("#card-choice-title")?.focus?.();
+}
+function cardChoiceMarkup(g){
+ if(!g.cardChoice)return "";
+ const revive=g.cardChoice==="continue",available=V2.spendable(stats);
+ const selected=available.some(d=>d.id===g.cardSelection);
+ return '<div class="card-use-overlay"><section class="card-use-dialog" role="dialog" aria-modal="true" aria-labelledby="card-choice-title"><header><h2 id="card-choice-title" tabindex="-1">'+(revive?"コンティニュー":"2択ヒント")+'</h2><p>'+(revive?'<strong class="revive-heart">♥</strong> 体力を1つ回復':"選択肢を2つに絞る")+'</p></header>'+
+ '<div class="card-use-choices">'+(available.length?available.map(d=>'<button class="card-use-choice '+d.id+(d.id===g.cardSelection?' selected':'')+'" data-use-card="'+d.id+'" aria-pressed="'+(d.id===g.cardSelection)+'" '+(g.cardBusy?'disabled':'')+'><canvas id="spend-'+d.id+'" width="32" height="32" aria-hidden="true"></canvas><span><small>'+esc(d.level)+'</small><strong>'+esc(d.title)+'</strong></span><b>'+V2.stockCount(stats,d.id)+'枚</b></button>').join(""):'<p class="card-use-empty">使えるカードがありません。</p>')+'</div>'+
+ (g.cardError?'<p class="card-use-error" role="status">'+esc(g.cardError)+'</p>':'')+
+ '<div class="card-use-actions"><button class="primary" id="card-use-confirm" '+(!selected||g.cardBusy?'disabled':'')+'>'+(g.cardBusy?"確認中…":"1枚使う")+'</button><button class="secondary" id="card-use-cancel" '+(g.cardBusy?'disabled':'')+'>'+(revive?"終了する":"戻る")+'</button></div></section></div>';
+}
+function drawCardChoices(g){
+ if(!g.cardChoice)return;
+ for(const d of V2.spendable(stats)){const canvas=$("#spend-"+d.id);if(canvas)drawEnemy(2,d.mode,canvas)}
+}
+function chooseCard(k){
+ const g=game;if(!g?.cardChoice||g.cardBusy||!V2.spendable(stats).some(d=>d.id===k))return;
+ g.cardSelection=k;g.cardError="";battle();
+ $("#card-use-confirm")?.focus?.();
+}
+function cancelCardChoice(){
+ const g=game;if(!g?.cardChoice||g.cardBusy)return;
+ const revive=g.cardChoice==="continue";g.cardChoice=null;g.cardSelection=null;g.cardError="";
+ if(revive)finish();else{battle();$("#card-hint")?.focus?.()}
+}
+async function useCard(){
+ const g=game,kind=g?.cardChoice,k=g?.cardSelection;
+ if(view!=="battle"||!g||g.cardBusy||!k||!V2.spendable(stats).some(d=>d.id===k))return false;
+ if(kind==="continue"?!canContinue(g):kind==="hint"?!canPaidHint(g):true)return false;
+ if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return false}
+ g.cardBusy=true;battle();
+ let ok=false;
+ try{
+  if(window.ankiCloud?.user){ok=await window.ankiCloud.spendCard?.(k)===true}
+  else{
+   try{const saved=JSON.parse(localStorage.getItem(activeStoreKey)||"null");if(saved)stats=V2.merge(stats,saved)}catch{}
+   ok=V2.spendCard(stats,k);
+  }
+ }catch{}
+ if(game!==g)return false;
+ g.cardBusy=false;
+ if(!ok){g.cardSelection=null;g.cardError=window.ankiCloud?.user?"カードの残数または通信状態を確認してください。":"カードがありません。";battle();return false}
+ g.cardChoice=null;g.cardSelection=null;g.cardError="";
+ if(kind==="continue"){
+  g.lives=1;g.continues=(g.continues||0)+1;save();V2.queueCloud();advance()
+ }else{
+  const correct=g.q.opts.find(x=>x.correct),wrong=shuffle(g.q.opts.filter(x=>!x.correct))[0];
+  g.q={...g.q,opts:shuffle([correct,wrong])};g.paidHint=true;g.hintUses=(g.hintUses||0)+1;
+  saveChallenge();V2.queueCloud();battle();
+ }
+ return true;
+}
 function battle(){
- const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.lives===0||g.hp===0&&g.stage===2;
+ document.querySelector(".game-header")?.toggleAttribute?.("inert",!!game?.cardChoice);
+ const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total||g.lives===0:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.lives===0||g.hp===0&&g.stage===2;
  if(q.map){
   const mode=g.quest?"緊急":g.review?"復習":DIFF[g.diff].label;
   const prompt='<div class="map-prompt"><div class="map-prompt-main"><div class="map-question-label">'+esc(q.label)+'</div><div class="map-question-name">'+esc(q.prompt)+(show?'<span class="map-reading">'+esc(d.reading)+'</span>':'')+'</div></div><div class="map-prompt-side"><span class="map-question-number">問題 '+String(g.qNumber).padStart(2,"0")+' ／ '+esc(mode)+'</span>'+(g.diff==="normal"&&!g.answered&&!g.hint?'<button class="hint" id="hint">ふりがな</button>':'')+'</div></div>';
-  const next=ending?"結果を見る":!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題";
+  const next=canContinue(g)?"コンティニュー":ending?"結果を見る":!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題";
   const footer=g.answered?'<div class="map-action map-result"><div class="map-result-text"><strong class="'+(g.lastCorrect?"map-success":"map-failure")+'">'+(g.lastCorrect?"正解！":"不正解")+'</strong><span>'+esc(d.kind==="都道府県"?d.region:q.answer)+'</span>'+(d.kind!=="都道府県"?'<small>'+esc(d.location)+'</small>':'')+'</div><button class="primary" id="next">'+next+'</button></div>':'<div class="map-action"><button class="linkbtn" id="quit">終了</button><span id="map-count" aria-live="polite">'+(g.mapSelections?.length||0)+' / '+q.required+' 選択</span><button class="primary" id="map-confirm" '+((g.mapSelections?.length||0)!==q.required?'disabled':'')+'>決定</button></div>';
-  app.innerHTML='<div class="shell map-battle">'+arena(g.stage,g.hp)+'<section class="panel map-panel">'+prompt+window.JapanTouch.render(q,g)+footer+'</section></div>';
-  drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.review?"review":g.diff,g.stage,stats,window.ANKI_EDITION);window.JapanTouch.bind(g);return;
+  app.innerHTML='<div class="shell map-battle"'+(g.cardChoice?' inert':'')+'>'+arena(g.stage,g.hp)+'<section class="panel map-panel">'+prompt+window.JapanTouch.render(q,g)+footer+'</section></div>'+cardChoiceMarkup(g);
+  drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.review?"review":g.diff,g.stage,stats,window.ANKI_EDITION);window.JapanTouch.bind(g);drawCardChoices(g);return;
  }
  const showNameReading=show&&!q.orderItems&&q.t!=="name"&&q.t!=="reading";
  const question=q.orderItems?q.orderItems.map((item,i)=>'<div class="order-item"><span class="order-letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(item.text)+(show&&item.reading?'<span class="reading">'+esc(item.reading)+'</span>':"")+(item.detail?'<span class="order-detail">'+esc(item.detail)+'</span>':"")+'</span></div>').join(""):esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'')+(q.contextCue?'<span class="question-cue">'+esc(q.contextCue)+'</span>':'');
@@ -735,12 +796,12 @@ function battle(){
   let cl=g.answered?(a.correct?" correct":i===g.selected?" wrong":" dim"):"";
   return '<button class="answer '+(q.t==="feature"?"small":"")+cl+'" data-answer="'+i+'" '+(g.answered?"disabled":"")+'><span class="num">'+(i+1)+'</span><span class="ansbody">'+esc(a.text)+(q.t==="name"&&show&&a.reading?'<span class="reading">'+esc(a.reading)+'</span>':'')+'</span></button>'
  }).join("");
- const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact">'+((IS_PM||BASIC)&&q.orderItems?'<strong>正しい順序</strong><br>'+esc(q.context):'<strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+(IS_PM||BASIC?esc(BASIC==="era"?d.period+" ／ "+d.note:d.note):esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)))+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
- app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(q.map?"地図":q.orderItems&&BASIC==="era"?"順序":category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&q.t!=="eventOrder"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div>'+(q.map?window.JapanTouch.render(q,g):'<div class="options">'+options+'</div>')+feedback+'</section></div>';
- drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.review?"review":g.diff,g.stage,stats,window.ANKI_EDITION);
+ const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact">'+((IS_PM||BASIC)&&q.orderItems?'<strong>正しい順序</strong><br>'+esc(q.context):'<strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+(IS_PM||BASIC?esc(BASIC==="era"?d.period+" ／ "+d.note:d.note):esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)))+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(canContinue(g)?"コンティニュー":ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
+ app.innerHTML='<div class="shell"'+(g.cardChoice?' inert':'')+'>'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(q.map?"地図":q.orderItems&&BASIC==="era"?"順序":category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.challenge?(g.paidHint?'<span class="muted">2択ヒント使用</span>':!g.answered&&canPaidHint(g)?'<button class="hint paid-hint" id="card-hint">2択ヒント <small>'+(HINT_LIMIT-(g.hintUses||0))+'回</small></button>':""):g.diff==="normal"&&!g.answered&&q.t!=="reading"&&q.t!=="eventOrder"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div>'+(q.map?window.JapanTouch.render(q,g):'<div class="options">'+options+'</div>')+feedback+'</section></div>'+cardChoiceMarkup(g);
+ drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.review?"review":g.diff,g.stage,stats,window.ANKI_EDITION);drawCardChoices(g);
 }
 function answer(i){
- const g=game;if(view!=="battle"||!g||g.answered)return;
+ const g=game;if(view!=="battle"||!g||g.answered||g.cardChoice||g.cardBusy)return;
  const q=g.q;
  let correct,selected;
  if(q.map){
@@ -755,18 +816,19 @@ function answer(i){
  g.answered=true;g.selected=selected[0];if(q.map)g.mapSelections=selected;g.attempts++;g.lastCorrect=correct;
  const rec=stats.records[q.d.id]||{right:0,wrong:0,mastered:false};
  if(correct){g.correct++;g.streak++;g.score+=100+Math.min(g.streak-1,5)*20;g.hp--;rec.right++;if(g.review)rec.mastered=true}
- else{g.streak=0;if(!g.challenge&&!g.quest&&!g.review)g.lives--;rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now(),...(IS_PM?{spec:window.PrimeQuiz.snapshot(q)}:{})}}
- rec.updatedAt=Date.now();stats.records[q.d.id]=rec;if(!correct||!g.hint)Review.record(stats,q.d,q.t,correct,g.review&&!g.hint,rec.updatedAt);g.results.push({id:q.d.id,t:q.t,correct,...(IS_PM?{spec:window.PrimeQuiz.snapshot(q)}:{})});if(g.challenge)saveChallenge();else save();render();
+ else{g.streak=0;if(!g.challenge&&!g.review)g.lives=Math.max(0,g.lives-1);rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now(),...(IS_PM?{spec:window.PrimeQuiz.snapshot(q)}:{})}}
+ rec.updatedAt=Date.now();stats.records[q.d.id]=rec;if(!correct||(!g.hint&&!g.paidHint))Review.record(stats,q.d,q.t,correct,g.review&&!g.hint,rec.updatedAt);g.results.push({id:q.d.id,t:q.t,correct,...(g.paidHint?{hinted:true}:{}),...(IS_PM?{spec:window.PrimeQuiz.snapshot(q)}:{})});if(g.challenge)saveChallenge();else save();render();
  if(correct){const box=$("#enemybox");box.classList.add(g.hp===0?"defeat":"hit");const hit=document.createElement("span");hit.className="damage";hit.textContent="−1";box.appendChild(hit)}
  else $("#arena").classList.add("shake");
  $("#next")?.focus({preventScroll:true});
 }
 function advance(){
- if(!game||!game.answered)return;
- if(game.quest){if(!V2.questStillOpen(game.quest)){V2.cancelQuest();return}if(game.attempts===game.quest.total){finish();return}nextQuestion();return}
+ if(!game||!game.answered||game.cardChoice||game.cardBusy)return;
+ if(game.quest){if(!V2.questStillOpen(game.quest)){V2.cancelQuest();return}if(game.attempts===game.quest.total){finish();return}if(game.lives===0){if(canContinue(game))openCardChoice("continue");else finish();return}nextQuestion();return}
  if(game.challenge){if(game.attempts===challengeTotal){finish();return}nextQuestion();return}
  if(game.review){if(game.attempts===game.reviewTotal){finish();return}nextQuestion();return}
- if(game.lives===0||game.hp===0&&game.stage===2){finish();return}
+ if(game.lives===0){if(canContinue(game))openCardChoice("continue");else finish();return}
+ if(game.hp===0&&game.stage===2){finish();return}
  if(game.hp===0){game.stage++;game.hp=STAGES[game.stage].hp}
  nextQuestion();
 }
@@ -1015,7 +1077,7 @@ function drawResultBoss(canvas,tier,edition=window.ANKI_EDITION){
 function challengeResult(g){
  const v=challengeGrade(g);
  const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
- app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">'+esc(CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name)+'</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+esc(v.line)+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">'+esc(CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name)+'</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+esc(v.line)+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+'<div class="receipt-hints">ヒント使用 '+(g.hintUses||0)+' 回</div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
  drawResultBoss($("#resultBoss"),v.tier);
 }
 function saveResultImage(){
@@ -1038,7 +1100,8 @@ function saveResultImage(){
  for(const [label,value,x] of [["正答率",v.percent+"%",140],["不正解",v.wrong+"問",363],["得点",v.score,585]]){
   text(label,x,755,24,"#696861",700);text(value,x,805,41,"#202528");
  }
- if(game.newBest)text("最高得点更新",360,869,22,v.ink);
+ text("ヒント使用 "+(game.hintUses||0)+" 回",game.newBest?185:360,868,22,v.ink);
+ if(game.newBest)text("最高得点更新",530,868,22,v.ink);
  r(0,0,5,910,v.accent);r(715,0,5,910,v.accent);r(0,905,720,5,v.accent);
  try{const a=document.createElement("a");a.download="nihonshi-challenge-"+v.correct+"of"+v.total+".png";a.href=canvas.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove()}catch{alert("画像を保存できませんでした。スクリーンショットをご利用ください。")}
 }
@@ -1076,9 +1139,16 @@ function updateList(){
  $("#shownCount").textContent=list.length+"項目";
  $("#records").innerHTML=list.length?list.map(d=>record(d)).join(""):'<div class="empty"><strong>該当する項目がありません</strong></div>';
 }
-function render(){app.dataset.screen=view;syncHeader();syncNav();if(view==="title")V2.titleHome();else if(view==="allcards")V2.allCollection();else if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="prints")prints();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
+function render(){document.querySelector(".game-header")?.toggleAttribute?.("inert",view==="battle"&&!!game?.cardChoice);app.dataset.screen=view;syncHeader();syncNav();if(view==="title")V2.titleHome();else if(view==="allcards")V2.allCollection();else if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="prints")prints();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
 document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(game?.cardChoice){
+  if(b.dataset.useCard)chooseCard(b.dataset.useCard);
+  else if(b.id==="card-use-confirm")useCard();
+  else if(b.id==="card-use-cancel")cancelCardChoice();
+  return;
+ }
+ if(b.id==="card-hint"){openCardChoice("hint");return}
  if(b.id==="map-confirm"&&game?.q?.map){answer(game.mapSelections);return}
  if(b.dataset.mapAction&&game?.q?.map){window.JapanTouch.control(b.dataset.mapAction,game);return}
  if(b.dataset.view){changeView(b.dataset.view);return}
@@ -1103,6 +1173,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{if(e.target.id==="search"){search=e.target.value;updateList()}});
 document.addEventListener("keydown",e=>{
  if(view!=="battle"||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(game?.cardChoice){if(e.key==="Escape"&&!game.cardBusy&&game.cardChoice==="hint"){e.preventDefault();cancelCardChoice()}return}
  if(game?.q?.map&&!game.answered){if((e.key==="Enter"||e.code==="Space")&&e.target.dataset?.mapCode){e.preventDefault();window.JapanTouch.select(Number(e.target.dataset.mapCode),game)}return}
  if(!game?.q?.map&&e.key>="1"&&e.key<="4"){e.preventDefault();answer(Number(e.key)-1)}
  if(game?.answered&&e.code==="Space"&&document.activeElement?.id!=="next"){e.preventDefault();advance()}

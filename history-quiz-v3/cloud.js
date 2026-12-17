@@ -19,7 +19,7 @@ if(firebaseConfig?.projectId&&firebaseConfig?.apiKey&&firebaseConfig?.authDomain
  const accountActive=uid=>cloud.user?.uid===uid&&auth?.currentUser?.uid===uid&&!switching;
  const currentProfile=(edition,uid)=>!titlePage&&edition.id===active.id&&activeStoreKey===keyFor(edition,uid)?stats:V2.readStats(keyFor(edition,uid),edition);
  const cloudSnapshot=(profile,edition)=>{const data=V2.sanitize(profile,edition);delete data.challengeRun;return data};
- const hasProgress=data=>data.best>0||data.challengeBest>0||data.hardCleared||data.history.length||Object.keys(data.cards).length||Object.keys(data.records).length||Object.keys(data.reviewMemory).length;
+ const hasProgress=data=>data.best>0||data.challengeBest>0||data.hardCleared||data.history.length||Object.keys(data.cards).length||Object.keys(data.records).length||Object.keys(data.reviewMemory).length||Object.values(data.cardWallet||{}).some(w=>w.earned.length||w.spent.length||w.cleared);
  async function syncEdition(edition,uid){
    const key=keyFor(edition,uid),local=cloudSnapshot(currentProfile(edition,uid),edition);
    const ref=sdk.doc(db,"players_v3",uid,"editions",edition.id);
@@ -70,6 +70,35 @@ if(firebaseConfig?.projectId&&firebaseConfig?.apiKey&&firebaseConfig?.authDomain
   })();
   return inflight;
  }
+ // Spending uses the same private document and a transaction, not a new server or collection.
+ // A stale device must not spend a card that has already been used on another device.
+ cloud.spendCard=async k=>{
+  const uid=cloud.user?.uid,edition=active,key=uid?keyFor(edition,uid):null;
+  if(!uid||!db||!accountActive(uid)||titlePage||activeStoreKey!==key||!["easy","normal","hard"].includes(k))return false;
+  const local=cloudSnapshot(currentProfile(edition,uid),edition),ref=sdk.doc(db,"players_v3",uid,"editions",edition.id);
+  try{
+   const result=await sdk.runTransaction(db,async tx=>{
+    if(!accountActive(uid))throw Error("account changed");
+    const snap=await tx.get(ref);let remote={};
+    if(snap.exists()){
+     const payload=snap.data()?.payload;
+     if(typeof payload!=="string")throw Error("invalid saved data");
+     remote=JSON.parse(payload);
+     if(!remote||typeof remote!=="object"||Array.isArray(remote))throw Error("invalid saved data");
+    }
+    const data=cloudSnapshot(V2.merge(local,remote,edition),edition),ok=V2.spendCard(data,k);
+    if(ok){
+     const payload=JSON.stringify(data);
+     if(new TextEncoder().encode(payload).length>350000)throw Error("save too large");
+     tx.set(ref,{payload,updatedAt:sdk.serverTimestamp()});
+    }
+    return {data,ok};
+   });
+   if(!accountActive(uid)||activeStoreKey!==key)return false;
+   stats=V2.merge(currentProfile(edition,uid),result.data,edition);save();
+   return result.ok;
+  }catch(e){console.warn("Card spend",e.code||"error");return false}
+ };
  cloud.sync=sync;
  cloud.queue=()=>{if(!cloud.user||switching)return;clearTimeout(timer);timer=setTimeout(sync,350)};
  cloud.login=async()=>{

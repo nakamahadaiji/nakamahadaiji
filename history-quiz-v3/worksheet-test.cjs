@@ -29,7 +29,7 @@ console.log("PASS: title, edition navigation, V2 untouched, V3 migration, 115/11
 
 const w=runtime();
 assert.ok(t.html().includes("推奨プレイ時間10分"));
-w.run('startGame();for(let i=0;i<5;i++){answer(game.q.opts.findIndex(a=>!a.correct));advance()}');
+w.run('startGame();for(let i=0;i<5;i++){answer(game.q.opts.findIndex(a=>!a.correct));advance()}if(game.cardChoice)cancelCardChoice()');
 assert.equal(w.run('Worksheet.fromResult(game).length'),5);
 assert.equal(w.run('Worksheet.fromMissed().length'),5);
 assert.equal(w.run('Worksheet.fromHistory(stats.history[0]).length'),5);

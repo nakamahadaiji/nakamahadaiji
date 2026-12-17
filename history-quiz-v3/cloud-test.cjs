@@ -47,6 +47,17 @@ const path=(uid,edition)=>"players_v3/"+uid+"/editions/"+edition;
  const saved=JSON.parse(remote.get(path("a","prefectures")).payload);
  assert.equal(saved.history.length,30);assert.equal(saved.best,9999);assert.ok(!("challengeRun" in saved));assert.equal(b.run("stats.challengeRun.version"),3);
  assert.equal(saved.history[0].id,"new-34");
+ // Two devices have the same single normal-card token. A transaction consumes it only once.
+ const c=runtime("prefectures",false,new Map(),"a");await c.ready();
+ assert.equal(b.run('V2.stockCount(stats,"hard")'),1);assert.equal(c.run('V2.stockCount(stats,"hard")'),1);
+ assert.equal(await b.ctx.ankiCloud.spendCard("hard"),true);
+ assert.equal(await c.ctx.ankiCloud.spendCard("hard"),false);
+ assert.equal(c.run('V2.stockCount(stats,"hard")'),0);
+ await b.ctx.ankiCloud.sync();
+ assert.equal(b.run('V2.stockCount(stats,"hard")'),0);
+ assert.ok(!JSON.parse(remote.get(path("a","prefectures")).payload).cards.hard);
+ assert.equal(await b.ctx.ankiCloud.spendCard("oni80"),false);
+ console.log("PASS: atomic cloud card spend, stale second device cannot restore or reuse the last token");
  // Device A now sees the same profile without mixing editions.
  await a.ctx.ankiCloud.sync();assert.equal(JSON.parse(guest.get("anki-tobatsu-v3:prefectures:a")).best,9999);
  assert.equal(JSON.parse(guest.get("anki-tobatsu-v3:eras:a")).best,2000);

@@ -412,3 +412,33 @@ body[data-edition="prefectures"] .map-quiz .map-stage svg{position:relative;z-in
 
 /* Art matches each arena's aspect ratio; overlays and all hit targets stay unchanged. */
 .chapter-scene{object-fit:fill;object-position:center}
+
+/* Ordinary title card inventory and two compact, opt-in battle actions. */
+.collect-stock{display:flex;align-items:baseline;justify-content:center;gap:4px;color:var(--deep);font-size:12px;border-top:1px solid #c0b69c;padding-top:4px;margin-top:3px}
+.collect-stock b{font-size:16px;font-variant-numeric:tabular-nums}
+.paid-hint{background:#fff7e4;border:1px solid #aa8a45;color:#5a4827;font-weight:900;min-height:34px;padding:6px 11px}
+.paid-hint small{font-size:11px;margin-left:5px;color:#776544}
+.receipt-hints{margin-top:9px;font-weight:900;color:var(--result-ink);font-size:13px;text-align:center}
+.card-use-overlay{position:fixed;inset:0;z-index:1200;background:#0d1019c9;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;overscroll-behavior:contain}
+.card-use-dialog{width:min(100%,440px);background:#252431;border:2px solid #c4a45f;color:#f8f2e6;padding:20px;box-shadow:0 6px 0 #111018;max-height:calc(100dvh - 32px);overflow:auto}
+.card-use-dialog header{text-align:center;border-bottom:1px solid #665a46;padding-bottom:14px;margin-bottom:13px}
+.card-use-dialog header h2{font-size:27px;line-height:1.25;margin:0 0 8px;color:#f4d489;font-weight:900}
+.card-use-dialog header p{font-size:15px;line-height:1.5;margin:0}
+.revive-heart{color:#ef7c72;font-size:22px;margin-right:5px}
+.card-use-choices{display:grid;gap:8px}
+.card-use-choice{width:100%;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:#373645;color:#fff8e8;border:1px solid #80766b;padding:8px 10px;min-height:64px;font-weight:900}
+.card-use-choice.easy{border-left:4px solid #ba8052}.card-use-choice.normal{border-left:4px solid #a8b8c9}.card-use-choice.hard{border-left:4px solid #e6bd65}
+.card-use-choice.selected{outline:2px solid #f6d889;outline-offset:-2px;background:#4d483c}
+.card-use-choice canvas{width:46px;height:46px;image-rendering:pixelated}
+.card-use-choice span{display:grid;gap:3px;min-width:0;line-height:1.3}.card-use-choice small{font-size:11px;color:#e1d4b9}.card-use-choice strong{font-size:15px;overflow-wrap:anywhere}
+.card-use-choice b{font-size:15px;white-space:nowrap;color:#ffdda0}
+.card-use-empty,.card-use-error{text-align:center;font-size:14px;padding:10px 4px;color:#f0d6b2;margin:0}
+.card-use-error{color:#ffc4ac}
+.card-use-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+.card-use-actions button{font-size:15px;min-width:0;min-height:44px;padding:8px 10px}
+.card-use-actions .primary{background:#b7904a;color:#171620;border-color:#e3bd70;box-shadow:none}
+.card-use-actions .primary:disabled{opacity:.45;cursor:default}
+.card-use-actions .secondary{background:#393744;color:#faf4e7;border-color:#716c75}
+@media(max-width:480px){.card-use-dialog{padding:15px}.card-use-dialog header h2{font-size:23px}.card-use-choice{gap:8px;padding:7px 8px;grid-template-columns:40px minmax(0,1fr) auto}.card-use-choice canvas{width:40px;height:40px}.card-use-choice strong{font-size:14px}.card-use-choice b{font-size:14px}.card-use-dialog header p{font-size:14px}}
+
+.card-drop-note{display:block;font-size:11px;line-height:1.4;font-weight:700;margin-top:4px;color:var(--muted)}

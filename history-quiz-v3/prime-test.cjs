@@ -38,3 +38,27 @@ assert.ok(get('#app').innerHTML.includes('全知天魔王討伐者'));
 run('diff="oni";view="home";render()');
 assert.ok(get('#app').innerHTML.includes('政界覇王'));
 console.log("PASS: chapter-specific challenge title, result, collection, and global archive.");
+
+// Nine distinct modern-history mobs and chapter-aware art in both card views.
+run(`{
+ const prime=window.ANKI_EDITION,old=window.ANKI_EDITIONS[0],pictures=[];
+ for(const difficulty of ["easy","normal","hard"]){
+   const stages=stagesFor(difficulty,prime);
+   if(stages.length!==3||stages.map(x=>x.hp).join(",")!=="3,4,5")throw Error("stage HP changed");
+   if(stages.some(x=>!x.art)||stagesFor(difficulty,old).some(x=>x.art))throw Error("edition mobs crossed");
+   for(let i=0;i<3;i++){
+     let marks=[];const c={fillStyle:"",clearRect(){},fillRect(...r){marks.push([...r,this.fillStyle])}};
+     const cv={width:32,height:32,getContext:()=>c};
+     drawEnemy(i,difficulty,cv,prime);if(!marks.length)throw Error("empty mob");
+     pictures.push(JSON.stringify(marks));
+     marks=[];drawEnemy(i,difficulty,cv,old);
+     if(pictures.at(-1)===JSON.stringify(marks))throw Error("old and new mob identical");
+   }
+ }
+ if(new Set(pictures).size!==9)throw Error("mob art repeated");
+}`);
+run('diff="hard";view="home";render()');assert.ok(get('#app').innerHTML.includes('鋼鉄の書記官')&&get('#app').innerHTML.includes('議場の魔像')&&get('#app').innerHTML.includes('黒幕の魔人'));
+run('view="collection";render()');assert.ok(get('#app').innerHTML.includes('新聞フクロウ討伐者')&&get('#app').innerHTML.includes('時計塔の突破者')&&get('#app').innerHTML.includes('黒幕を暴く者'));
+assert.ok(!get('#app').innerHTML.includes('古代龍の討伐者'));
+run('V2.allCollection()');assert.ok(get('#app').innerHTML.includes('古代龍の討伐者')&&get('#app').innerHTML.includes('黒幕を暴く者'));
+console.log("PASS: nine independent mob sprites, unchanged HP, chapter-specific and global collection names.");

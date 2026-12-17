@@ -11,7 +11,7 @@ const V2=(()=>{
   {id:"oni90",title:"天魔王を凌ぐ者",rank:"白金",mode:"oni",level:"鬼",condition:"鬼で正答率90%以上",tier:4,threshold:.9},
   {id:"oni100",title:"全知天魔王討伐者",rank:"虹",mode:"oni",level:"鬼",condition:"鬼で全問正解",tier:5,threshold:1}
  ];
- const cardDefs=edition=>Array.isArray(edition.cardDefs)?edition.cardDefs:edition.challengeEnemy?.cardTitles?defs.map(d=>edition.challengeEnemy.cardTitles[d.id]?{...d,title:edition.challengeEnemy.cardTitles[d.id]}:d):defs;
+ const cardDefs=edition=>Array.isArray(edition.cardDefs)?edition.cardDefs:defs.map(d=>{const title=edition.mobCardTitles?.[d.id]||edition.challengeEnemy?.cardTitles?.[d.id];return title?{...d,title}:d});
  const sameEdition=(r,edition)=>!r?.edition||r.edition===edition.title;
  const defaultStats=()=>({best:0,records:{},hardCleared:false,challengeBest:0,challengeRun:null,history:[],cards:{},reviewMemory:{}});
  const date=t=>new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
@@ -126,7 +126,7 @@ const V2=(()=>{
   const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
   const scope=({meiji:"明治",prewar:"大正・昭和戦前",postwar:"戦後・現代"}[r?.range])|| (r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"");
   const memory=d.mode==="memory",concealed=memory&&locked&&d.tier>0&&!sample;
-  const enemyName=memory?d.character.name:d.mode==="oni"?challengeEnemyFor(edition).title+" "+challengeEnemyFor(edition).name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
+  const enemyName=memory?d.character.name:d.mode==="oni"?challengeEnemyFor(edition).title+" "+challengeEnemyFor(edition).name:enemiesFor(edition)[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
   const name=concealed?"？？？":d.title;
   const state=options.current?"現在の姿":options.next?"次の姿":d.secret?"秘伝":d.level;
   const record=r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' '+(memory?"語定着":"問正解")+'</span>'+(memory?'':'<b>'+r.score.toLocaleString("ja-JP")+' 点</b>')+'</div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>';
@@ -136,7 +136,7 @@ const V2=(()=>{
   const canvas=$("#collect-"+i);
   if(d.mode==="oni")drawResultBoss(canvas,d.tier,edition);
   else if(d.mode==="memory")Review.draw(canvas,concealed?0:d.tier,d.character);
-  else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas);
+  else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas,edition);
  }
  function catalogFor(edition,profile){
   const standard=cardDefs(edition);

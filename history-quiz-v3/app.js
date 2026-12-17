@@ -24,7 +24,8 @@ const ENEMIES={
 };
 const challengeEnemyFor=(edition=window.ANKI_EDITION)=>({name:"前岡先生",title:"全知天魔王",art:"scholar",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb",...edition.challengeEnemy});
 const CHALLENGE_ENEMY=challengeEnemyFor();
-const stagesFor=d=>ENEMIES[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
+const enemiesFor=(edition=window.ANKI_EDITION)=>edition.mobEnemies||ENEMIES;
+const stagesFor=(d,edition=window.ANKI_EDITION)=>enemiesFor(edition)[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
 const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
 const TYPES=IS_PM?{name:"人物",feature:"出来事",order:"内閣の順序",eventOrder:"出来事の順序"}:{name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
 const TYPE_KEYS=Object.keys(TYPES);
@@ -104,7 +105,7 @@ function drawBattleEnemy(g){
  drawEnemy(g.stage);
 }
 function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,canvas=$("#enemy"),edition=window.ANKI_EDITION){
- if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?challengeEnemyFor(edition):ENEMIES[difficulty][n];
+ if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?challengeEnemyFor(edition):enemiesFor(edition)[difficulty][n];
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  if(difficulty==="challenge"){
   if(s.art==="statesman"){drawStatesmanSprite(canvas);return}
@@ -139,6 +140,7 @@ function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,can
   rect(33,26,6,10,O);rect(34,27,4,8,COATL);rect(37,22,5,9,O);rect(38,23,3,7,SKINL);rect(39,19,2,5,SKINL);rect(35,26,3,3,SKIN);
   rect(33,29,4,2,G);return;
  }
+ if(edition.mobEnemies&&s.art){drawPrimeMob(canvas,s.art);return}
  // Original 32x32 stone guardians: layered pixel silhouettes, stepped armour, no borrowed characters.
  const outline="#11191a";
  const body=(x,y,w,h)=>{rect(x-1,y,w+2,h,outline);rect(x,y-1,w,h+2,outline);rect(x,y,w,h,s.body);rect(x+1,y+1,w-2,2,s.light);rect(x,y+h-2,w,2,s.dark)};
@@ -201,6 +203,99 @@ function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,can
   rect(7,2,3,5,s.light);rect(5,1,3,4,s.dark);rect(22,2,3,5,s.light);rect(24,1,3,4,s.dark);rect(12,3,8,2,s.light);
   rect(10,8,5,3,outline);rect(17,8,5,3,outline);rect(11,9,3,1,s.eye);rect(18,9,3,1,s.eye);rect(13,13,6,1,outline);
   rect(11,17,10,7,s.dark);rect(14,18,4,5,s.eye);rect(15,19,2,3,"#fff2bf");rect(3,16,3,2,s.light);rect(26,16,3,2,s.light);
+ }
+}
+// Nine original 32px chapter-specific minor enemies. Furniture, books, machinery and
+// political-fantasy uniforms distinguish the modern-history chapter from the ancient one.
+function drawPrimeMob(canvas,art){
+ if(!canvas)return;
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
+ const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const O="#19202c",P="#f6e5b9",PL="#fff6d9",PD="#b18b56",G="#c69d52",GL="#f9dd91",GD="#8f6335",R="#a84342",RL="#df7363",N="#293d55",B="#486780",BL="#8ba5b7",D="#252b3f",S="#afbec4",SL="#e1ebdf",SD="#586977",V="#49435f",VL="#887aa2",VD="#292538",W="#fff6d9";
+ const block=(x,y,w,h,color,light,dark)=>{r(x-1,y,w+2,h,O);r(x,y-1,w,h+2,O);r(x,y,w,h,color);r(x+1,y,w-2,2,light);r(x,y+h-2,w,2,dark)};
+ const face=(x,y,eye=W)=>{r(x,y,3,3,O);r(x+7,y,3,3,O);r(x+1,y,1,1,eye);r(x+8,y,1,1,eye);r(x+3,y+5,4,1,O)};
+ const feet=(x,y,col,light,dark)=>{block(x,y,5,4,col,light,dark);block(x+9,y,5,4,col,light,dark)};
+ if(art==="scroll"){
+  // A rolled, walking parchment, complete with a little red seal.
+  block(6,13,5,5,PD,GL,GD);block(21,12,5,5,PD,GL,GD);feet(9,25,PD,GL,GD);
+  block(9,6,14,18,P,PL,PD);
+  block(7,5,18,4,PD,PL,GD);r(8,6,3,2,GD);r(20,6,4,2,PL);
+  block(8,23,16,4,PD,PL,GD);r(9,24,4,1,PL);
+  r(12,11,8,1,PD);face(11,14);r(12,20,3,1,PD);r(20,19,3,3,R);r(21,19,1,1,RL);return;
+ }
+ if(art==="ballot"){
+  // A wooden ballot box with a paper ballot sticking out at the top.
+  block(6,14,4,9,GD,G,GD);block(22,14,4,9,GD,G,GD);feet(9,25,GD,G,GD);
+  block(7,12,18,13,GD,G,"#563e35");r(8,14,16,8,"#b18552");r(8,14,2,8,G);r(22,14,2,9,GD);
+  block(6,9,20,5,G,GL,GD);r(11,10,10,2,O);
+  r(13,4,7,7,O);r(14,4,5,6,PL);r(15,6,3,1,PD);r(15,8,2,1,PD);
+  face(11,16,GL);r(10,22,12,1,GD);r(13,22,6,3,GD);r(14,22,4,1,GL);return;
+ }
+ if(art==="news-owl"){
+  // Newsprint owl: wings are folded newspaper pages, not ordinary feathers.
+  r(10,5,4,4,O);r(18,5,4,4,O);r(11,6,2,3,PD);r(19,6,2,3,PD);
+  block(8,8,16,15,P,PL,PD);block(3,13,7,12,P,PL,PD);block(22,13,7,12,P,PL,PD);
+  r(5,15,3,1,PD);r(5,17,3,1,PD);r(5,19,4,1,PD);r(23,15,5,1,PD);r(24,17,3,1,PD);r(23,19,4,1,PD);
+  r(10,10,6,7,O);r(16,10,6,7,O);r(11,11,4,5,PL);r(17,11,4,5,PL);r(12,12,2,3,O);r(18,12,2,3,O);
+  r(15,16,2,3,G);r(12,20,8,1,PD);r(14,22,4,4,GD);
+  feet(9,25,GD,G,GD);return;
+ }
+ if(art==="ink"){
+  // Inky blue bottle monster, quill raised behind its cork.
+  r(23,3,3,9,O);r(25,1,4,7,O);r(23,4,2,8,PL);r(25,2,3,5,PL);r(26,3,1,3,PD);r(22,10,2,5,GD);r(22,9,2,1,GL);
+  block(11,4,10,5,GD,G,"#513b2b");block(10,9,12,5,B,BL,N);
+  block(6,13,20,13,N,B,D);r(7,15,18,8,B);r(8,16,2,6,BL);r(10,22,12,2,N);r(15,25,4,1,BL);
+  block(3,17,4,6,N,B,D);block(25,17,4,6,N,B,D);feet(9,26,N,BL,D);
+  face(11,17,"#c9eaf1");r(14,22,4,1,BL);return;
+ }
+ if(art==="guard"){
+  // A ceremonial parliamentary guard in a dark-green uniform with a badge and shield.
+  const U="#32594e",UL="#71927a",UD="#203b38";
+  feet(9,25,U,UL,UD);block(8,15,16,12,U,UL,UD);block(24,16,5,8,U,UL,UD);
+  block(10,6,12,10,PD,PL,GD);r(11,8,10,7,P);r(11,7,3,2,O);r(19,7,2,3,O);
+  block(8,4,16,5,U,UL,UD);r(6,8,20,2,O);r(7,8,18,1,UD);r(15,5,2,2,GL);
+  r(13,10,2,2,O);r(18,10,2,2,O);r(15,13,3,1,O);r(12,15,8,3,PL);r(15,17,2,8,R);
+  r(10,16,2,7,G);r(21,16,2,7,G);r(18,19,2,2,GL);r(10,23,13,2,GD);r(15,23,3,2,GL);
+  block(2,17,9,11,N,BL,D);r(3,19,7,6,B);r(6,19,2,5,G);r(4,21,6,1,G);return;
+ }
+ if(art==="clock"){
+  // Clock-tower automaton: stepped copper roof, readable clock dial and piston legs.
+  block(4,17,5,9,GD,G,GD);block(23,17,5,9,GD,G,GD);feet(9,27,GD,G,GD);
+  block(8,11,16,16,GD,G,"#563e35");r(10,25,12,1,GL);
+  r(7,8,18,4,O);r(9,5,14,4,O);r(12,2,8,4,O);
+  r(9,8,14,3,N);r(11,5,10,3,B);r(13,3,6,2,GL);r(15,1,2,2,G);
+  r(10,12,12,10,O);r(11,11,10,12,O);r(12,13,8,8,PL);r(13,12,6,10,PL);r(15,14,2,4,GD);r(16,17,4,1,GD);r(16,17,1,1,R);
+  r(12,23,3,2,O);r(17,23,3,2,O);r(13,23,1,1,GL);r(18,23,1,1,GL);return;
+ }
+ if(art==="clerk"){
+  // Steel clerk with brass joints, glowing goggles, a thick file and a sealing stamp.
+  feet(9,25,SD,S,O);block(7,14,18,12,SD,S,O);block(4,16,5,8,SD,S,O);block(24,15,5,8,SD,S,O);
+  block(9,5,14,10,SD,SL,O);r(11,4,10,3,G);r(13,2,6,3,N);
+  r(10,8,12,5,O);r(11,9,4,3,GL);r(17,9,4,3,GL);r(12,9,1,2,W);r(18,9,1,2,W);
+  r(12,15,8,8,N);r(13,16,6,6,S);r(15,16,2,6,G);r(9,18,2,3,GL);r(21,18,2,3,GL);
+  block(1,19,10,9,GD,GL,GD);r(2,20,8,6,P);r(4,21,5,1,PD);r(4,23,5,1,PD);r(7,25,2,2,R);
+  r(26,7,3,9,O);r(27,8,1,7,G);block(24,5,6,4,GD,GL,GD);return;
+ }
+ if(art==="chamber"){
+  // Monumental parliamentary-building golem: a pediment, cornices, column arms and masonry face.
+  block(3,15,7,13,SD,SL,O);block(22,15,7,13,SD,SL,O);feet(9,27,SD,S,O);
+  block(8,13,16,14,S,SL,SD);
+  r(3,11,26,4,O);r(5,9,22,3,O);r(8,7,16,3,O);r(12,4,8,4,O);
+  r(5,11,22,2,SL);r(8,9,16,2,S);r(12,6,8,3,S);r(15,6,2,2,GL);
+  r(10,15,12,6,O);r(11,16,4,2,GL);r(17,16,4,2,GL);r(12,16,1,1,W);r(18,16,1,1,W);r(14,19,4,1,GL);
+  for(const x of [4,7,24,27]){r(x,17,1,8,SL);r(x+1,17,1,8,SD)}
+  r(2,26,9,3,O);r(21,26,9,3,O);r(3,26,7,1,SL);r(22,26,7,1,SL);r(12,23,8,2,GD);r(14,24,4,2,GL);return;
+ }
+ if(art==="shadow"){
+  // Mysterious fictional mastermind. A dark mask, high collar and floating documents.
+  r(12,2,8,3,O);r(9,4,14,6,O);r(7,8,18,8,O);r(8,13,16,10,O);r(5,18,22,7,O);r(3,24,26,5,O);r(1,28,30,3,O);
+  r(13,3,6,2,V);r(10,5,12,6,V);r(8,9,16,6,VD);r(10,8,12,3,VL);
+  r(11,10,10,9,O);r(12,11,8,6,D);r(12,12,3,2,GL);r(17,12,3,2,GL);r(13,15,6,1,R);
+  r(9,17,14,6,V);r(6,20,20,7,V);r(4,25,24,3,VD);r(2,28,28,2,VD);
+  r(6,20,2,6,VL);r(24,20,2,6,VL);r(9,18,5,3,RL);r(18,18,5,3,RL);r(14,20,4,5,GD);r(15,21,2,3,GL);
+  r(11,26,10,1,GD);r(5,27,4,1,GD);r(23,27,4,1,GD);
+  for(const [x,y] of [[1,12],[26,10]]){r(x,y,5,7,O);r(x+1,y+1,3,5,P);r(x+1,y+2,3,1,PD);r(x+1,y+4,3,1,PD)}
+  for(const [x,y] of [[2,5],[28,4]]){r(x,y+1,3,1,VL);r(x+1,y,1,3,GL)}return;
  }
 }
 function home(){

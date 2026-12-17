@@ -275,3 +275,20 @@ body[data-edition="prefectures"] .map-quiz{margin:0;display:flex;flex-direction:
  body[data-edition="prefectures"] .map-battle .hpblock{width:100%}
  .map-quiz .map-stage svg{height:clamp(250px,calc(100dvh - 120px),430px)}
 }
+
+/* Keep the large map and its answer action in view together on desktop. */
+@media(min-width:981px){
+ body[data-edition="prefectures"]:has(.map-battle) .game-nav{display:none}
+ body[data-edition="prefectures"] .map-battle .map-action{position:sticky;bottom:0;z-index:7;padding-bottom:6px}
+ .map-quiz .map-stage svg{height:clamp(430px,calc(100dvh - 285px),960px)}
+}
+@media(min-width:1150px){
+ body[data-edition="prefectures"] .map-battle .map-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto auto;column-gap:10px;align-content:start}
+ body[data-edition="prefectures"] .map-battle .map-quiz{display:contents}
+ .map-prompt{grid-row:1;grid-column:1;min-width:0}
+ .map-quiz .map-tools{grid-row:1;grid-column:2;align-self:center;padding-bottom:3px;min-width:0}
+ .map-quiz .map-stage{grid-row:2;grid-column:1/-1;align-self:start}
+ .map-caption{grid-row:3;grid-column:1/-1}
+ .map-action{grid-row:4;grid-column:1/-1}
+ .map-quiz .map-stage svg{height:clamp(460px,calc(100dvh - 228px),960px)}
+}

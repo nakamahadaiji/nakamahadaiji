@@ -25,7 +25,7 @@ window.Review=(()=>{
   return {id:"secret:"+memory.id+":"+oni.id,at:Math.max(memory.at,oni.at),mode:"memory",title:"復習",edition:edition.title,range:"review",score:0,correct:memory.correct,total:memory.total,win:true,full:true};
  }
  // Entries keep the earliest and latest post-error successes for each question pattern.
- // A confirmation requires a different format, on a later JST calendar day, in a review battle.
+ // Confirmation requires a later JST day and review; map-only geography repeats in the same format.
  function cleanEntry(raw){
   const wrong=stamp(raw?.wrong),right={};
   for(const t of types){
@@ -61,7 +61,7 @@ window.Review=(()=>{
   const mem=profile.reviewMemory||(profile.reviewMemory={}),key=keyFor(d),entry=cleanEntry(mem[key]);
   if(!ok){mem[key]={wrong:at,right:{},confirmed:null};return}
   if(isReview&&!entry.confirmed){
-   const old=Object.entries(entry.right).filter(([type,v])=>type!==t&&v.first<at&&day(v.first)!==day(at)).map(([,v])=>v.first);
+   const old=Object.entries(entry.right).filter(([type,v])=>(type!==t||window.ANKI_EDITION.basic==="geo"&&t==="map")&&v.first<at&&day(v.first)!==day(at)).map(([,v])=>v.first);
    if(old.length)entry.confirmed={first:Math.min(...old),at};
   }
   const before=entry.right[t];entry.right[t]={first:before?Math.min(before.first,at):at,last:Math.max(before?.last||0,at)};
@@ -93,8 +93,8 @@ window.Review=(()=>{
    const due=!entry.confirmed&&oldTypes.length>0;
    const wrong=rec?.wrong>0&&!rec.mastered;
    // In a due item, a different pattern is picked whenever possible.
-   const activeTypes=window.ANKI_EDITION.basic==="geo"?(d.kind==="都道府県"||d.prefs?.length===1?["name","feature","period","map"]:["name","feature","period"]):window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature"];
-   const formats=due?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
+   const activeTypes=window.ANKI_EDITION.basic==="geo"?["map"]:window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature"];
+   const formats=due&&window.ANKI_EDITION.basic!=="geo"?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
    out.push({d,priority:wrong?0:due?1:entry.confirmed?3:2,formats,random:Math.random()});
   }
   return out.sort((a,b)=>a.priority-b.priority||a.random-b.random);

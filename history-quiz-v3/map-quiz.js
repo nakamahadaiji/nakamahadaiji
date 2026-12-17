@@ -1,31 +1,134 @@
 "use strict";
-// Local SVG map — individual prefecture paths, no geolocation or external requests.
+// Self-contained map controls. The geographic paths remain north-up at every zoom level.
 window.JapanTouch=(()=>{
  const map=window.JAPAN_MAP;
  const regions=[["all","日本全体",1,47],["north","北海道・東北",1,7],["kanto","関東",8,14],["chubu","中部",15,23],["kinki","近畿",24,30],["west","中国・四国",31,39],["kyushu","九州",40,46],["okinawa","沖縄",47,47]];
- function box(key){
-  if(key==="all")return "220 -15 800 895";
-  const r=regions.find(x=>x[0]===key);if(!r)return box("all");
-  const a=map.filter(x=>x[0]>=r[2]&&x[0]<=r[3]).map(x=>x[3]),p=12;
+ const world=[224,-12,788,884],clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ const same=(a,b)=>a.length===b.length&&a.every((n,i)=>Math.abs(n-b[i])<.001);
+ function bounds(key){
+  if(key==="all")return [...world];
+  const r=regions.find(x=>x[0]===key);if(!r)return [...world];
+  const a=map.filter(x=>x[0]>=r[2]&&x[0]<=r[3]).map(x=>x[3]),p=9;
   const x=Math.min(...a.map(b=>b[0]))-p,y=Math.min(...a.map(b=>b[1]))-p;
-  return [x,y,Math.max(...a.map(b=>b[2]))+p-x,Math.max(...a.map(b=>b[3]))+p-y].join(" ");
+  return [x,y,Math.max(...a.map(b=>b[2]))+p-x,Math.max(...a.map(b=>b[3]))+p-y];
+ }
+ const box=key=>bounds(key).join(" ");
+ function fit(b,w,h){
+  if(!w||!h)return [...b];
+  const ar=w/h;let [x,y,a,z]=b;
+  if(a/z<ar){const next=z*ar;x-=(next-a)/2;a=next}
+  else{const next=a/ar;y-=(next-z)/2;z=next}
+  return [x,y,a,z];
+ }
+ function normalize(b,max){
+  let [x,y,w,h]=b,[mx,my,mw,mh]=max;
+  const width=clamp(w,mw/12,mw),height=width/mw*mh;
+  x+=(w-width)/2;y+=(h-height)/2;
+  return [clamp(x,mx,mx+mw-width),clamp(y,my,my+mh-height),width,height];
+ }
+ const svg=()=>document.querySelector("#quiz-map");
+ function full(el){const r=el?.getBoundingClientRect?.();return fit(world,r?.width,r?.height)}
+ function current(g,el){return g.mapView||full(el)}
+ function setView(g,b,el=svg()){
+  if(!el?.setAttribute)return;
+  g.mapView=normalize(b,full(el));el.setAttribute("viewBox",g.mapView.join(" "));
+  const m=full(el),pct=Math.round(m[2]/g.mapView[2]*100);
+  const out=document.querySelector("#map-scale");if(out)out.textContent=pct+"%";
+  const plus=document.querySelector('[data-map-action="in"]'),minus=document.querySelector('[data-map-action="out"]');
+  if(plus)plus.disabled=pct>=1199;if(minus)minus.disabled=pct<=100;
+ }
+ function zoom(key,g){
+  const el=svg(); if(!el?.getBoundingClientRect)return;
+  g.mapZoom=key;const r=el.getBoundingClientRect();setView(g,fit(bounds(key),r.width,r.height),el);
+  const select=document.querySelector("#map-zoom");if(select)select.value=key;
+ }
+ function relative(g,el,px,py){
+  const r=el.getBoundingClientRect(),b=current(g,el);
+  return [b[0]+(px-r.left)/r.width*b[2],b[1]+(py-r.top)/r.height*b[3]];
+ }
+ function zoomAt(g,factor,px,py,el=svg(),newX=px,newY=py){
+  if(!el?.getBoundingClientRect)return;
+  const b=current(g,el),r=el.getBoundingClientRect(),m=full(el),p=relative(g,el,px,py);
+  if(!r.width||!r.height)return;
+  const w=clamp(b[2]/factor,m[2]/12,m[2]),h=w/m[2]*m[3];
+  const x=p[0]-(newX-r.left)/r.width*w,y=p[1]-(newY-r.top)/r.height*h;
+  setView(g,[x,y,w,h],el);
+  g.mapZoom="custom";const select=document.querySelector("#map-zoom");if(select)select.value="custom";
+ }
+ function control(action,g){
+  if(action==="reset"){zoom("all",g);return}
+  const el=svg();if(!el?.getBoundingClientRect)return;const r=el.getBoundingClientRect();
+  zoomAt(g,action==="in"?1.5:1/1.5,r.left+r.width/2,r.top+r.height/2,el);
  }
  function render(q,g){
-  const active=new Map(q.opts.map((o,i)=>[o.code,i]));const selected=g.answered?g.selected:g.mapSelection;
+  const active=new Map(q.opts.map((o,i)=>[o.code,i])),selected=new Set(g.mapSelections||[]);
   const paths=map.map(([code,name,path])=>{
-   const i=active.get(code),candidate=i!==undefined,correct=candidate&&q.opts[i].correct;
+   const i=active.get(code),candidate=i!==undefined,correct=candidate&&q.opts[i].correct,chosen=selected.has(i);
    let cl=candidate?"map-candidate":"map-muted";
-   if(g.answered&&correct)cl+=" map-correct";else if(g.answered&&candidate&&i===selected)cl+=" map-wrong";else if(candidate&&i===selected)cl+=" map-selected";
-   return '<path d="'+path+'" class="map-region '+cl+'" data-map-code="'+code+'" '+(candidate&&!g.answered?'role="button" tabindex="0" aria-label="地図上の候補 '+code+'" aria-pressed="'+(i===selected)+'"':'aria-hidden="true"')+'/>';
+   if(g.answered&&correct)cl+=" map-correct";else if(g.answered&&candidate&&chosen)cl+=" map-wrong";else if(candidate&&chosen)cl+=" map-selected";
+   return '<path d="'+path+'" class="map-region '+cl+'" data-map-code="'+code+'" '+(candidate&&!g.answered?'role="button" tabindex="0" aria-label="地図上の候補 '+code+'" aria-pressed="'+chosen+'"':'aria-hidden="true"')+'/>';
   }).join("");
-  return '<div class="map-quiz"><div class="map-tools"><span>'+(g.answered?'正解：'+q.answer:q.opts.length===4?'色のついた4地点から選択':'地図をタッチして選択')+'</span><select id="map-zoom" aria-label="地方別に拡大">'+regions.map(([key,label])=>'<option value="'+key+'" '+((g.mapZoom||"all")===key?'selected':'')+'>'+label+'</option>').join("")+'</select></div><div class="map-stage"><svg xmlns="http://www.w3.org/2000/svg" id="quiz-map" viewBox="'+box(g.mapZoom||"all")+'" aria-label="日本の都道府県地図">'+paths+'</svg></div><div class="map-bottom"><small>沖縄は別枠・一部離島省略</small>'+(!g.answered?'<button id="map-confirm" class="primary" '+(!(selected>=0)?'disabled':'')+'>決定</button>':'')+'</div></div>';
+  const desc=g.answered?"正解を緑色で表示":q.required>1?q.required+"箇所を選択":q.opts.length<47?"色のついた地点から選択":"地図をタッチして選択";
+  return '<div class="map-quiz"><div class="map-tools"><select id="map-zoom" aria-label="地方別に拡大">'+regions.map(([key,label])=>'<option value="'+key+'" '+((g.mapZoom||"all")===key?'selected':'')+'>'+label+'</option>').join("")+'<option value="custom" '+(g.mapZoom==="custom"?'selected':'')+'>自由拡大</option></select><div class="map-zoom-actions"><button type="button" data-map-action="out" aria-label="縮小">−</button><button type="button" data-map-action="in" aria-label="拡大">＋</button><button type="button" data-map-action="reset" aria-label="日本全体に戻す">全国</button></div><span id="map-scale" class="map-scale">100%</span></div><div class="map-stage"><svg xmlns="http://www.w3.org/2000/svg" id="quiz-map" viewBox="'+(g.mapView||bounds(g.mapZoom)).join(" ")+'" aria-label="日本の都道府県地図"><rect class="map-inset" x="230" y="30" width="264" height="175" rx="7" fill="none" aria-hidden="true"/>'+paths+'</svg><div class="map-guide">'+desc+'</div></div><div class="map-caption"><span>沖縄は別枠・一部離島省略</span><span>2本指・ドラッグで拡大／移動</span></div></div>';
  }
  function select(code,g){
   const i=g.q.opts.findIndex(o=>o.code===code);if(i<0||g.answered)return;
-  g.mapSelection=i;
-  document.querySelectorAll("#quiz-map .map-region").forEach(p=>{const yes=Number(p.dataset.mapCode)===code;p.classList.toggle("map-selected",yes);if(p.getAttribute("role")==="button")p.setAttribute("aria-pressed",String(yes))});
-  const b=document.querySelector("#map-confirm");if(b)b.disabled=false;
+  let arr=Array.isArray(g.mapSelections)?g.mapSelections:[];
+  if(arr.includes(i))arr=arr.filter(v=>v!==i);
+  else if(g.q.required===1)arr=[i];
+  else if(arr.length<g.q.required)arr=[...arr,i];
+  else return;
+  g.mapSelections=arr;g.mapSelection=arr[0]??-1;
+  const codes=new Set(arr.map(x=>g.q.opts[x].code));
+  document.querySelectorAll("#quiz-map .map-region").forEach(p=>{const yes=codes.has(Number(p.dataset.mapCode));p.classList.toggle("map-selected",yes);if(p.getAttribute("role")==="button")p.setAttribute("aria-pressed",String(yes))});
+  const b=document.querySelector("#map-confirm");if(b)b.disabled=arr.length!==g.q.required;
+  const count=document.querySelector("#map-count");if(count)count.textContent=arr.length+" / "+g.q.required+" 選択";
  }
- function zoom(key){document.querySelector("#quiz-map")?.setAttribute("viewBox",box(key))}
- return {render,select,zoom,box};
+ // Pointer events unify mouse, pen, and touch. Drag and pinch never submit an answer.
+ function bind(g){
+  const el=svg();if(!el?.addEventListener||!el.getBoundingClientRect)return;
+  const r=el.getBoundingClientRect(),saved=g.mapView;setView(g,saved?fit(saved,r.width,r.height):fit(bounds(g.mapZoom),r.width,r.height),el);
+  const pointers=new Map();let dragged=false,startCode=0,start=null;
+  const point=e=>({x:e.clientX,y:e.clientY});
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const center=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+  el.addEventListener("pointerdown",e=>{
+   if(e.pointerType==="mouse"&&e.button!==0)return;
+   const p=point(e);if(!pointers.size){dragged=false;start=p;startCode=Number(e.target.closest?.("[data-map-code]")?.dataset.mapCode)||0}
+   else dragged=true;
+   pointers.set(e.pointerId,p);try{el.setPointerCapture(e.pointerId)}catch{}
+  });
+  el.addEventListener("pointermove",e=>{
+   if(!pointers.has(e.pointerId))return;
+   const old=pointers.get(e.pointerId),p=point(e);
+   if(!dragged&&start&&distance(start,p)>6)dragged=true;
+   if(pointers.size===2){
+    const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)?.[1];
+    if(other){const before=center(old,other),after=center(p,other),d0=distance(old,other),d1=distance(p,other);
+     if(d0>3&&d1>3)zoomAt(g,d1/d0,before.x,before.y,el,after.x,after.y);
+    }
+   }else if(dragged&&pointers.size===1){
+    const b=current(g,el),r=el.getBoundingClientRect();
+    const next=[b[0]-(p.x-old.x)/r.width*b[2],b[1]-(p.y-old.y)/r.height*b[3],b[2],b[3]];
+    setView(g,next,el);g.mapZoom="custom";const select=document.querySelector("#map-zoom");if(select)select.value="custom";
+   }
+   pointers.set(e.pointerId,p);
+  });
+  function up(e,cancel){
+   if(!pointers.has(e.pointerId))return;
+   const tap=!cancel&&!dragged&&pointers.size===1&&start&&distance(start,point(e))<=6;
+   pointers.delete(e.pointerId);if(tap&&startCode)select(startCode,g);
+   if(!pointers.size){start=null;startCode=0;dragged=false}
+  }
+  el.addEventListener("pointerup",e=>up(e,false));el.addEventListener("pointercancel",e=>up(e,true));el.addEventListener("lostpointercapture",e=>up(e,true));
+  el.addEventListener("click",e=>{if(e.detail===0&&e.target.closest?.("[data-map-code]"))select(Number(e.target.closest("[data-map-code]").dataset.mapCode),g)});
+  el.addEventListener("wheel",e=>{e.preventDefault();const f=Math.exp(-clamp(e.deltaY,-240,240)*.0025);zoomAt(g,f,e.clientX,e.clientY,el)},{passive:false});
+  // Explicit keyboard activation is handled by app.js; resize keeps the view normalized.
+  if(typeof ResizeObserver!=="undefined"){
+   let prev=[r.width,r.height];
+   const ro=new ResizeObserver(()=>{if(!el.isConnected){ro.disconnect();return}const r2=el.getBoundingClientRect(),next=[r2.width,r2.height];if(same(prev,next))return;prev=next;setView(g,fit(current(g,el),r2.width,r2.height),el)});
+   ro.observe(el);g.mapObserver?.disconnect?.();g.mapObserver=ro;
+  }
+ }
+ return {render,select,zoom,box,control,bind,fit,normalize};
 })();

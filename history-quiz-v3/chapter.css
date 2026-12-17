@@ -292,3 +292,72 @@ body[data-edition="prefectures"] .map-quiz{margin:0;display:flex;flex-direction:
  .map-action{grid-row:4;grid-column:1/-1}
  .map-quiz .map-stage svg{height:clamp(460px,calc(100dvh - 228px),960px)}
 }
+
+/* Forest atlas: the existing prefectural paths and hit targets are unchanged. */
+body[data-edition="prefectures"] .map-quiz .map-stage{
+ border:1px solid #8faeb0;
+ background-color:#d4e8e9;
+ background-image:linear-gradient(155deg,#e2f0ee 0%,#c8e0e6 100%);
+ box-shadow:inset 0 0 0 2px #f4fbf758;
+}
+.map-stage::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='106' height='78' viewBox='0 0 106 78'%3E%3Cpath d='M12 17q5-3 10 0t10 0M72 54q5-3 10 0t10 0' fill='none' stroke='%2391bac0' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+ background-size:106px 78px;
+}
+body[data-edition="prefectures"] .map-quiz .map-stage svg{position:relative;z-index:1}
+.map-land{filter:drop-shadow(0 1px 0 #45665f60) drop-shadow(0 2px 1px #47747a2c)}
+.map-quiz .map-region{stroke-width:1.45;stroke:#627c67;stroke-linecap:round;stroke-linejoin:round;paint-order:fill stroke}
+.map-quiz .map-region.map-muted{fill:url(#map-land-idle);stroke:#8a9a83}
+.map-quiz .map-region.map-candidate{fill:url(#map-land-active);stroke:#526f4a}
+.map-quiz .map-region.map-candidate:focus-visible{stroke:#254e40;stroke-width:2.5}
+@media(hover:hover){
+ .map-quiz .map-region.map-candidate:hover:not(.map-selected):not(.map-correct):not(.map-wrong){fill:#d9e7ae;stroke:#3f6b40;stroke-width:2.3}
+}
+.map-quiz .map-region.map-selected{fill:url(#map-land-selected);stroke:#895c1f;stroke-width:2.6}
+.map-quiz .map-region.map-correct{fill:#55a575;stroke:#235a3c;stroke-width:2.5}
+.map-quiz .map-region.map-wrong{fill:#e8a098;stroke:#913e39;stroke-width:2.5}
+.map-quiz .map-stage .map-inset{fill:#e3efee88;stroke:#789e9e;stroke-dasharray:5 4;stroke-width:1.2;pointer-events:none}
+.map-compass{pointer-events:none;opacity:.72}
+#quiz-map[data-overview="false"] .map-compass{display:none}
+.compass-ring{fill:#eaf3ec9c;stroke:#7d9d93;stroke-width:1.2}
+.compass-body{fill:#e7efdf;stroke:#50766f;stroke-width:1.2;stroke-linejoin:round}
+.compass-north{fill:#426c62;stroke:#426c62;stroke-width:.7}
+.compass-tick{fill:none;stroke:#78958c;stroke-width:1.2}
+.map-compass text{fill:#426c62;font:900 13px "Noto Sans JP",sans-serif}
+.map-quiz .map-guide{z-index:2;background:#f9fcf4ed;border-color:#9cb5a1;color:#355744;border-radius:4px;font-family:"Noto Sans JP",sans-serif;font-weight:900;box-shadow:0 1px 2px #2b4e3820}
+
+/* Every map control uses the same typeface, weight, height, and border rhythm.
+   The two signs are drawn with identical 2px strokes, avoiding unequal glyph widths. */
+.map-quiz .map-tools{--map-control-height:44px;--map-control-border:#849f8d;--map-control-ink:#31563e;gap:7px}
+.map-select-wrap{flex:none;min-width:0;position:relative;display:flex;align-items:center}
+.map-select-wrap::after{content:"";pointer-events:none;position:absolute;right:11px;width:7px;height:7px;border-right:2px solid #54715c;border-bottom:2px solid #54715c;transform:translateY(-2px) rotate(45deg)}
+.map-quiz .map-tools select,.map-quiz .map-zoom-actions .map-zoom-button{
+ appearance:none;-webkit-appearance:none;
+ box-sizing:border-box;height:var(--map-control-height);min-height:var(--map-control-height);
+ font-family:"Noto Sans JP",sans-serif;font-size:14px;font-weight:900;line-height:1.2;
+ color:var(--map-control-ink);border:1px solid var(--map-control-border);border-radius:5px;
+ background:#fffefa;box-shadow:0 1px 1px #4c685419;letter-spacing:0;
+}
+.map-quiz .map-tools select{min-width:132px;width:100%;max-width:none;padding:0 29px 0 11px;cursor:pointer}
+.map-quiz .map-zoom-actions{gap:4px}
+.map-quiz .map-zoom-actions .map-zoom-button{display:inline-flex;justify-content:center;align-items:center;flex:0 0 auto;width:var(--map-control-height);min-width:var(--map-control-height);padding:0}
+.map-quiz .map-zoom-actions .map-reset{width:57px;min-width:57px}
+.map-sign{position:relative;display:block;width:16px;height:16px;flex:none}
+.map-sign::before,.map-sign.map-plus::after{content:"";position:absolute;display:block;background:currentColor;left:1px;right:1px;height:2px;top:7px;border-radius:1px}
+.map-sign.map-plus::after{transform:rotate(90deg)}
+.map-quiz .map-zoom-actions .map-zoom-button:disabled{opacity:1;background:#e8ede3;border-color:#c5d1c4;color:#a0ae9f;box-shadow:none}
+@media(hover:hover){
+ .map-quiz .map-zoom-actions .map-zoom-button:not(:disabled):hover,.map-quiz .map-tools select:hover{background:#e9f1e3;border-color:#648269}
+}
+.map-quiz .map-scale{color:#486b54;font-family:"Noto Sans JP",sans-serif;font-size:12px;font-weight:900;min-width:42px;text-align:right}
+@media(max-width:980px){
+ .map-quiz .map-tools{gap:5px}
+ .map-select-wrap{flex:1;max-width:200px}
+ .map-quiz .map-tools select{min-width:0;font-size:14px;padding-left:8px;padding-right:24px}
+ .map-select-wrap::after{right:9px}
+ .map-quiz .map-zoom-actions .map-reset{width:52px;min-width:52px}
+ .map-quiz .map-scale{font-size:11px;min-width:33px}
+ body[data-edition="prefectures"] .map-quiz .map-stage{border-left:0;border-right:0}
+}
+@media(max-width:350px){.map-quiz .map-scale{display:none}.map-quiz .map-tools{gap:4px}}

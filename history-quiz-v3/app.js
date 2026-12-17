@@ -359,7 +359,15 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(challenge)diff="oni";
  if(challenge&&stats.challengeRun){
    game={...stats.challengeRun,source:DATA};
-   view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
+   view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));
+   if(IS_PM&&game.q){
+    const current=DATA.find(x=>x.id===game.q.d.id);
+    if(!window.PrimeQuiz.validQuestion(game.q,DATA)){
+     if(game.answered){advance();window.scrollTo({top:0,behavior:"instant"});return}
+     game.q=makeQuestion(current,game.q.t);game.selected=-1;game.hint=false;saveChallenge();
+    }else game.q.d=current;
+   }
+   render();window.scrollTo({top:0,behavior:"instant"});return;
  }
  const reviewDeck=review?Review.deck(stats):null;
  const source=challenge?DATA:review?reviewDeck.map(x=>DATA.find(d=>d.id===x.id)):pool();
@@ -378,7 +386,7 @@ function battle(){
   let cl=g.answered?(a.correct?" correct":i===g.selected?" wrong":" dim"):"";
   return '<button class="answer '+(q.t==="feature"?"small":"")+cl+'" data-answer="'+i+'" '+(g.answered?"disabled":"")+'><span class="num">'+(i+1)+'</span><span class="ansbody">'+esc(a.text)+(q.t==="name"&&show&&a.reading?'<span class="reading">'+esc(a.reading)+'</span>':'')+'</span></button>'
  }).join("");
- const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact">'+(IS_PM&&q.orderItems?'<strong>正しい順序</strong><br>'+esc(q.context):'<strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+(IS_PM?esc(d.note):esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)))+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
+ const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact">'+(IS_PM&&q.orderItems?'<strong>正しい順序</strong><br>'+esc(q.context):'<strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+(IS_PM?esc(d.note)+(d.caution?'<br><small>'+esc(d.caution)+'</small>':""):esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)))+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
  app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&q.t!=="eventOrder"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
  drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.review?"review":g.diff,g.stage);
 }
@@ -575,14 +583,14 @@ function result(){
 }
 function record(d,review=false){
  const rec=stats.records[d.id];
- return '<article class="record"><div class="meta"><span>'+esc(category(d))+'</span><span>'+esc(periodText(d))+'</span><span>'+esc(IS_PM?"第"+d.number+"代":d.prefecture)+'</span><span class="stars">'+stars(d)+'</span></div><h3>'+niceName(d,true)+'</h3><p>'+esc(d.note)+'</p>'+(review?'<div class="recbottom"><span class="muted">誤答 '+(rec?.wrong||0)+'回</span><button data-mastered="'+d.id+'">覚えた</button></div>':'')+'</article>';
+ return '<article class="record"><div class="meta"><span>'+esc(category(d))+'</span><span>'+esc(periodText(d))+'</span><span>'+esc(IS_PM?"第"+d.number+"代":d.prefecture)+'</span><span class="stars">'+stars(d)+'</span></div><h3>'+niceName(d,true)+'</h3><p>'+esc(d.note)+(IS_PM&&d.caution?'<br><small>'+esc(d.caution)+'</small>':'')+'</p>'+(review?'<div class="recbottom"><span class="muted">誤答 '+(rec?.wrong||0)+'回</span><button data-mastered="'+d.id+'">覚えた</button></div>':'')+'</article>';
 }
 function studyTabs(active){
  const items=[["library","覚えること"],["review","間違い復習"],["history","成績"],["prints","プリントPDF"]];
  return '<div class="study-tabs" aria-label="学習メニュー">'+items.map(([id,label])=>'<button data-view="'+id+'" class="'+(active===id?"selected":"")+'" aria-current="'+(active===id?"page":"false")+'">'+label+'</button>').join("")+'</div>';
 }
 function prints(){
- if(IS_PM){app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>歴代内閣総理大臣編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/prime-ministers.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>歴代内閣総理大臣一覧</strong><span class="study-print-arrow">›</span></a></div></section>';return}
+ if(IS_PM){app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>歴代内閣総理大臣編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/prime-ministers.pdf?v=4.3" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>歴代内閣総理大臣一覧</strong><span class="study-print-arrow">›</span></a></div></section>';return}
  app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
 }
 function review(){

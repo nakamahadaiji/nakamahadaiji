@@ -11,7 +11,7 @@ const V2=(()=>{
   {id:"oni90",title:"天魔王を凌ぐ者",rank:"白金",mode:"oni",level:"鬼",condition:"鬼で正答率90%以上",tier:4,threshold:.9},
   {id:"oni100",title:"全知天魔王討伐者",rank:"虹",mode:"oni",level:"鬼",condition:"鬼で全問正解",tier:5,threshold:1}
  ];
- const cardDefs=edition=>Array.isArray(edition.cardDefs)?edition.cardDefs:defs;
+ const cardDefs=edition=>Array.isArray(edition.cardDefs)?edition.cardDefs:edition.challengeEnemy?.cardTitles?defs.map(d=>edition.challengeEnemy.cardTitles[d.id]?{...d,title:edition.challengeEnemy.cardTitles[d.id]}:d):defs;
  const sameEdition=(r,edition)=>!r?.edition||r.edition===edition.title;
  const defaultStats=()=>({best:0,records:{},hardCleared:false,challengeBest:0,challengeRun:null,history:[],cards:{},reviewMemory:{}});
  const date=t=>new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(t));
@@ -126,15 +126,15 @@ const V2=(()=>{
   const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
   const scope=({meiji:"明治",prewar:"大正・昭和戦前",postwar:"戦後・現代"}[r?.range])|| (r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"");
   const memory=d.mode==="memory",concealed=memory&&locked&&d.tier>0&&!sample;
-  const enemyName=memory?d.character.name:d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
+  const enemyName=memory?d.character.name:d.mode==="oni"?challengeEnemyFor(edition).title+" "+challengeEnemyFor(edition).name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
   const name=concealed?"？？？":d.title;
   const state=options.current?"現在の姿":options.next?"次の姿":d.secret?"秘伝":d.level;
   const record=r?'<div class="collect-percent">'+rate(r)+'<small>%</small></div><div class="collect-meta"><span>'+r.correct+' / '+r.total+' '+(memory?"語定着":"問正解")+'</span>'+(memory?'':'<b>'+r.score.toLocaleString("ja-JP")+' 点</b>')+'</div><div class="collect-date">'+(source?esc(source)+"で獲得　":"")+(scope?esc(scope)+"　":"")+(sample?"見本":esc(date(r.at).split(" ")[0]))+'</div>':'<div class="collect-condition">'+esc(d.condition)+'</div><span class="collect-date">—</span>';
   return '<article class="collect-card '+rank+(memory?" memory-card":"")+(d.secret?" secret-card":"")+(options.current?" evolution-current":"")+(options.next?" evolution-next":"")+(locked?" card-locked":"")+(sample?" card-sample":"")+'"><div class="collect-top"><span>'+esc(state)+'</span>'+rarityMarkup(d)+'</div><div class="collect-edition">'+esc(r?.edition||edition.title)+'</div><h3>'+esc(name)+'</h3><div class="collect-enemy">'+esc(enemyName)+'</div><div class="collect-art"><span class="art-orbit"></span><canvas class="collect-pixel" id="collect-'+i+'" width="'+((d.mode==="oni"||memory)?64:32)+'" height="'+((d.mode==="oni"||memory)?64:32)+'" aria-label="'+esc(concealed?"未獲得の進化姿":enemyName)+'のドット絵"></canvas>'+(locked?'<span class="lock-label">未獲得</span>':'<span class="art-seal">'+(d.secret?"秘":memory?"学":"討")+'</span>')+'</div><div class="collect-record">'+record+'</div>'+(memory&&r&&d.character.intro?'<p class="review-card-intro">'+esc(d.character.intro)+'</p>':"")+(sample?'<span class="sample-stamp">見本</span>':'')+'</article>';
  }
- function drawCard(d,i,concealed=false){
+ function drawCard(d,i,concealed=false,edition=ACTIVE){
   const canvas=$("#collect-"+i);
-  if(d.mode==="oni")drawResultBoss(canvas,d.tier);
+  if(d.mode==="oni")drawResultBoss(canvas,d.tier,edition);
   else if(d.mode==="memory")Review.draw(canvas,concealed?0:d.tier,d.character);
   else drawEnemy(d.enemy||2,d.mode==="quest"?"hard":d.mode,canvas);
  }
@@ -151,7 +151,7 @@ const V2=(()=>{
  function cardGroups(g,drawings){
   const render=(d,options={})=>{
    const n=drawings.length,r=g.profile.cards[d.id]?.record;
-   drawings.push([d,n,!r&&d.mode==="memory"&&d.tier>0]);
+   drawings.push([d,n,!r&&d.mode==="memory"&&d.tier>0,g.edition]);
    return renderCard(d,r,n,false,g.edition,options);
   };
   const current=Review.current(g.profile,g.edition),next=g.review.find(d=>!d.secret&&!g.profile.cards[d.id]);
@@ -163,7 +163,7 @@ const V2=(()=>{
  function collection(){
   const g=catalogFor(ACTIVE,stats),drawings=[];
   app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>'+esc(EDITION)+'</p></div><div class="collection-counter"><strong>'+g.got+' / '+g.catalog.length+'</strong><span>枚獲得</span></div></div>'+cardGroups(g,drawings)+'</section>';
-  drawings.forEach(([d,n,concealed])=>drawCard(d,n,concealed));
+  drawings.forEach(([d,n,concealed,edition])=>drawCard(d,n,concealed,edition));
  }
  function allGroups(){return window.ANKI_EDITIONS.map(e=>catalogFor(e,readStats(e.storageKey,e)))}
  // Original pixel-art backdrop for the game's opening screen.
@@ -195,7 +195,7 @@ const V2=(()=>{
  function allCollection(){
   const groups=allGroups(),total=groups.reduce((n,g)=>n+g.catalog.length,0),got=groups.reduce((n,g)=>n+g.got,0),drawings=[];
   app.innerHTML='<div class="all-collection"><div class="all-collection-head"><button class="secondary" data-view="title">タイトルへ</button><div><h1>すべての称号</h1><p>獲得 '+got+' / '+total+' 枚</p></div></div>'+groups.map(g=>'<section class="pagebox collection-page global-edition"><div class="pagehead"><h2>'+esc(g.edition.title)+'</h2><strong>'+g.got+' / '+g.catalog.length+' 枚</strong></div>'+cardGroups(g,drawings)+'</section>').join("")+'</div>';
-  drawings.forEach(([d,n,concealed])=>drawCard(d,n,concealed));
+  drawings.forEach(([d,n,concealed,edition])=>drawCard(d,n,concealed,edition));
  }
  function previewRainbow(){
   if(new URLSearchParams(location.search).get("review")==="1"&&ACTIVE.reviewCharacter){
@@ -204,7 +204,7 @@ const V2=(()=>{
    app.innerHTML='<section class="pagebox collection-page review-sample"><div class="pagehead"><h2>'+esc(ACTIVE.reviewCharacter.name+"　進化の姿")+'</h2></div><div class="collect-grid evolution-grid">'+cards.map((d,i)=>renderCard(d,{mode:"memory",title:"復習",edition:EDITION,score:0,correct:Math.ceil(ACTIVE.total*d.threshold),total:ACTIVE.total},i,true,ACTIVE)).join("")+'</div></section>';
    cards.forEach((d,i)=>drawCard(d,i));return;
   }
-  const d=defs.at(-1),r={mode:"oni",title:"鬼",edition:EDITION,score:22700,correct:115,total:115};
+  const d=cardDefs(ACTIVE).at(-1),r={mode:"oni",title:"鬼",edition:EDITION,score:22700,correct:ACTIVE.total,total:ACTIVE.total};
   app.innerHTML='<div class="card-demo"><h2>星5カードの見本</h2>'+renderCard(d,r,0,true)+'</div>';
   drawCard(d,0);
  }

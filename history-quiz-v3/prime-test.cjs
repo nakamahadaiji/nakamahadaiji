@@ -14,12 +14,27 @@ run('diff="oni";startGame();for(let i=0;i<84;i++){answer(game.q.opts.findIndex(a
 assert.equal(run('game.correct'),68);assert.equal(run('view'),'result');assert.equal(run('stats.history[0].edition'),'歴代内閣総理大臣編');
 assert.ok(run('stats.cards.oni80'));assert.ok(!run('stats.cards.oni90'));
 assert.ok(get('#app').innerHTML.includes('歴代内閣総理大臣編'));
+assert.ok(get('#app').innerHTML.includes('政界覇王 前岡先生'));
+assert.ok(!get('#app').innerHTML.includes('全知天魔王'));
 assert.equal(run('Worksheet.fromHistory(stats.history[0]).length'),16);
 assert.ok(run('Worksheet.fromHistory(stats.history[0]).every(q=>q.prompt&&q.answer)'));
 run('view="prints";render()');assert.ok(get('#app').innerHTML.includes('prime-ministers.pdf'));
 run('view="library";render()');assert.ok(get('#app').innerHTML.includes('首相名・出来事'));
 run('view="collection";render()');assert.ok(get('#app').innerHTML.includes('原敬'));assert.ok(!get('#app').innerHTML.includes('菅原道真'));
+assert.ok(get('#app').innerHTML.includes('政界覇王討伐者'));
+assert.ok(get('#app').innerHTML.includes('政界覇王 前岡先生'));
+assert.ok(!get('#app').innerHTML.includes('全知天魔王'));
 assert.ok(db.has('anki-tobatsu-v3:prime-ministers'));assert.ok(!db.has('anki-tobatsu-v3:sites-temples'));
 run('diff="easy";range="meiji";startGame();for(let i=0;i<12;i++){if(game.q.d.stars!==3||game.q.d.section!=="明治")throw Error("bad pool");answer(game.q.opts.findIndex(a=>a.correct));advance()}');
 assert.equal(run('game.win'),true);
 console.log("PASS: 5040 randomized question checks; 84 anchor terms; 80% unlock; saved wrong-question snapshots; new review character; isolated saves; difficulty and scope.");
+
+// The title-wide collection must draw each chapter's own boss even while another chapter is active.
+run('V2.allCollection()');
+assert.ok(get('#app').innerHTML.includes('政界覇王 前岡先生'));
+assert.ok(get('#app').innerHTML.includes('全知天魔王 前岡先生'));
+assert.ok(get('#app').innerHTML.includes('政界覇王討伐者'));
+assert.ok(get('#app').innerHTML.includes('全知天魔王討伐者'));
+run('diff="oni";view="home";render()');
+assert.ok(get('#app').innerHTML.includes('政界覇王'));
+console.log("PASS: chapter-specific challenge title, result, collection, and global archive.");

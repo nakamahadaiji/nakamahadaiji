@@ -22,7 +22,8 @@ const ENEMIES={
   {name:"古代の龍",body:"#a54441",light:"#f39865",dark:"#602b36",eye:"#ffc955"}
  ]
 };
-const CHALLENGE_ENEMY={name:"前岡先生",title:"全知天魔王",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb"};
+const challengeEnemyFor=(edition=window.ANKI_EDITION)=>({name:"前岡先生",title:"全知天魔王",art:"scholar",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb",...edition.challengeEnemy});
+const CHALLENGE_ENEMY=challengeEnemyFor();
 const stagesFor=d=>ENEMIES[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
 const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
 const TYPES=IS_PM?{name:"人物",feature:"出来事",order:"内閣の順序",eventOrder:"出来事の順序"}:{name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
@@ -102,10 +103,11 @@ function drawBattleEnemy(g){
  if(g.review&&window.ANKI_EDITION.reviewCharacter){Review.draw($("#enemy"),Review.current(stats)?.tier??0);return}
  drawEnemy(g.stage);
 }
-function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,canvas=$("#enemy")){
- if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?CHALLENGE_ENEMY:ENEMIES[difficulty][n];
+function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,canvas=$("#enemy"),edition=window.ANKI_EDITION){
+ if(!canvas)return;const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);const s=difficulty==="challenge"?challengeEnemyFor(edition):ENEMIES[difficulty][n];
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  if(difficulty==="challenge"){
+  if(s.art==="statesman"){drawStatesmanSprite(canvas);return}
   // Original 48px teacher-boss character. Gold-trimmed academic robe, crown, red bow tie and book.
   const O="#16171e",G="#d3a440",GL="#ffe29a",GD="#8d5c22",HAIR="#24232c",HAIRL="#41404a",SKIN="#e4a875",SKINL="#ffcf9f",SKIND="#ad6e53",CAPE="#7f2639",CAPEL="#b3414b",COAT="#30303d",COATL="#555464",WHITE="#f5e9d1";
   // Golden rays behind the teacher.
@@ -328,11 +330,81 @@ function challengeGrade(g){
  CHALLENGE_RESULTS.forEach((r,i)=>{if(fraction>=r.min)tier=i});
  return {...CHALLENGE_RESULTS[tier],tier,percent:String(Math.round(fraction*1000)/10),correct:g.correct,wrong:challengeTotal-g.correct,total:challengeTotal,score:g.score.toLocaleString("ja-JP"),perfect:g.correct===challengeTotal};
 }
-function drawResultBoss(canvas,tier){
+// The prime-minister chapter has its own 48px original pixel-art teacher.
+// A Meiji-inspired statesman in a formal tailcoat, silk hat, sash and seal.
+function drawStatesmanSprite(canvas,tier=0){
  if(!canvas)return;
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
+ const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const O="#141a29",N="#24364e",B="#385977",L="#65829d",D="#1b2639",G="#c89646",GL="#ffdf95",GD="#976326",R="#912b39",RL="#d25b4e",RD="#541e30",S="#e4a875",SL="#ffcf9f",SD="#b97857",H="#262532",HL="#55515b",W="#fff5df";
+ // Golden sparks frame the tall silhouette without obscuring the face.
+ if(tier===0){for(const [x,y] of [[5,12],[42,9],[3,24],[43,20],[5,43],[42,43]]){r(x,y+1,5,1,G);r(x+2,y-1,1,5,GL);r(x+2,y+1,1,1,W)}}
+ // Sweeping tailcoat, broad epaulettes, shadow, polished shoes.
+ r(13,25,22,17,O);r(10,28,28,12,O);r(9,39,30,5,O);
+ r(14,27,20,12,N);r(11,29,26,9,N);r(10,39,28,4,D);
+ r(11,33,3,8,B);r(34,33,3,9,G);r(13,41,6,2,GD);r(29,41,7,2,GD);
+ r(17,36,14,9,O);r(18,37,5,7,N);r(25,37,5,7,N);r(18,38,1,5,L);r(25,38,1,5,L);
+ r(15,44,9,3,O);r(25,44,9,3,O);r(16,44,7,1,L);r(26,44,7,1,L);
+ // Hair, face, ears and warm highlights. Same stylized face as the original teacher.
+ r(16,12,16,14,O);r(14,15,20,9,O);r(15,15,3,7,SD);r(30,15,3,7,SD);r(17,13,14,12,S);
+ r(18,15,11,8,SL);r(20,23,8,2,S);r(20,25,8,2,SD);
+ r(16,12,16,5,H);r(16,15,3,5,H);r(29,15,3,4,H);r(17,12,11,2,HL);r(18,14,6,2,H);r(19,16,2,1,H);
+ // Silk top hat, tilted gold band and red rosette.
+ if(tier<4){
+  r(15,1,18,12,O);r(16,2,16,10,D);r(18,2,4,8,B);r(22,3,1,6,L);
+  r(15,9,18,3,G);r(16,9,15,1,GL);r(29,8,3,3,R);r(30,8,1,1,RL);
+  r(11,12,26,3,O);r(12,12,24,1,L);r(15,13,18,1,N);
+ }else{
+  // The hat has been knocked loose; the hair silhouette stays intact.
+  r(16,10,16,4,O);r(18,9,11,3,H);r(17,11,11,1,HL);
+ }
+ // Eyes, eyebrows and expressions by score.
+ const eye=(x,y=18)=>{r(x,y,3,2,O);r(x+1,y,1,1,W)};
+ if(tier===0){r(19,16,4,1,O);r(25,16,4,1,O);eye(19);eye(26);r(21,22,6,1,O);r(22,23,4,1,W)}
+ else if(tier===1){r(19,16,4,1,O);r(25,16,4,1,O);eye(19);eye(26);r(22,22,4,1,O)}
+ else if(tier===2){r(19,17,3,1,O);r(22,16,1,1,O);r(25,16,1,1,O);r(26,17,3,1,O);eye(19);eye(26);r(21,22,6,1,O)}
+ else if(tier<5){r(18,17,5,3,W);r(25,17,5,3,W);r(20,18,2,2,O);r(26,18,2,2,O);r(19,16,3,1,O);r(26,16,3,1,O);r(22,21,4,3,O);r(23,23,2,1,RL)}
+ else {for(const x of [19,26]){r(x,17,1,1,O);r(x+2,17,1,1,O);r(x+1,18,1,1,O);r(x,19,1,1,O);r(x+2,19,1,1,O)}r(22,21,4,3,O);r(23,23,2,1,RL)}
+ r(23,19,2,2,SD);
+ if(tier>0&&tier<5){r(32,15,2,4,"#83d8ed");r(33,15,1,2,"#e1f9ff");if(tier>=3){r(14,18,2,4,"#83d8ed");r(15,18,1,2,"#e1f9ff")}}
+ // Gold-trimmed formal collar, shirt, bow tie, sash and buttons.
+ r(13,25,22,12,O);r(14,26,20,11,N);r(16,26,16,2,L);
+ r(10,27,8,3,O);r(11,27,7,2,G);r(11,27,6,1,GL);r(30,27,8,3,O);r(30,27,7,2,G);r(31,27,6,1,GL);
+ r(19,26,10,4,W);r(21,29,6,8,W);r(20,28,8,2,RD);r(20,28,3,1,RL);r(25,28,3,1,RL);
+ r(15,26,3,11,G);r(30,26,3,11,G);r(16,27,1,7,GL);r(31,27,1,7,GL);
+ // Crimson diagonal sash and gold edging.
+ for(let i=0;i<10;i++){const x=29-i,y=29+i;r(x,y,4,1,GD);r(x+1,y,2,1,RL)}
+ r(24,34,3,3,G);r(25,34,1,2,GL);r(19,35,1,1,GL);
+ // A closed portfolio with a fictitious gold seal; raised ceremonial cane.
+ r(10,29,7,10,O);r(11,30,5,8,B);r(9,32,4,4,S);
+ r(4,29,10,13,O);r(5,30,8,11,"#9c673a");r(6,30,6,10,"#e3c28a");r(6,31,1,9,GD);r(8,32,3,1,GD);r(8,34,3,1,GD);r(9,37,3,3,R);r(10,37,1,1,GL);
+ r(34,30,6,8,O);r(35,31,4,6,B);r(36,31,4,2,GL);r(38,27,4,6,SL);
+ r(40,24,3,20,O);r(41,25,1,17,G);r(38,22,7,4,O);r(39,22,5,3,G);r(40,22,3,1,GL);
+ if(tier>=3){r(12,39,2,2,RD);r(33,34,2,1,RD)}
+}
+function drawStatesmanResult(canvas,tier){
+ const base=document.createElement("canvas");base.width=48;base.height=48;drawStatesmanSprite(base,tier);
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,64,64);
+ const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const star=(x,y,col)=>{r(x+2,y,2,2,col);r(x,y+2,6,2,col);r(x+2,y+4,2,2,col)};
+ const pose=[{x:32,y:32,angle:0},{x:32,y:33,angle:0},{x:33,y:34,angle:-.06},{x:34,y:36,angle:-.17},{x:35,y:38,angle:-.38},{x:33,y:39,angle:-Math.PI/2}][tier];
+ r(10,57,44,3,"#15181b");r(15,60,34,1,"#15181b");
+ c.save();c.translate(pose.x,pose.y);c.rotate(pose.angle);c.drawImage(base,-24,-24);c.restore();
+ if(tier===0){star(3,11,"#ffdf95");star(54,9,"#ffdf95")}
+ if(tier===2||tier===3){r(48,7,2,6,"#f0c77b");r(53,12,2,2,"#f0c77b")}
+ if(tier>=4){
+  // Fallen silk hat and dizzy stars. Both card and saved result use this pose.
+  r(5,49,15,10,"#141a29");r(6,50,12,7,"#24364e");r(8,50,3,5,"#65829d");r(6,55,12,2,"#c89646");r(2,57,20,3,"#141a29");r(3,57,18,1,"#65829d");
+  star(7,10,"#ffdf95");star(17,6,"#ffdf95");
+ }
+ if(tier===5){star(28,10,"#ffdf95");r(39,13,3,2,"#ffdf95")}
+}
+function drawResultBoss(canvas,tier,edition=window.ANKI_EDITION){
+ if(!canvas)return;
+ if(challengeEnemyFor(edition).art==="statesman"){drawStatesmanResult(canvas,tier);return}
  // Draw recognizably the same teacher, then modify expression and posture at each result tier.
  const base=document.createElement("canvas");base.width=48;base.height=48;
- drawEnemy(2,"challenge",base);
+ drawEnemy(2,"challenge",base,edition);
  const b=base.getContext("2d"),rect=(x,y,w,h,color)=>{b.fillStyle=color;b.fillRect(x,y,w,h)};
  const O="#16171e",SKINL="#ffcf9f",SKIN="#e4a875",WHITE="#f5e9d1",BLUE="#81d5ee",BLUEL="#e0f9ff",CAPE="#7f2639";
  if(tier>0){
@@ -370,7 +442,7 @@ function drawResultBoss(canvas,tier){
 function challengeResult(g){
  const v=challengeGrade(g);
  const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
- app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">'+esc(CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name)+'</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
  drawResultBoss($("#resultBoss"),v.tier);
 }
 function saveResultImage(){
@@ -383,7 +455,7 @@ function saveResultImage(){
  text("【日本史】暗記討伐",28,24,23,"#f4f0e6",900,"left");
  text("～"+window.ANKI_EDITION.title+"～",28,51,19,"#e4e1d7",700,"left");
  text("チャレンジ成績",692,38,27,"#fff",900,"right");
- text(v.status,360,125,35,v.label);text("全知天魔王 前岡先生",360,169,22,v.accent,700);
+ text(v.status,360,125,35,v.label);text(CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name,360,169,22,v.accent,700);
  c.imageSmoothingEnabled=false;c.drawImage($("#resultBoss"),232,184,256,256);
  r(28,438,664,83,"#fcf8f0");r(28,438,5,83,v.accent);
  text("「"+v.line+"」",360,479,29,"#262523");

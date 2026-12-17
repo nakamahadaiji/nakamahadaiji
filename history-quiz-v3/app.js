@@ -359,7 +359,9 @@ function nextQuestion(){
  if(g.challenge)saveChallenge();
  render();
 }
+function cloudAccountPending(){try{return sessionStorage.getItem("anki-tobatsu-v3:cloud-session")==="1"&&!window.ankiCloud?.ready}catch{return false}}
 function startGame(review=false,challenge=!review&&diff==="oni"){
+ if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
  if(NO_ONI){challenge=false;if(diff==="oni")diff="hard"}
  if(challenge)diff="oni";
  if(challenge&&stats.challengeRun){

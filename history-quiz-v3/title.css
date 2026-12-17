@@ -102,3 +102,12 @@
 .edition-tile.theme-forest .edition-go,.edition-tile.theme-forest-time .edition-go{background:#e3eeb5;border-color:#f3f5d3;color:#354c32;box-shadow:0 3px #334e37}
 .edition-tile.theme-forest-time .edition-go{background:#f4e1a6;color:#5c482a}
 .edition-tile.theme-forest .edition-tile-copy>span,.edition-tile.theme-forest-time .edition-tile-copy>span{color:#fff3d1}
+
+/* Optional account connection, kept away from the main game choices. */
+.title-cloud{display:flex;justify-content:center;margin:18px 0 0;min-height:38px}
+.title-cloud .sync-controls{justify-content:center;gap:8px 10px}
+.title-cloud .save-note{color:#d5cebf;font-size:12px}
+.title-cloud .secondary{background:#2a2b38;color:#fff0d0;border:1px solid #907e60;border-radius:4px;font-size:13px;min-height:38px;padding:7px 12px;box-shadow:none}
+.title-cloud .secondary:not(:disabled):hover{background:#3b3a47;border-color:#c3a475}
+.title-cloud .secondary:disabled{opacity:.6}
+.title-cloud+.title-playtime{margin-top:8px}

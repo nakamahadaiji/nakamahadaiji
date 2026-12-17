@@ -63,11 +63,11 @@ const V2=(()=>{
    try{localStorage.setItem(key,JSON.stringify(d))}catch{}return d;
   }
  }catch{}return defaultStats()}
- function merge(local,remote){
-  const a=sanitize(local),b=sanitize(remote),out={...a,best:Math.max(a.best,b.best),challengeBest:Math.max(a.challengeBest,b.challengeBest),hardCleared:a.hardCleared||b.hardCleared,history:uniqHistory([...a.history,...b.history]),cards:{...a.cards},records:{...a.records},reviewMemory:Review.mergeMemory(a.reviewMemory,b.reviewMemory)};
+ function merge(local,remote,edition=ACTIVE){
+  const a=sanitize(local,edition),b=sanitize(remote,edition),out={...a,best:Math.max(a.best,b.best),challengeBest:Math.max(a.challengeBest,b.challengeBest),hardCleared:a.hardCleared||b.hardCleared,history:uniqHistory([...a.history,...b.history]),cards:{...a.cards},records:{...a.records},reviewMemory:Review.mergeMemory(a.reviewMemory,b.reviewMemory)};
   Object.entries(b.cards).forEach(([k,v])=>{if(v?.record&&good(v.record,out.cards[k]?.record))out.cards[k]=v});
   Object.entries(b.records).forEach(([k,v])=>{const old=out.records[k];if(!old)out.records[k]=v;else out.records[k]={right:Math.max(old.right||0,v.right||0),wrong:Math.max(old.wrong||0,v.wrong||0),mastered:(v.updatedAt||0)>(old.updatedAt||0)?!!v.mastered:!!old.mastered,updatedAt:Math.max(v.updatedAt||0,old.updatedAt||0),lastMiss:(v.lastMiss?.at||0)>(old.lastMiss?.at||0)?v.lastMiss:old.lastMiss}});
-  return expandStandardCards(out);
+  return expandStandardCards(out,edition);
  }
  const cardDef=(r)=>({id:"quest:"+r.questId,title:"緊急討伐・"+r.title,rank:"金",mode:"quest",level:"限定",condition:"クエスト80%以上",enemy:2});
  function recordFinish(g){
@@ -105,8 +105,9 @@ const V2=(()=>{
   root.appendChild(wrap);
  }
  const cloudPanel=()=>{
-  const c=window.ankiCloud;if(!c?.enabled)return '<small class="save-note">この端末に保存中</small>';
-  return '<div class="sync-controls"><small class="save-note">'+esc(c.status||"この端末に保存中")+'</small>'+(!c.user?'<button class="secondary" data-cloud="login">Googleで連携</button>':'<button class="secondary" data-cloud="sync">同期</button><button class="secondary" data-cloud="logout">ログアウト</button>')+'</div>';
+  const c=window.ankiCloud;if(!c?.enabled)return '<div class="sync-controls" data-cloud-panel><small class="save-note">この端末に保存中</small></div>';
+  const disabled=!c.ready||c.busy?' disabled':'';
+  return '<div class="sync-controls" data-cloud-panel><small class="save-note" role="status">'+esc(c.status||"この端末に保存中")+'</small>'+(!c.user?'<button class="secondary" data-cloud="login"'+disabled+'>Googleで連携</button>':'<button class="secondary" data-cloud="sync"'+(c.syncing?' disabled':'')+disabled+'>同期</button><button class="secondary" data-cloud="logout"'+disabled+'>ログアウト</button>')+'</div>';
  };
  function history(){
   const rows=stats.history;
@@ -165,7 +166,7 @@ const V2=(()=>{
   app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>'+esc(EDITION)+'</p></div><div class="collection-counter"><strong>'+g.got+' / '+g.catalog.length+'</strong><span>枚獲得</span></div></div>'+cardGroups(g,drawings)+'</section>';
   drawings.forEach(([d,n,concealed,edition])=>drawCard(d,n,concealed,edition));
  }
- function allGroups(){return [...window.ANKI_EDITIONS].sort((a,b)=>Number(!!b.basic)-Number(!!a.basic)).map(e=>catalogFor(e,readStats(e.storageKey,e)))}
+ function allGroups(){return [...window.ANKI_EDITIONS].sort((a,b)=>Number(!!b.basic)-Number(!!a.basic)).map(e=>catalogFor(e,readStats(e.storageKey+(window.ankiCloud?.user?.uid?":"+window.ankiCloud.user.uid:""),e)))}
  // Original pixel-art backdrop for the game's opening screen.
  function titleLandscape(canvas){
   if(!canvas)return;
@@ -189,7 +190,7 @@ const V2=(()=>{
  }
  function titleHome(){
   const groups=allGroups(),got=groups.reduce((n,g)=>n+g.got,0),total=groups.reduce((n,g)=>n+g.catalog.length,0);
-  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="全知天魔王 前岡先生"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+groups.map(g=>'<a class="edition-tile theme-'+esc(g.edition.theme)+'" href="'+esc(g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>'+(g.edition.noOni?'初心者の森：全'+g.edition.total+'項目':'鬼：全'+g.edition.total+'問')+'　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'</div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button><p class="title-playtime">推奨プレイ時間10分</p></div>';
+  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="全知天魔王 前岡先生"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+groups.map(g=>'<a class="edition-tile theme-'+esc(g.edition.theme)+'" href="'+esc(g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>'+(g.edition.noOni?'初心者の森：全'+g.edition.total+'項目':'鬼：全'+g.edition.total+'問')+'　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'</div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button><div class="title-cloud">'+cloudPanel()+'</div><p class="title-playtime">推奨プレイ時間10分</p></div>';
   titleLandscape($("#title-landscape"));drawEnemy(0,"easy",$("#title-minion"));drawEnemy(2,"hard",$("#title-dragon"));drawEnemy(2,"challenge",$("#title-boss"));
  }
  function allCollection(){
@@ -245,6 +246,7 @@ const V2=(()=>{
   app.innerHTML='<section class="pagebox v2-page"><div class="pagehead"><div><h2>緊急クエスト</h2><p>'+(!loaded&&!questError?"確認中":list.length+" 件開催中")+'</p></div><button class="secondary" data-quest-refresh="1">更新</button></div>'+(questError?'<p class="quest-warning">最新の開催情報を取得できません。通信状況を確認してください。</p>':'')+(list.length?'<div class="quest-list">'+list.map(q=>'<article class="quest-item"><div class="quest-banner">期間限定</div><h3>'+esc(q.title)+'</h3><p>'+q.total+'問 ／ 80%以上で限定カード獲得</p><p class="muted">終了：'+esc(date(Date.parse(q.end)))+'</p><button class="primary" data-quest-start="'+esc(q.id)+'" '+(questError?"disabled":"")+'>挑戦する</button></article>').join("")+'</div>':'<div class="empty"><strong>'+(!loaded&&!questError?"開催情報を確認しています":"現在開催中のクエストはありません")+'</strong></div>')+'</section>';
  }
  async function startQuest(qid){
+  if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
   const before=view;if(!await refreshQuests()||view!==before)return;
   const q=available.find(q=>q.id===qid&&active(q));if(!q){if(view==="quests")quests();return}
   const formats=[];const deck=shuffle(q.ids).map(id=>{if(!formats.length)formats.push(...shuffle(TYPE_KEYS));return {id,t:formats.shift()}});
@@ -266,5 +268,5 @@ const V2=(()=>{
   return false;
  }
  function init(){refreshQuests();setInterval(refreshQuests,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshQuests()})}
- return {readStats,sanitize,merge,defaultStats,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,quests,questStillOpen,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
+ return {readStats,sanitize,merge,defaultStats,cloudPanel,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,quests,questStillOpen,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
 })();

@@ -409,3 +409,6 @@ body[data-edition="prefectures"] .map-quiz .map-stage svg{position:relative;z-in
  .map-quiz .map-scale{display:none}
  .map-quiz .map-caption{font-size:9px}
 }
+
+/* Art matches each arena's aspect ratio; overlays and all hit targets stay unchanged. */
+.chapter-scene{object-fit:fill;object-position:center}

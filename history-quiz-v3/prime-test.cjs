@@ -8,7 +8,7 @@ const run=s=>vm.runInContext(s,ctx);
 assert.equal(run("DATA.length"),84);
 assert.equal(run("DATA.filter(x=>x.stars===3).length"),39);
 assert.equal(run("TYPE_KEYS.join(',')"),"name,feature,order,eventOrder");
-run(`for(const d of DATA)for(const t of TYPE_KEYS)for(let i=0;i<15;i++){const q=PrimeQuiz.make(d,t,'hard',DATA,{});if(q.opts.filter(x=>x.correct).length!==1||new Set(q.opts.map(x=>x.text)).size!==4)throw Error('bad choice');if(q.orderItems){const expected=q.orderItems.map((x,i)=>({i,order:x.order})).sort((a,b)=>a.order-b.order).map(x=>String.fromCharCode(65+x.i)).join(' → ');if(expected!==q.answer)throw Error('bad order')}else if(t==='name'&&q.answer!==d.name||t==='feature'&&!d.events.includes(q.answer))throw Error('bad event match')}`);
+run(`for(const d of DATA)for(const t of TYPE_KEYS)for(let i=0;i<15;i++){const q=PrimeQuiz.make(d,t,'hard',DATA,{});if(q.opts.filter(x=>x.correct).length!==1||new Set(q.opts.map(x=>x.text)).size!==4)throw Error('bad choice');if(q.orderItems){const expected=q.orderItems.map((x,i)=>({i,order:x.order})).sort((a,b)=>a.order-b.order).map(x=>String.fromCharCode(65+x.i)).join(' → ');if(expected!==q.answer)throw Error('bad order')}else if(q.t==='name'&&q.answer!==d.name||q.t==='feature'&&!QuestionPolicy.events(d).includes(q.answer))throw Error('bad event match')}`);
 run(`for(let i=0;i<25;i++){const deck=challengeDeck();if(deck.length!==84||new Set(deck.map(x=>x.id)).size!==84||new Set(deck.map(x=>x.t)).size!==4)throw Error('bad deck')}`);
 run('diff="oni";startGame();for(let i=0;i<84;i++){answer(game.q.opts.findIndex(a=>i<68?a.correct:!a.correct));advance()}');
 assert.equal(run('game.correct'),68);assert.equal(run('view'),'result');assert.equal(run('stats.history[0].edition'),'歴代内閣総理大臣編');

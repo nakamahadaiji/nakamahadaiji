@@ -11,7 +11,9 @@ window.Worksheet=(()=>{
    if(!x||!allowed.has(x.t))continue;
    const d=DATA.find(a=>a.id===x.id);if(!d)continue;
    const difficulty=modes.has(x.diff)?x.diff:"hard";
-   const q=x.spec&&window.ANKI_EDITION.id==="prime-ministers"?x.spec:questionSpec(d,x.t,difficulty);
+   const t=QuestionPolicy.format(d,difficulty).includes(x.t)?x.t:"feature";
+   const q=t===x.t&&window.ANKI_EDITION.id==="prime-ministers"&&QuestionPolicy.snapshotSafe(x.spec,t)?x.spec:questionSpec(d,t,difficulty);
+   x={...x,t};
    const key=d.id+"|"+x.t+"|"+q.answer;
    if(seen.has(key))continue;
    seen.add(key);out.push({...q,d,t:x.t,n:out.length+1});

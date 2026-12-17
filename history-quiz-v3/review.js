@@ -94,7 +94,7 @@ window.Review=(()=>{
    const due=!entry.confirmed&&oldTypes.length>0;
    const wrong=rec?.wrong>0&&!rec.mastered;
    // In a due item, a different pattern is picked whenever possible.
-   const activeTypes=window.ANKI_EDITION.basic==="geo"?["map"]:window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature"];
+   const activeTypes=QuestionPolicy.format(d,"normal",window.ANKI_EDITION);
    const formats=due&&window.ANKI_EDITION.basic!=="geo"?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
    out.push({d,priority:due?0:wrong?1:entry.confirmed?3:2,formats,random:Math.random()});
   }

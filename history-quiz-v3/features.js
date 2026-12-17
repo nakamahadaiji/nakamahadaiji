@@ -249,7 +249,7 @@ const V2=(()=>{
   if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
   const before=view;if(!await refreshQuests()||view!==before)return;
   const q=available.find(q=>q.id===qid&&active(q));if(!q){if(view==="quests")quests();return}
-  const formats=[];const deck=shuffle(q.ids).map(id=>{if(!formats.length)formats.push(...shuffle(TYPE_KEYS));return {id,t:formats.shift()}});
+  const formats=[];const deck=shuffle(q.ids).map(id=>{if(!formats.length)formats.push(...shuffle(TYPE_KEYS));return {id,t:nextFormat(DATA.find(d=>d.id===id),formats.shift(),"hard")}});
   game={source:DATA,deck,typeDeck:[],diff:"hard",range:"all",review:false,challenge:false,quest:{...q},stage:2,hp:q.total,maxLives:3,lives:3,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
   view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
  }

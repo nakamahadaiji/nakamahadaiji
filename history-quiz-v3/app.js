@@ -31,6 +31,9 @@ const stagesFor=(d,edition=window.ANKI_EDITION)=>enemiesFor(edition)[d].map((ene
 const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
 const TYPES=BASIC==="geo"?{map:"地図"}:BASIC==="era"?{name:"人物・用語",feature:"出来事",period:"時代区分",order:"順序"}:IS_PM?{name:"人物",feature:"出来事",order:"内閣の順序",eventOrder:"出来事の順序"}:{name:"名称",pref:"所在地",period:"時期",feature:"特徴"};
 const TYPE_KEYS=Object.keys(TYPES);
+const formatsFor=(d,difficulty)=>QuestionPolicy.format(d,difficulty,window.ANKI_EDITION);
+const nextFormat=(d,t,difficulty)=>{const allowed=formatsFor(d,difficulty);return allowed.includes(t)?t:shuffle(allowed)[0]};
+const regularDeck=rows=>QuestionPolicy.weighted(rows)||shuffle(rows);
 const ambiguousName=d=>DATA.filter(x=>x.name===d.name).length>1;
 // Challenge uses one entry per distinct printed term, including one random row for a name listed twice.
 const CHALLENGE_GROUPS=new Map();
@@ -392,7 +395,7 @@ function challengeDeck(){
  return groups.map(rows=>{
    if(!formats.length)formats=shuffle(TYPE_KEYS);
    const d=rows[Math.floor(Math.random()*rows.length)];
-   return {id:d.id,t:formats.shift()};
+   return {id:d.id,t:nextFormat(d,formats.shift(),"hard")};
  });
 }
 const unique=(a,key)=>[...new Map(a.map(o=>[key(o),o])).values()];
@@ -646,7 +649,7 @@ function home(){
 function distractors(d,t,correct){
  const all=DATA.filter(x=>x.id!==d.id&&(game.review||x.stars>=DIFF[game.diff].stars));
  const within=all.filter(x=>x.kind===d.kind);
- const val=x=>t==="name"?x.name:t==="pref"?x.prefecture:t==="period"?quizPeriod(x):t==="feature"?x.note:x.reading;
+ const val=x=>t==="name"?x.name:t==="pref"?x.prefecture:t==="period"?quizPeriod(x):t==="feature"?QuestionPolicy.note(x):x.reading;
  // A distractor must be a distinct printed value and cannot be another row for the same named place.
  const valid=x=>x.name!==d.name&&val(x)!==correct;
  let near=within.filter(x=>x.section===d.section&&valid(x)),rest=within.filter(valid),everyone=all.filter(valid);
@@ -664,15 +667,15 @@ function questionSpec(d,t,difficulty){
  if(IS_PM)return window.PrimeQuiz.make(d,t,difficulty,DATA,{range:"all"});
  // Rows that share one site name span two periods; include the relevant printed feature if asking period.
  let label="",prompt="",answer="";
- if(t==="name"){label="この特徴に当てはまる名称は？";prompt=d.note;answer=d.name}
+ if(t==="name"){label="この特徴に当てはまる名称は？";prompt=QuestionPolicy.note(d);answer=d.name}
  if(t==="pref"){label="この場所がある都道府県は？";prompt=d.name;answer=d.prefecture}
- if(t==="period"){const simple=difficulty==="easy"&&d.kind!=="寺院";label=simple?"この遺跡・古墳が分類される時代は？":"この場所の時期・文化は？";prompt=ambiguousName(d)?d.name+"： "+d.note:d.name;answer=simple?d.section:periodText(d)}
- if(t==="feature"){label="この名称に対応する特徴は？";prompt=ambiguousName(d)?d.name+"（"+d.section+"）":d.name;answer=d.note}
+ if(t==="period"){const simple=difficulty==="easy"&&d.kind!=="寺院";label=simple?"この遺跡・古墳が分類される時代は？":"この場所の時期・文化は？";prompt=ambiguousName(d)?d.name+"： "+QuestionPolicy.note(d):d.name;answer=simple?d.section:periodText(d)}
+ if(t==="feature"){label="この名称に対応する特徴は？";prompt=ambiguousName(d)?d.name+"（"+d.section+"）":d.name;answer=QuestionPolicy.note(d)}
  if(t==="reading"){label="この名称の読み方は？";prompt=d.name;answer=d.reading}
  return {label,prompt,answer};
 }
 function makeQuestion(d,t){
- if(!TYPE_KEYS.includes(t))t=shuffle(TYPE_KEYS)[0];
+ t=nextFormat(d,t,game.diff);
  if(BASIC)return window.BasicQuiz.make(d,t,game.diff,DATA,game.review?[]:game.source);
  if(IS_PM){const chosen=game.quest?DATA.filter(x=>game.quest.ids.includes(x.id)):game.review?null:game.source;if(game.quest&&chosen.length<4&&(t==="order"||t==="eventOrder"))t=shuffle(["name","feature"])[0];return window.PrimeQuiz.make(d,t,game.diff,DATA,{range:game.range,source:chosen,challenge:game.challenge});}
  const {label,prompt,answer}=questionSpec(d,t,game.diff);
@@ -686,12 +689,12 @@ function nextQuestion(){
  if(g.challenge||g.quest||g.review){
    const pair=g.deck.shift();if(!pair){finish();return}d=DATA.find(x=>x.id===pair.id);t=pair.t;
  }else{
-   if(!g.deck.length)g.deck=shuffle(g.source);
+   if(!g.deck.length)g.deck=regularDeck(g.source);
    d=g.deck.shift();
    if(!g.typeDeck.length)g.typeDeck=shuffle(TYPE_KEYS);
    t=g.typeDeck.shift();
  }
- g.q=makeQuestion(d,t);g.answered=false;g.selected=-1;g.mapSelection=-1;g.mapSelections=[];g.mapView=null;g.mapZoom="all";g.hint=false;g.qNumber++;
+ g.q={...makeQuestion(d,t),policy:QuestionPolicy.version};g.answered=false;g.selected=-1;g.mapSelection=-1;g.mapSelections=[];g.mapView=null;g.mapZoom="all";g.hint=false;g.qNumber++;
  if(g.challenge)saveChallenge();
  render();
 }
@@ -703,7 +706,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(challenge&&stats.challengeRun){
    game={...stats.challengeRun,source:DATA};
    if(game.qNumber===1&&!BOSS_DIALOGUE.opening.includes(game.bossOpening)){game.bossOpening=pickBossDialogue("opening");saveChallenge()}
-   if(!game.answered&&game.q?.t==="reading"){const d=DATA.find(x=>x.id===game.q.d.id);if(d)game.q=makeQuestion(d,"feature")}
+   if(!game.answered&&game.q?.policy!==QuestionPolicy.version){const d=DATA.find(x=>x.id===game.q?.d?.id);if(d){game.q={...makeQuestion(d,game.q.t),policy:QuestionPolicy.version};game.selected=-1;game.hint=false;saveChallenge()}}
    view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
  }
  const reviewDeck=review?Review.deck(stats):null;
@@ -711,7 +714,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(!source.length)return;
  const dd=challenge?"hard":review?"normal":diff;
  // Each challenge independently shuffles the terms and selects one randomized format per term.
- const deck=challenge?challengeDeck():review?reviewDeck:shuffle(source);
+ const deck=challenge?challengeDeck():review?reviewDeck:regularDeck(source);
  game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,reviewTotal:review?deck.length:0,stage:challenge?2:review?2:0,hp:challenge?challengeTotal:review?deck.length:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
  if(challenge)game.bossOpening=pickBossDialogue("opening");
  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});

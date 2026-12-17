@@ -29,7 +29,7 @@ const CHALLENGE_ENEMY=challengeEnemyFor();
 const enemiesFor=(edition=window.ANKI_EDITION)=>edition.mobEnemies||ENEMIES;
 const stagesFor=(d,edition=window.ANKI_EDITION)=>enemiesFor(edition)[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
 const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
-const TYPES=BASIC==="geo"?{name:"名称",feature:"対応",period:"地域",reading:"読み方"}:BASIC==="era"?{name:"人物・用語",feature:"出来事",period:"時代区分",order:"順序"}:IS_PM?{name:"人物",feature:"出来事",order:"内閣の順序",eventOrder:"出来事の順序"}:{name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
+const TYPES=BASIC==="geo"?{name:"名称",feature:"対応",period:"地域",map:"地図"}:BASIC==="era"?{name:"人物・用語",feature:"出来事",period:"時代区分",order:"順序"}:IS_PM?{name:"人物",feature:"出来事",order:"内閣の順序",eventOrder:"出来事の順序"}:{name:"名称",pref:"所在地",period:"時期",feature:"特徴"};
 const TYPE_KEYS=Object.keys(TYPES);
 const ambiguousName=d=>DATA.filter(x=>x.name===d.name).length>1;
 // Challenge uses one entry per distinct printed term, including one random row for a name listed twice.
@@ -336,6 +336,7 @@ function questionSpec(d,t,difficulty){
  return {label,prompt,answer};
 }
 function makeQuestion(d,t){
+ if(!TYPE_KEYS.includes(t))t=shuffle(TYPE_KEYS)[0];
  if(BASIC)return window.BasicQuiz.make(d,t,game.diff,DATA,game.review?[]:game.source);
  if(IS_PM){const chosen=game.quest?DATA.filter(x=>game.quest.ids.includes(x.id)):game.review?null:game.source;if(game.quest&&chosen.length<4&&(t==="order"||t==="eventOrder"))t=shuffle(["name","feature"])[0];return window.PrimeQuiz.make(d,t,game.diff,DATA,{range:game.range,source:chosen,challenge:game.challenge});}
  const {label,prompt,answer}=questionSpec(d,t,game.diff);
@@ -354,7 +355,7 @@ function nextQuestion(){
    if(!g.typeDeck.length)g.typeDeck=shuffle(TYPE_KEYS);
    t=g.typeDeck.shift();
  }
- g.q=makeQuestion(d,t);g.answered=false;g.selected=-1;g.hint=false;g.qNumber++;
+ g.q=makeQuestion(d,t);g.answered=false;g.selected=-1;g.mapSelection=-1;g.mapZoom="all";g.hint=false;g.qNumber++;
  if(g.challenge)saveChallenge();
  render();
 }
@@ -363,6 +364,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(challenge)diff="oni";
  if(challenge&&stats.challengeRun){
    game={...stats.challengeRun,source:DATA};
+   if(!game.answered&&game.q?.t==="reading"){const d=DATA.find(x=>x.id===game.q.d.id);if(d)game.q=makeQuestion(d,"feature")}
    view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
  }
  const reviewDeck=review?Review.deck(stats):null;
@@ -377,13 +379,13 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
 function battle(){
  const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.lives===0||g.hp===0&&g.stage===2;
  const showNameReading=show&&!q.orderItems&&q.t!=="name"&&q.t!=="reading";
- const question=q.orderItems?q.orderItems.map((item,i)=>'<div class="order-item"><span class="order-letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(item.text)+(show&&item.reading?'<span class="reading">'+esc(item.reading)+'</span>':"")+'</span></div>').join(""):esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'');
+ const question=q.orderItems?q.orderItems.map((item,i)=>'<div class="order-item"><span class="order-letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(item.text)+(show&&item.reading?'<span class="reading">'+esc(item.reading)+'</span>':"")+(item.detail?'<span class="order-detail">'+esc(item.detail)+'</span>':"")+'</span></div>').join(""):esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'')+(q.contextCue?'<span class="question-cue">'+esc(q.contextCue)+'</span>':'');
  const options=q.opts.map((a,i)=>{
   let cl=g.answered?(a.correct?" correct":i===g.selected?" wrong":" dim"):"";
   return '<button class="answer '+(q.t==="feature"?"small":"")+cl+'" data-answer="'+i+'" '+(g.answered?"disabled":"")+'><span class="num">'+(i+1)+'</span><span class="ansbody">'+esc(a.text)+(q.t==="name"&&show&&a.reading?'<span class="reading">'+esc(a.reading)+'</span>':'')+'</span></button>'
  }).join("");
  const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact">'+((IS_PM||BASIC)&&q.orderItems?'<strong>正しい順序</strong><br>'+esc(q.context):'<strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+(IS_PM||BASIC?esc(BASIC==="era"?d.period+" ／ "+d.note:d.note):esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)))+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
- app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&q.t!=="eventOrder"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
+ app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(q.map?"地図":q.orderItems&&BASIC==="era"?"順序":category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&q.t!=="eventOrder"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div>'+(q.map?window.JapanTouch.render(q,g):'<div class="options">'+options+'</div>')+feedback+'</section></div>';
  drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.review?"review":g.diff,g.stage);
 }
 function answer(i){
@@ -604,7 +606,9 @@ function updateList(){
 }
 function render(){app.dataset.screen=view;syncHeader();syncNav();if(view==="title")V2.titleHome();else if(view==="allcards")V2.allCollection();else if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="prints")prints();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
 document.addEventListener("click",e=>{
+ const region=e.target.closest("[data-map-code]");if(region&&game?.q?.map&&!game.answered){window.JapanTouch.select(Number(region.dataset.mapCode),game);return}
  const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(b.id==="map-confirm"&&game?.q?.map){answer(game.mapSelection);return}
  if(b.dataset.view){changeView(b.dataset.view);return}
  if(window.Worksheet?.click(b))return;
  if(V2.click(b))return;
@@ -624,9 +628,11 @@ document.addEventListener("click",e=>{
  if(b.dataset.libRange){libraryRange=b.dataset.libRange;library()}
  if(b.dataset.libStar!==undefined){starFilter=Number(b.dataset.libStar);library()}
 });
+document.addEventListener("change",e=>{if(e.target.id==="map-zoom"&&game?.q?.map){game.mapZoom=e.target.value;window.JapanTouch.zoom(game.mapZoom)}});
 document.addEventListener("input",e=>{if(e.target.id==="search"){search=e.target.value;updateList()}});
 document.addEventListener("keydown",e=>{
  if(view!=="battle"||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(game?.q?.map&&!game.answered){if((e.key==="Enter"||e.code==="Space")&&e.target.dataset?.mapCode){e.preventDefault();window.JapanTouch.select(Number(e.target.dataset.mapCode),game)}return}
  if(e.key>="1"&&e.key<="4"){e.preventDefault();answer(Number(e.key)-1)}
  if(game?.answered&&e.code==="Space"&&document.activeElement?.id!=="next"){e.preventDefault();advance()}
 });

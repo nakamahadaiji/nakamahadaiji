@@ -5,7 +5,7 @@ const results=[];
 for(const ed of ['prefectures','eras']){
  const el=new Map(),get=s=>{if(!el.has(s))el.set(s,element());return el.get(s)};
  const ctx={location:{pathname:"/history-quiz/"+ed+".html"},console,window:null,document:{body:{dataset:{edition:ed}},querySelector:get,querySelectorAll(){return []},createElement:element,addEventListener(){}},localStorage:{getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)},confirm:()=>true,alert(){},setInterval(){},setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>({quests:[]})}),crypto:require('crypto').webcrypto};ctx.window=ctx;ctx.scrollTo=()=>{};
- vm.createContext(ctx);for(const name of ['editions.js',ed+'-data.js','basic-quiz.js','forest-art.js','review.js','features.js','app.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),ctx,{filename:name});
+ vm.createContext(ctx);for(const name of ['editions.js',ed+'-data.js','basic-quiz.js',...(ed==='prefectures'?['japan-map-data.js','map-quiz.js']:[]),'forest-art.js','review.js','features.js','app.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),ctx,{filename:name});
  const run=s=>vm.runInContext(s,ctx),html=()=>get('#app').innerHTML;
  assert.equal(run('DATA.length'),ed==='prefectures'?134:90);
  assert.equal(run('DATA.length'),run('ANKI_EDITION.total'));
@@ -14,7 +14,18 @@ for(const ed of ['prefectures','eras']){
  assert.equal(run('new Set(DATA.map(d=>d.name)).size'),run('DATA.length'));
  assert.equal(run(ed==='prefectures'?'DATA.filter(d=>d.kind==="都道府県").length':'new Set(DATA.map(d=>d.period)).size'),ed==='prefectures'?47:16);
  assert.ok(!html().includes('data-value="oni"'));
- const count=run(`{let checked=0;for(const difficulty of ["easy","normal","hard"])for(const [r] of ANKI_EDITION.ranges){const source=DATA.filter(d=>inRange(d,r)&&d.stars>=DIFF[difficulty].stars);if(!source.length)throw Error("empty pool "+r);for(const d of source)for(const t of TYPE_KEYS)for(let i=0;i<4;i++){const q=BasicQuiz.make(d,t,difficulty,DATA,source);if(q.opts.filter(x=>x.correct).length!==1||new Set(q.opts.map(x=>x.text)).size!==4||q.opts.find(x=>x.correct).text!==q.answer)throw Error('bad choice '+d.name+' '+t);if(q.orderItems){const expected=q.orderItems.map((x,i)=>({i,order:x.order})).sort((a,b)=>a.order-b.order).map(x=>String.fromCharCode(65+x.i)).join(' → ');if(expected!==q.answer||new Set(q.orderItems.map(x=>x.order)).size!==q.orderItems.length)throw Error('bad order');}else if(BASIC==="geo"){const modern=d.kind==="都道府県";const expected=t==="name"?d.name:t==="feature"?(modern?d.capital:d.location):t==="period"?(modern?d.region:d.prefecture):d.reading;if(expected!==q.answer)throw Error("bad geography");if(!modern&&t!=="reading")for(const o of q.opts.filter(o=>!o.correct)){if(DATA.find(v=>v.id===o.id).prefs.some(p=>d.prefs.includes(p)))throw Error("overlapping province choice")}}else if(q.answer!==(t==="name"?d.name:t==="period"?d.period:d.note))throw Error("bad historical match");checked++}}checked}`);
+ const count=run(`{let checked=0;for(const difficulty of ["easy","normal","hard"])for(const [r] of ANKI_EDITION.ranges){const source=DATA.filter(d=>inRange(d,r)&&d.stars>=DIFF[difficulty].stars);if(!source.length)throw Error("empty pool "+r);for(const d of source)for(const t of TYPE_KEYS)for(let i=0;i<4;i++){const q=BasicQuiz.make(d,t,difficulty,DATA,source);if(q.opts.filter(x=>x.correct).length!==1||new Set(q.opts.map(x=>x.text)).size!==(q.map&&difficulty!=="easy"?47:4)||q.opts.find(x=>x.correct).text!==q.answer)throw Error('bad choice '+d.name+' '+t);if(q.orderItems){const expected=q.orderItems.map((x,i)=>({i,order:x.order})).sort((a,b)=>a.order-b.order).map(x=>String.fromCharCode(65+x.i)).join(' → ');if(expected!==q.answer||new Set(q.orderItems.map(x=>x.order)).size!==q.orderItems.length)throw Error('bad order');}else if(q.map){const target=q.opts.find(x=>x.correct);if(JAPAN_MAP.find(x=>x[0]===target.code)?.[1]!==target.text||(!d.prefs?target.id!==d.id:!d.prefs.includes(target.text)))throw Error("bad map target");}else if(BASIC==="geo"){const modern=d.kind==="都道府県";const expected=q.t==="name"?d.name:q.t==="feature"?(modern?d.capital:d.location):q.t==="period"?(modern?d.region:d.prefecture):d.reading;if(expected!==q.answer)throw Error("bad geography");if(!modern)for(const o of q.opts.filter(o=>!o.correct)){if(DATA.find(v=>v.id===o.id).prefs.some(p=>d.prefs.includes(p)))throw Error("overlapping province choice")}}else if(q.answer!==(t==="name"?d.name:t==="period"?d.period:d.note))throw Error("bad historical match");checked++}}checked}`);
+ assert.ok(!run('TYPE_KEYS.includes("reading")'));
+ if(ed==="prefectures"){
+   assert.equal(run('JAPAN_MAP.length'),47);
+   assert.equal(run('JAPAN_MAP.every(([c,n,p,b])=>DATA.find(x=>x.id===2000+c)?.name===n&&p.startsWith("M")&&b.length===4)'),true);
+   run('diff="easy";startGame();game.q=BasicQuiz.make(DATA[12],"map","easy",DATA);game.mapSelection=-1;battle()');
+   assert.ok(html().includes('id="quiz-map"')&&html().includes('id="map-confirm"'));
+   assert.ok(!html().includes('正解：東京都'));
+   run('JapanTouch.select(13,game);answer(game.mapSelection)');
+   assert.ok(html().includes('正解：東京都'));
+   assert.ok(html().includes('map-correct'));
+ }
  for(const difficulty of ['easy','normal','hard']){
    run(`diff="${difficulty}";range="all";startGame();for(let i=0;i<12;i++){if(game.q.d.stars<DIFF[diff].stars)throw Error("bad pool");answer(game.q.opts.findIndex(a=>a.correct));advance()}`);
    assert.equal(run('game.win'),true);assert.ok(!html().includes('startChallenge'));assert.ok(!html().includes('プリント'));

@@ -1,12 +1,13 @@
 "use strict";
 // Private, browser-only worksheet generator. Questions come exclusively from PRINT_DATA.
 window.Worksheet=(()=>{
- const allowed=new Set(window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature","reading"]);
+ const allowed=new Set(window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature"]);
  const modes=new Set(["easy","normal","hard"]);
  const chunk=(items,n)=>Array.from({length:Math.ceil(items.length/n)},(_,i)=>items.slice(i*n,(i+1)*n));
  function build(entries){
   const seen=new Set(),out=[];
-  for(const x of Array.isArray(entries)?entries:[]){
+  for(let x of Array.isArray(entries)?entries:[]){
+   if(x?.t==="reading")x={...x,t:"feature"};
    if(!x||!allowed.has(x.t))continue;
    const d=DATA.find(a=>a.id===x.id);if(!d)continue;
    const difficulty=modes.has(x.diff)?x.diff:"hard";

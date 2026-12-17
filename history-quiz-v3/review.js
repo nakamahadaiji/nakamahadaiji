@@ -1,7 +1,7 @@
 "use strict";
 // Independent per-edition review records and original scholar pixel art.
 window.Review=(()=>{
- const types=["name","pref","period","feature","reading","order","eventOrder"], day=t=>new Date(t+32400000).toISOString().slice(0,10);
+ const types=["name","pref","period","feature","reading","order","eventOrder","map"], day=t=>new Date(t+32400000).toISOString().slice(0,10);
  const stamp=t=>Number.isFinite(t)&&t>0&&t<8640000000000000-32400000?t:0;
  const ranks=[["bronze","銅",.10,"学問の門弟"],["silver","銀",.25,"記憶の探究者"],["gold","金",.50,"知識の守護者"],["platinum","白金",.75,"叡智の継承者"],["rainbow","虹",1,"天智学聖"]];
  function defs(edition){
@@ -93,7 +93,7 @@ window.Review=(()=>{
    const due=!entry.confirmed&&oldTypes.length>0;
    const wrong=rec?.wrong>0&&!rec.mastered;
    // In a due item, a different pattern is picked whenever possible.
-   const activeTypes=window.ANKI_EDITION.basic==="geo"?["name","feature","period","reading"]:window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature","reading"];
+   const activeTypes=window.ANKI_EDITION.basic==="geo"?(d.kind==="都道府県"||d.prefs?.length===1?["name","feature","period","map"]:["name","feature","period"]):window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature"];
    const formats=due?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
    out.push({d,priority:wrong?0:due?1:entry.confirmed?3:2,formats,random:Math.random()});
   }

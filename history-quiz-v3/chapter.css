@@ -125,3 +125,36 @@ body[data-theme="forest-time"] .question:has(.order-item){gap:3px;margin-bottom:
  body[data-theme="forest-time"] .panel:has(.order-item) .options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  body[data-theme="forest-time"] .panel:has(.order-item) .answer{font-size:15px;gap:5px;padding:8px 7px;min-height:52px}
 }
+
+/* Beginner questions: clear hierarchy and roomy choices on phones. */
+body[data-theme^="forest"] .seg button.selected{background:#e8efd7;color:#294c35;border-color:#668854}
+body[data-theme="forest-time"] .seg button.selected{background:#f2ebd1;color:#64502c;border-color:#a08a4e}
+body[data-theme^="forest"] .hint-row:empty{display:none}
+body[data-theme^="forest"] .quizhead>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+body[data-theme^="forest"] .question-cue,body[data-theme^="forest"] .order-detail{display:block;font-size:15px;font-weight:600;line-height:1.55;letter-spacing:0;color:#59634e;margin-top:3px}
+body[data-theme="forest-time"] .order-item{align-items:flex-start}
+body[data-theme="forest-time"] .order-item>span:last-child{min-width:0;overflow-wrap:anywhere}
+body[data-theme^="forest"] .map-quiz{margin:8px 0 12px}
+.map-tools,.map-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.map-tools{font-size:14px;color:#405a46;margin-bottom:6px}
+.map-tools select{font:inherit;padding:8px 10px;border:1px solid #78916c;border-radius:4px;background:#fff;color:#34523b;min-height:40px}
+.map-stage{border:1px solid #adc8c4;background:#e6f2f3;border-radius:5px;overflow:hidden}
+.map-stage svg{display:block;width:100%;height:clamp(330px,55vh,520px);touch-action:manipulation;user-select:none}
+.map-region{stroke:#65856d;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;fill-rule:evenodd}
+.map-muted{fill:#e4e9dd;stroke:#a7b3a5;pointer-events:none}
+.map-candidate{fill:#a8cc90;cursor:pointer}
+.map-candidate:hover,.map-candidate:focus-visible{fill:#d6e9a9;outline:none;stroke:#425c31;stroke-width:2}
+.map-region.map-selected{fill:#facb67;stroke:#a66c1c;stroke-width:2}
+.map-region.map-correct{fill:#52a774;stroke:#1f6843;stroke-width:2}
+.map-region.map-wrong{fill:#e88a79;stroke:#a34840;stroke-width:2}
+.map-bottom{margin-top:8px}
+.map-bottom small{font-size:11px;color:#677566}
+.map-bottom .primary{min-width:120px}
+@media(max-width:600px){
+ body[data-theme^="forest"] .question-cue,body[data-theme^="forest"] .order-detail{font-size:14px}
+ body[data-theme^="forest"] .answer.small{font-size:17px}
+ body[data-theme^="forest"] .panel{padding:15px 13px 20px}
+ .map-stage svg{height:clamp(310px,49vh,430px)}
+ .map-tools{font-size:13px;gap:5px}
+ .map-tools select{font-size:14px;padding:7px}
+}

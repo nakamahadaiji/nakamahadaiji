@@ -17,4 +17,35 @@ run('view="history";render()');assert.ok(get('#app').innerHTML.includes('class="
 run('view="library";render()');assert.ok(get('#app').innerHTML.includes('<h2>覚えること</h2>'));
 run('view="home";render()');assert.ok(get('#app').innerHTML.includes("quest-entry"));assert.ok(!get('#app').innerHTML.includes("materials/"));
 console.log("PASS: game, retention, card enemy names, study navigation, PDF placement and quest placement");
+// Original dialogue decks: no recurrence until the bag is exhausted, including across reloads.
+// Result grade determines the line, and rendering / PNG export never reroll its value.
+assert.equal(run('Object.values(BOSS_DIALOGUE).flat().length'),300);
+assert.equal(run('new Set(Object.values(BOSS_DIALOGUE).flat()).size'),300);
+assert.equal(run('BOSS_DIALOGUE.opening.length'),60);
+assert.equal(run('Object.entries(BOSS_DIALOGUE).filter(([k])=>k.startsWith("result")).every(([,v])=>v.length===40)'),true);
+run(`for(const [kind,list] of Object.entries(BOSS_DIALOGUE)){
+ bossBags.delete(kind);localStorage.setItem("anki-tobatsu:boss-dialogue:v1:"+kind,"null");
+ const seen=new Set();let prior="";
+ for(let i=0;i<list.length;i++){const line=pickBossDialogue(kind);if(!list.includes(line)||seen.has(line))throw Error("duplicate dialogue");seen.add(line);prior=line;bossBags.delete(kind)}
+ if(pickBossDialogue(kind)===prior)throw Error("repeat at cycle boundary");
+}`);
+run('stats.challengeRun=null;diff="oni";startGame()');
+const opening=run('game.bossOpening');
+assert.ok(get('#app').innerHTML.includes('class="boss-opening"'));
+assert.ok(get('#app').innerHTML.includes(opening));
+run('render()');
+assert.equal(run('game.bossOpening'),opening);
+assert.equal(run('stats.challengeRun.bossOpening'),opening);
+run('changeView("home");diff="oni";startGame()');
+assert.equal(run('game.bossOpening'),opening);
+run('answer(game.q.opts.findIndex(a=>a.correct));advance()');
+assert.ok(!get('#app').innerHTML.includes('class="boss-opening"'));
+run('stats.challengeRun=null;diff="oni";startGame()');
+assert.notEqual(run('game.bossOpening'),opening);
+for(const [correct,tier] of [[0,0],[46,1],[69,2],[92,3],[104,4],[115,5]]){
+ const r=run(`(()=>{const g={correct:${correct},score:0};const a=challengeGrade(g),b=challengeGrade(g);return {tier:a.tier,valid:BOSS_DIALOGUE["result"+a.tier].includes(a.line),stable:a.line===b.line&&g.bossResult===a.line}})()`);
+ assert.equal(r.tier,tier);assert.ok(r.valid&&r.stable);
+}
+console.log("PASS: 300 original lines, all six grades, no repeats across simulated reload or deck boundary, stable opening and result, resume, first-question-only UI.");
+
 (async()=>{const now=Date.now();ctx.fetch=async()=>({ok:true,json:async()=>({quests:[{id:"test",title:"test quest",enabled:true,start:new Date(now-60000).toISOString(),end:new Date(now+600000).toISOString(),ids:[1,6,12]}]})});run('view="quests"');await run('V2.startQuest("test")');if(run('view')==="quests")await run('V2.startQuest("test")');assert.equal(run('game.quest.total'),3);run('for(let i=0;i<3;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');assert.equal(run('view'),'result');assert.ok(run('stats.cards["quest:test"]'));console.log("PASS: temporary quest, questions, result, limited card")})().catch(e=>{console.error(e);process.exitCode=1});

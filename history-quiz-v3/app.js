@@ -51,6 +51,341 @@ const syncHeader=()=>{const best=$("#best"),miss=$("#missCount");if(best)best.te
 let view=titlePage?"title":"home",range="all",diff="easy",libraryRange="all",search="",starFilter=0,game=null;
 const esc=(v)=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+// Original, school-friendly boss banter: separate random decks for opening and each final grade.
+const BOSS_DIALOGUE=Object.freeze({
+ opening:Object.freeze([
+  "さて、私を倒す準備はできたかな？",
+  "おや、また挑戦に来たのか。",
+  "今日は何問、私から奪えるかな？",
+  "その自信、本物か見せてもらおう。",
+  "まさか手加減を期待していないよね？",
+  "よし、知識で勝負といこうか。",
+  "私の体力、どこまで削れるかな？",
+  "今回も簡単には倒されないぞ。",
+  "その勢いが最後まで続くかな？",
+  "覚えてきた分だけ力を見せてみろ。",
+  "お手並み拝見といこう。",
+  "今日は私が焦る番かな？",
+  "私を倒せると思って来たんだね？",
+  "さあ、歴史の知識を試してみよう。",
+  "今日の君はどこまで強くなった？",
+  "油断したら私の勝ちだよ。",
+  "その一問一問が私への攻撃だ。",
+  "知識の剣は研いできたかな？",
+  "いよいよ本気の勝負だね。",
+  "問題は変わる。覚悟はいいかな？",
+  "まぐれだけでは倒せないよ。",
+  "私の余裕を崩してみなさい。",
+  "最後まで集中できるかな？",
+  "今回は何点まで伸びるかな？",
+  "前の自分を超えてみせてくれ。",
+  "ふむ、なかなかいい顔だね。",
+  "さあ、どこからでもかかっておいで。",
+  "今日は私から勝利を奪えるかな？",
+  "最初の一問から気を抜かないこと。",
+  "私もそろそろ本気を出そうかな。",
+  "やる気だけでは勝てないぞ。",
+  "その知識、ちゃんと使えるかな？",
+  "一問ずつ、私を追い詰めてみろ。",
+  "教科書の力を見せてもらおう。",
+  "今日は何を覚えてきたんだい？",
+  "勝負は最後まで分からないぞ。",
+  "自信があるなら、証明してみなさい。",
+  "では、覚えているか確かめよう。",
+  "私の体力、今日は持ちこたえるかな？",
+  "手強い問題も混ざっているよ。",
+  "暗記の成果、見せてもらおう。",
+  "今日は私が勝つ予定なんだけどね。",
+  "一度覚えたくらいで安心するなよ。",
+  "ここからが本当の腕試しだ。",
+  "よく来た。歓迎してあげよう。",
+  "あとは知識で語ってもらおうか。",
+  "早さより正確さ。分かっているね？",
+  "難しいからこそ面白いんだ。",
+  "私はまだ余裕だけどね。",
+  "さあ、余裕の顔を崩してみろ。",
+  "君の一撃を待っているよ。",
+  "これはただの運試しじゃないぞ。",
+  "問題に負けず、私に勝ってみろ。",
+  "知っているだけでは終わらせないよ。",
+  "最後の一問まで気を抜くな。",
+  "前より強い君に期待しているよ。",
+  "私が驚く結果を見せてくれ。",
+  "今日はどちらに軍配が上がるかな？",
+  "さて、知識の勝負を始めよう。",
+  "おや、歴史に強くなった顔だね。"
+]),
+ result0:Object.freeze([
+  "今回は私の勝ちだね。",
+  "ふふ、まだ余裕があるぞ。",
+  "私の城はまだ落ちないな。",
+  "ここは私が一歩リードだ。",
+  "まだ私の本気は見せていないよ。",
+  "まずは私の弱点を探してみなさい。",
+  "今日は私が逃げ切ったね。",
+  "おっと、まだ余力が残っているぞ。",
+  "私の勝ちだ。でも次は分からない。",
+  "君の逆転劇を楽しみにしているよ。",
+  "まずは覚え直しだね。",
+  "間違えた問題が次の武器になるぞ。",
+  "ふむ、次の勝負に期待しよう。",
+  "今は私が強いみたいだね。",
+  "まだ城門を開けるには早いな。",
+  "私を倒すには、もう一工夫だね。",
+  "今日はここまで。復習しておいで。",
+  "今度はもっと追い詰めてくれ。",
+  "勝負はこれで終わりじゃないよ。",
+  "次の一撃はもっと強くなりそうだ。",
+  "ここから伸びる余地は十分だぞ。",
+  "私の体力はまだ残っているね。",
+  "今日は知識を持ち帰る戦いだ。",
+  "一問でも覚え直せば前進だ。",
+  "この余裕、いつまで続くかな。",
+  "次は私をもう少し慌てさせてくれ。",
+  "まずは今日の誤答からだよ。",
+  "惜しい問題、拾い直しておいで。",
+  "私の記録に傷をつけてみなさい。",
+  "今回は私に軍配が上がったね。",
+  "まだ終わりじゃない。作戦を練ろう。",
+  "ここで諦めたら私が得するぞ。",
+  "まずは一つずつ取り返そうか。",
+  "今日の負けを次の一勝につなげよう。",
+  "問題を見直すと私が困るんだよ。",
+  "復習という手が残っているぞ。",
+  "私の余裕は次回までかな？",
+  "今日は私の守りが固かったね。",
+  "次はその知識を武器にしてこい。",
+  "ふふ、油断してはいられないな。"
+]),
+ result1:Object.freeze([
+  "おや、少し効いてきたぞ。",
+  "思ったより攻めてくるじゃないか。",
+  "ふむ、なかなかやるね。",
+  "少し私の体力が気になってきた。",
+  "油断すると危ない相手だな。",
+  "この調子なら油断できないね。",
+  "私も少し構え直そうかな。",
+  "ほう、ちゃんと覚えているね。",
+  "これは意外と長い戦いになった。",
+  "一撃ずつ確実に効いているぞ。",
+  "まだ押し切られてはいないよ。",
+  "私の守りに穴を開けたね。",
+  "いい攻めだ。だが私は立っている。",
+  "覚えた知識は確かな武器だね。",
+  "私の余裕が少し減ってきたぞ。",
+  "次はもっと深く切り込めそうだ。",
+  "まだ城の中には入れないよ。",
+  "四方から攻めてくるつもりか。",
+  "受けて立つには十分な実力だね。",
+  "さっきの正解、なかなか鋭かった。",
+  "これは次の勝負が気になるね。",
+  "惜しい一問がいくつかあったね。",
+  "まだ私の勝ち。油断は禁物だ。",
+  "私の方も対策が必要かな。",
+  "いい勝負になってきたぞ。",
+  "次は今日の誤答を武器にしなさい。",
+  "思わず身構えてしまったよ。",
+  "少しずつ追い付いてきたね。",
+  "覚え直した分、私が不利になるぞ。",
+  "私の守りも永久ではないね。",
+  "君の攻め、見過ごせないな。",
+  "よし、次はその先を狙ってみよう。",
+  "手応えはあったんじゃないかな。",
+  "その集中力、悪くないぞ。",
+  "私が勝ったが、安心はできないな。",
+  "おっと、一段強くなりそうだ。",
+  "まだ私の城は半分残っているよ。",
+  "次は守り切れるか不安だね。",
+  "知識の矢がちゃんと届いているぞ。",
+  "ふむ、次は本気で警戒しよう。"
+]),
+ result2:Object.freeze([
+  "手ごわいな。少し汗が出てきた。",
+  "私の余裕、どこへ行った？",
+  "おっと、これは予想外だ。",
+  "なかなかの攻めだね。",
+  "もう軽くは相手にできないな。",
+  "私の守りが崩れ始めているぞ。",
+  "ここまで来るとは想定外だ。",
+  "待て待て、まだ勝負は終わってない。",
+  "思った以上に知識を蓄えているね。",
+  "おや、私の体力が心配だぞ。",
+  "これ以上の正解は困るんだけどな。",
+  "ずいぶん追い詰められたね。",
+  "私も本気を出すしかないようだ。",
+  "そろそろ余裕の顔はやめようかな。",
+  "危うく守りを破られるところだった。",
+  "その実力、紙でも試してみないか？",
+  "私の作戦が読まれているのかな。",
+  "君は手強い相手になってきたね。",
+  "残りの誤答、覚え直さないでくれよ。",
+  "ちょっと待って、体力が減りすぎだ。",
+  "ふむ、認めざるを得ないな。",
+  "私の城壁に大きな穴が開いたぞ。",
+  "これは笑っていられない戦いだ。",
+  "君の攻めを止めるのが難しいな。",
+  "まだ倒れてはいない。まだね。",
+  "一問ずつ追い込む作戦か。",
+  "いい知識だ。私には痛いけどね。",
+  "その調子だと次が怖いな。",
+  "私の勝利もそろそろ危ういぞ。",
+  "苦手をつぶされたら困るなあ。",
+  "この結果、予想以上だよ。",
+  "まだ私が勝っているはずだよね？",
+  "次の一手が怖くなってきたな。",
+  "気付けば私が追い込まれている。",
+  "君の復習が怖くなってきたぞ。",
+  "守りに回るとは思わなかったよ。",
+  "あとは間違えた問題だけか。",
+  "私の計画が少し狂ってきたね。",
+  "紙で答えられるなら、さらに強いぞ。",
+  "この勝負、本当に危なくなってきた。"
+]),
+ result3:Object.freeze([
+  "まずい、私が追い詰められている。",
+  "ちょっと待て。強すぎないか？",
+  "私の守りがもうほとんどないぞ。",
+  "まさかここまで削られるとは。",
+  "うっ、これは笑えないぞ。",
+  "いい腕だ。私には困った話だけど。",
+  "体力が……予想より少ないな。",
+  "余裕なんて言わなければよかった。",
+  "私の城、もうだいぶ崩れている。",
+  "次は負ける気がしてきたぞ。",
+  "ここまで来たなら立派な挑戦者だ。",
+  "あとは私の弱点を突くだけか。",
+  "君が強いのはもう認めよう。",
+  "私も復習が必要みたいだな。",
+  "うむ、攻撃が痛すぎるぞ。",
+  "これは手加減どころじゃないね。",
+  "もう少しで私の負けだったな。",
+  "うかうかしていられないぞ。",
+  "その正答率、私には脅威だ。",
+  "私の笑顔、引きつっていないかな？",
+  "まずいな、城門が開きそうだ。",
+  "まだ立っているぞ。なんとかね。",
+  "その知識を紙でも使えたら困るな。",
+  "今日の私はよく耐えたと思うよ。",
+  "次の復習が怖いんだけどな。",
+  "読み違えた。君は強かった。",
+  "これ以上、正解数を伸ばす気か？",
+  "冗談じゃない。もう余力がないぞ。",
+  "ふむ、敗北が見えてきたな。",
+  "少しくらい手加減してくれないか？",
+  "しまった。私の見通しが甘かった。",
+  "攻めすぎだよ。私が困っているぞ。",
+  "ぎりぎり守り切ったな。",
+  "私の勝ちとは言いにくいね。",
+  "まさか私が心配される側になるとは。",
+  "その一撃一撃が重かったぞ。",
+  "この城を守るのも大変だな。",
+  "今日は帰って作戦を練り直すか。",
+  "私が逆に試されている気がする。",
+  "次に会う時はさらに手強そうだ。"
+]),
+ result4:Object.freeze([
+  "あ、危なかった。今のは本当に。",
+  "待ってくれ、あと少しで負けるぞ。",
+  "私の体力、残っているよね？",
+  "これはもう勝った気がしないな。",
+  "最後まで生き残っただけだよ。",
+  "あぶないあぶない。恐るべし。",
+  "私の余裕は完全に消えたぞ。",
+  "あと一歩……よく耐えた、私。",
+  "もう私の城は満身創痍だ。",
+  "少し休ませてもらっていいかな？",
+  "君の知識、私には強すぎるぞ。",
+  "今回は紙一重だったな。",
+  "あと少しのところで助かったよ。",
+  "笑顔でいられる状況じゃないね。",
+  "まずい。弱点がバレているぞ。",
+  "私の作戦、ほぼ崩壊したな。",
+  "待て待て。最後の力が残っている。",
+  "これは次が本気で怖いな。",
+  "負けた？　いや、まだ立っているぞ。",
+  "うむ、なんとか魔王を名乗れそうだ。",
+  "君の勝利がすぐそこまで来たね。",
+  "あと少しの誤答に救われたよ。",
+  "これ以上復習されたら終わりだね。",
+  "今日は命拾いしたなあ。",
+  "私の強さより君の強さが目立つぞ。",
+  "気付いたら壁が全部なくなっていた。",
+  "攻撃が鋭すぎて参ったよ。",
+  "今日はなんとか逃げ切ったぞ。",
+  "もう堂々とは立っていられないな。",
+  "勝負は終わり？　助かったよ。",
+  "君、かなり本気だったね。",
+  "次は私が負けても不思議じゃない。",
+  "ここまで削るとは見事だね。",
+  "本気で焦ってしまったぞ。",
+  "私の完敗が見えかけていたよ。",
+  "勝ったんじゃない、耐えただけだ。",
+  "その実力、紙でも確かめてみろ。",
+  "ふう、あと少しで討伐されるところだ。",
+  "これはもう先生の出番がないな。",
+  "あと一歩。私はその一歩に救われた。"
+]),
+ result5:Object.freeze([
+  "ま、参りました……。",
+  "完敗だ。文句のつけようがないね。",
+  "くっ、全問正解とは見事だ。",
+  "今日の勝者は君だ。",
+  "私の体力、きれいにゼロだね。",
+  "お見事。前岡先生は倒れました。",
+  "ちょっと強すぎましたね。",
+  "私の城、完全に落とされたぞ。",
+  "その知識、認めるしかないな。",
+  "私の負け。ここまでとはね。",
+  "魔王の座を明け渡す時が来たか。",
+  "一問も逃さないとは恐れ入った。",
+  "討伐成功だ。おめでとう。",
+  "私の余裕は一体何だったんだ。",
+  "完璧すぎて言葉が出ないよ。",
+  "うむ、今日だけは降参だ。",
+  "その実力、受験でも見せてくれ。",
+  "全問正解。ぐうの音も出ないね。",
+  "見事だ。次は紙でも勝負だね。",
+  "今日の歴史は君が作ったな。",
+  "先生もびっくりの結果だよ。",
+  "これは私の作戦負けだ。",
+  "まさか一問も落とさないとは。",
+  "私の体力を全部持っていったね。",
+  "なんという知識量だ。降参しよう。",
+  "ここまで強いとは予想外だった。",
+  "今日は君を歴史の勇者と呼ぼう。",
+  "悔しいけれど、見事な勝利だ。",
+  "余裕の顔はどこかに消えました。",
+  "参った。選択肢なしでも挑戦だね。",
+  "よく覚えたね。素晴らしい一戦だ。",
+  "もう私から教わるだけじゃないな。",
+  "この結果、胸を張っていいぞ。",
+  "私の守りが全部破られた。",
+  "ここまで正解したのは見事だね。",
+  "今日は君に軍配を上げよう。",
+  "全問正解とは、先生も嬉しいよ。",
+  "ふむ、次は記憶の定着も見せてくれ。",
+  "今の知識、忘れずに持っておくんだ。",
+  "見事だ。今日はゆっくり休んでいいぞ。"
+]),
+});
+const bossBags=new Map();
+function pickBossDialogue(kind){
+ const pool=BOSS_DIALOGUE[kind],key="anki-tobatsu:boss-dialogue:v1:"+kind;
+ if(!pool?.length)return "";
+ let bag=bossBags.get(kind);
+ if(!bag){try{bag=JSON.parse(localStorage.getItem(key)||"null")}catch{}}
+ const remaining=Array.isArray(bag?.remaining)?bag.remaining.filter(i=>Number.isInteger(i)&&i>=0&&i<pool.length):[];
+ let queue=[...new Set(remaining)],last=bag?.last;
+ if(!queue.length){
+  queue=shuffle(pool.map((_,i)=>i));
+  // Prevent an identical line even when the randomized deck is exhausted.
+  if(queue.length>1&&queue[0]===last)[queue[0],queue[1]]=[queue[1],queue[0]];
+ }
+ const index=queue.shift(),next={remaining:queue,last:index};
+ bossBags.set(kind,next);
+ try{localStorage.setItem(key,JSON.stringify(next))}catch{}
+ return pool[index];
+}
 function challengeDeck(){
  const groups=shuffle([...CHALLENGE_GROUPS.values()]);
  let formats=[];
@@ -88,7 +423,7 @@ function changeView(v){
 function seg(key,items,value,locked=false){return '<div class="seg '+(items.length===3?'three':items.length===4?'four':'five')+(locked?' locked':'')+'">'+items.map(([id,label,sub])=>'<button data-setting="'+key+'" data-value="'+id+'" class="'+(value===id?'selected':'')+'" aria-pressed="'+(value===id)+'" '+(locked?'disabled':'')+'>'+esc(label)+(sub?'<span class="segsub">'+esc(sub)+'</span>':'')+'</button>').join("")+'</div>'}
 function challengeArena(preview=false){
  const total=challengeTotal,g=preview?(stats.challengeRun||{hp:total,attempts:0,qNumber:0,score:0,streak:0}):game,pct=100*g.hp/total;
- return '<aside class="arena difficulty-challenge" id="arena"><div class="arenahead"><span class="label">難易度：鬼</span><span class="stagecounter">'+(preview?(g.attempts?'<b>'+g.attempts+'</b> / '+total+' 問':'全 <b>'+total+'</b> 問'):'<b>'+g.qNumber+'</b> / '+total+' 問')+'</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="48" height="48" aria-label="'+CHALLENGE_ENEMY.title+CHALLENGE_ENEMY.name+'"></canvas></div><div class="enemytag boss-title">'+CHALLENGE_ENEMY.title+'</div><div class="enemyname">'+CHALLENGE_ENEMY.name+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+g.hp+' / '+total+'</strong></div><div class="hp challenge-hp"><span style="width:'+pct+'%"></span></div></div><div class="arena-foot"><div class="small-stat">残り問題<strong>'+(total-g.attempts)+'</strong></div><div class="score-area"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></div></aside>';
+ return '<aside class="arena difficulty-challenge" id="arena"><div class="arenahead"><span class="label">難易度：鬼</span><span class="stagecounter">'+(preview?(g.attempts?'<b>'+g.attempts+'</b> / '+total+' 問':'全 <b>'+total+'</b> 問'):'<b>'+g.qNumber+'</b> / '+total+' 問')+'</span></div><div class="enemybox" id="enemybox"><canvas class="enemycanvas" id="enemy" width="48" height="48" aria-label="'+CHALLENGE_ENEMY.title+CHALLENGE_ENEMY.name+'"></canvas></div><div class="enemytag boss-title">'+CHALLENGE_ENEMY.title+'</div><div class="enemyname">'+CHALLENGE_ENEMY.name+'</div><div class="hpblock"><div class="hp-label"><span>敵の体力</span><strong>'+g.hp+' / '+total+'</strong></div><div class="hp challenge-hp"><span style="width:'+pct+'%"></span></div></div>'+(!preview&&g.qNumber===1&&BOSS_DIALOGUE.opening.includes(g.bossOpening)?'<p class="boss-opening">「'+esc(g.bossOpening)+'」</p>':"")+'<div class="arena-foot"><div class="small-stat">残り問題<strong>'+(total-g.attempts)+'</strong></div><div class="score-area"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></div></aside>';
 }
 function arena(stage=0,hp=STAGES[stage].hp,preview=false){
   if(!preview&&game?.quest)return V2.questArena(game);
@@ -366,6 +701,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(challenge)diff="oni";
  if(challenge&&stats.challengeRun){
    game={...stats.challengeRun,source:DATA};
+   if(game.qNumber===1&&!BOSS_DIALOGUE.opening.includes(game.bossOpening)){game.bossOpening=pickBossDialogue("opening");saveChallenge()}
    if(!game.answered&&game.q?.t==="reading"){const d=DATA.find(x=>x.id===game.q.d.id);if(d)game.q=makeQuestion(d,"feature")}
    view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
  }
@@ -376,6 +712,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  // Each challenge independently shuffles the terms and selects one randomized format per term.
  const deck=challenge?challengeDeck():review?reviewDeck:shuffle(source);
  game={source,deck,typeDeck:[],diff:dd,range:challenge?"all":review?"review":range,review,challenge,reviewTotal:review?deck.length:0,stage:challenge?2:review?2:0,hp:challenge?challengeTotal:review?deck.length:STAGES[0].hp,maxLives:DIFF[dd].lives,lives:DIFF[dd].lives,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
+ if(challenge)game.bossOpening=pickBossDialogue("opening");
  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
 }
 function battle(){
@@ -448,7 +785,8 @@ function challengeGrade(g){
  const fraction=g.correct/challengeTotal;
  let tier=0;
  CHALLENGE_RESULTS.forEach((r,i)=>{if(fraction>=r.min)tier=i});
- return {...CHALLENGE_RESULTS[tier],tier,percent:String(Math.round(fraction*1000)/10),correct:g.correct,wrong:challengeTotal-g.correct,total:challengeTotal,score:g.score.toLocaleString("ja-JP"),perfect:g.correct===challengeTotal};
+ const kind="result"+tier;if(!BOSS_DIALOGUE[kind].includes(g.bossResult))g.bossResult=pickBossDialogue(kind);
+ return {...CHALLENGE_RESULTS[tier],line:g.bossResult,tier,percent:String(Math.round(fraction*1000)/10),correct:g.correct,wrong:challengeTotal-g.correct,total:challengeTotal,score:g.score.toLocaleString("ja-JP"),perfect:g.correct===challengeTotal};
 }
 // The prime-minister chapter has its own 48px original pixel-art teacher.
 // A Meiji-inspired statesman in a formal tailcoat, silk hat, sash and seal.
@@ -562,7 +900,7 @@ function drawResultBoss(canvas,tier,edition=window.ANKI_EDITION){
 function challengeResult(g){
  const v=challengeGrade(g);
  const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
- app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">'+esc(CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name)+'</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">'+esc(CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name)+'</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+esc(v.line)+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
  drawResultBoss($("#resultBoss"),v.tier);
 }
 function saveResultImage(){

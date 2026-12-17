@@ -93,7 +93,7 @@ const stars=html=>[...html.matchAll(/aria-label="レア度 (\d) \/ 5"/g)].map(m=
 b.run('changeView("collection")');
 assert.deepEqual(stars(b.html()),[1,2,3,4,5,1,2,3,2,3,4,5]);
 b.run('changeView("allcards")');
-assert.deepEqual(stars(b.html()),[1,2,3,4,5,1,2,3,2,3,4,5,1,2,3,4,5,1,2,3,2,3,4,5,1,2,3,2,3,4,5,3]);
+assert.deepEqual(stars(b.html()),[1,2,3,4,5,1,2,3, 1,2,3,4,5,1,2,3, 1,2,3,4,5,1,2,3,2,3,4,5, 1,2,3,4,5,1,2,3,2,3,4,5,1,2,3,2,3,4,5,3]);
 assert.ok(b.html().includes('aria-hidden="true">★★★★★</span>'));
 assert.ok(b.html().includes('aria-hidden="true">☆☆☆☆</span>'));
 assert.ok(!/<span class="collect-rank">(?:銅|銀|金|白金|虹)<\/span>/.test(b.html()));

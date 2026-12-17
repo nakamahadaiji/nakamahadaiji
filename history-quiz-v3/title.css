@@ -92,3 +92,13 @@
  .all-titles-button{gap:12px}
  .title-card-copy strong{line-height:1.4}
 }
+
+/* Introductory chapters precede the more advanced battles. */
+.edition-tile.theme-forest{border-color:#b1d58c;background:linear-gradient(112deg,#2c664a,#568d50 64%,#356744);box-shadow:0 5px 0 #214c37}
+.edition-tile.theme-forest:hover{background:linear-gradient(112deg,#367b54,#6a9c59 64%,#3b774d);border-color:#e5f3ae}
+.edition-tile.theme-forest-time{border-color:#e1cf8d;background:linear-gradient(112deg,#666338,#9b8745 64%,#686340);box-shadow:0 5px 0 #4e4a2d}
+.edition-tile.theme-forest-time:hover{background:linear-gradient(112deg,#777742,#ad984f 64%,#7c7548);border-color:#fff0bb}
+.edition-tile.theme-forest h3,.edition-tile.theme-forest-time h3{text-shadow:1px 2px 0 #314e2e}
+.edition-tile.theme-forest .edition-go,.edition-tile.theme-forest-time .edition-go{background:#e3eeb5;border-color:#f3f5d3;color:#354c32;box-shadow:0 3px #334e37}
+.edition-tile.theme-forest-time .edition-go{background:#f4e1a6;color:#5c482a}
+.edition-tile.theme-forest .edition-tile-copy>span,.edition-tile.theme-forest-time .edition-tile-copy>span{color:#fff3d1}

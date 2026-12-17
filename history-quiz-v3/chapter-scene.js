@@ -18,6 +18,24 @@ window.paintChapterScene=(difficulty,stage=0)=>{
  const c=canvas.getContext("2d"),w=240,h=260,P=palette;
  const r=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
  const poly=(color,points)=>{c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+ if(theme==="forest"||theme==="forest-time"){
+  const amber=theme==="forest-time";
+  const palettes=amber?{easy:["#b5d8be","#e8e5a7","#789e76","#577c56","#3f6249","#d8c18a"],normal:["#8aafaa","#d9c28e","#878f63","#626b53","#48554a","#c4a17d"],hard:["#71919a","#d3aa74","#8e8458","#69684a","#3d5045","#ae926b"],review:["#a5c4b6","#eed4a2","#92a483","#607d64","#49624e","#d9bb90"]}:{easy:["#a9d9ca","#e8ebae","#81b896","#4d9b6e","#35634f","#e0c995"],normal:["#79b5af","#c3d494","#72a783","#3e8464","#2e5c4f","#c9b383"],hard:["#6b9d9b","#c5c58d","#619679","#367359","#274d40","#b9a17c"],review:["#a9d6cb","#efe5b7","#94b590","#619f78","#3b7059","#ddd0a0"]};
+  const [sky,sun,far,near,deep,path]=palettes[difficulty]||palettes.normal;
+  r(0,0,240,260,sky);const cx=amber?170:90,cy=48;
+  for(let y=-24;y<=24;y++){const x=Math.floor(Math.sqrt(576-y*y));r(cx-x,cy+y,2*x+1,1,sun)}
+  for(let i=0;i<12;i++){let x=(i*47+24)%240,y=20+(i*19)%64;r(x,y,15,4,"#fff8d84d");r(x+5,y-3,15,4,"#fff8d84d")}
+  const crown=(x,y,rad,color)=>{for(let yy=-rad;yy<=rad;yy+=3){const xx=Math.floor(Math.sqrt(rad*rad-yy*yy)/3)*3;r(x-xx,y+yy,xx*2+3,3,color)}};
+  for(let i=0;i<13;i++){const x=i*22-12,y=76+(i*37)%35;r(x-4,y,8,83,far);crown(x,y,29,far);crown(x-9,y-9,16,far)}
+  r(0,150,240,110,near); 
+  for(let i=0;i<8;i++){const x=i*35-6,y=93+(i*29)%27;r(x-5,y,10,79,deep);crown(x,y-16,24,near);crown(x-12,y-32,17,near);crown(x+8,y-14,14,far)}
+  poly(path,[[103,146],[137,146],[144,168],[170,199],[211,260],[29,260],[77,202],[96,170]]);
+  poly("#fff3c74d",[[111,146],[124,146],[117,175],[97,211],[77,260],[49,260],[88,199]]);
+  for(let i=0;i<90;i++){let x=(i*73+15)%240,y=153+(i*29)%106;if(x<90-(y-153)*.55||x>149+(y-153)*.55){r(x,y,3,1,far);r(x+1,y-3,1,3,far);if(i%8===0){r(x-1,y-5,5,2,amber?"#f1a974":"#f5e3a5");r(x+1,y-6,1,4,"#fff0c7")}}}
+  for(const [x,y] of [[16,132],[222,126]]){r(x-8,31,16,169,"#594c3b");r(x-6,36,5,142,"#897050");crown(x-8,y-80,37,deep);crown(x+15,y-105,31,near);crown(x-8,y-100,34,near);crown(x+5,y-108,17,far);r(x-15,193,30,8,deep)}
+  for(let i=0;i<25;i++){const x=(i*67+21)%240,y=43+(i*29+stage*7)%145;r(x,y,2,2,amber?"#ffe7a2":"#e8ffc3");if(i%5===0)r(x+2,y-1,1,4,"#fff8dd88")}
+  return;
+ }
  if(theme==="prime"){
   // Original fantasy parliament plaza. Decorative architecture, not a historical reconstruction.
   const colors={easy:["#263d59","#3d6378","#829ba4"],normal:["#14293f","#34526d","#a8775f"],hard:["#252030","#71434c","#d09257"],challenge:["#101a35","#35325e","#ad5f65"],review:["#1b3446","#42736c","#e4b785"],quest:["#1b343a","#36776c","#b0a764"]}[difficulty];

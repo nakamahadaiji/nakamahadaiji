@@ -1,6 +1,6 @@
 "use strict";
 const $=s=>document.querySelector(s),data=window.PRINT_DATA;
-const pm=document.body.dataset.edition==="prime-ministers",questFile=pm?"prime-quests.json":"quests.json",edition=pm?"歴代内閣総理大臣編":"遺跡・古墳・寺院編";
+const editionId=document.body.dataset.edition,pm=editionId==="prime-ministers",geo=editionId==="prefectures",era=editionId==="eras",questFile=geo?"prefecture-quests.json":era?"era-quests.json":pm?"prime-quests.json":"quests.json",edition=geo?"都道府県編":era?"時代区分編":pm?"歴代内閣総理大臣編":"遺跡・古墳・寺院編";
 let quests=[],index=-1,selected=new Set(),ready=false;
 const dateInput=s=>{const d=new Date(s);return s&&Number.isFinite(+d)?new Date(+d+9*3600000).toISOString().slice(0,16):""};
 const dateISO=s=>{if(!s)return null;const t=Date.parse(s+":00+09:00");return Number.isFinite(t)?new Date(t).toISOString():null};
@@ -11,7 +11,7 @@ function state(q){if(!q?.enabled)return ["停止中","off"];const now=Date.now()
 function statePreview(){const [label,kind]=state({enabled:$("#enabled").checked,start:dateISO($("#start").value),end:dateISO($("#end").value)});$("#questState").textContent=label;$("#questState").dataset.state=kind}
 function selectList(){ $("#questSelect").innerHTML=quests.length?quests.map((q,i)=>'<option value="'+i+'">'+esc(q.title||"名称未設定")+'（'+state(q)[0]+'）</option>').join(""):'<option value="-1">クエストなし</option>';$("#questSelect").value=index;$("#questSelect").disabled=!ready||!quests.length; }
 function show(){const q=quests[index];$("#editArea").hidden=!q;$("#qid").value=q?.id||"";$("#title").value=q?.title||"";$("#start").value=dateInput(q?.start);$("#end").value=dateInput(q?.end);$("#enabled").checked=!!q?.enabled;selected=new Set(q?.ids||[]);$("#filter").value="";$("#kind").value="";statePreview();list();selectList()}
-function filtered(){const s=$("#filter").value.trim(),kind=$("#kind").value;return unique.map(d=>data.find(x=>x.name===d.name&&selected.has(x.id))||d).filter(d=>(!kind||(pm?d.section===kind:d.kind===kind))&&(!s||[d.name,d.note,d.reading,d.prefecture,d.section].join(" ").includes(s)))}
+function filtered(){const s=$("#filter").value.trim(),kind=$("#kind").value;return unique.map(d=>data.find(x=>x.name===d.name&&selected.has(x.id))||d).filter(d=>(!kind||((pm||era)?d.section===kind:d.kind===kind))&&(!s||[d.name,d.note,d.reading,d.prefecture,d.section].join(" ").includes(s)))}
 function list(){const rows=filtered();$("#list").innerHTML=rows.length?rows.map(d=>'<label><input type="checkbox" value="'+d.id+'" '+(selected.has(d.id)?"checked":"")+'><span>'+esc(d.name)+'<small>'+esc(d.section)+'</small></span></label>').join(""):'<p class="teacher-list-empty">該当する語句がありません</p>';$("#selectedCount").textContent=selected.size+"問選択中"}
 function write(){
  $("#json").value="【日本史】暗記討伐 Ver.3 の緊急クエストを下記の設定で更新し、公開してください。"+edition+"の history-quiz-v3/"+questFile+" のみを変更し、他の編・バージョン・問題データは変更しないでください。\n\n"+JSON.stringify({quests},null,2);

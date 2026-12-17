@@ -93,7 +93,7 @@ window.Review=(()=>{
    const due=!entry.confirmed&&oldTypes.length>0;
    const wrong=rec?.wrong>0&&!rec.mastered;
    // In a due item, a different pattern is picked whenever possible.
-   const activeTypes=window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature","reading"];
+   const activeTypes=window.ANKI_EDITION.basic==="geo"?["name","feature","period","reading"]:window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature","reading"];
    const formats=due?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
    out.push({d,priority:wrong?0:due?1:entry.confirmed?3:2,formats,random:Math.random()});
   }
@@ -141,6 +141,7 @@ window.Review=(()=>{
   ][Math.max(0,Math.min(5,tier))], [metal,light,dark,robe,magic]=P;
   const O="#171720",ink="#24232d",skin="#e6b172",skinL="#ffdbad",skinD="#b37a58",white="#f5ede1";
   // New editions supply their own art key and artist-authored renderer. Never identify a generic sprite as Michizane.
+  if(["ino","hakuseki"].includes(character?.art)&&window.ForestArt){window.ForestArt.scholar(canvas,tier,character,P);return}
   if(character?.art==="hara"){drawHara(r,poly,tier,metal,light,dark,robe,magic);return}
   if(character?.art!=="michizane"){r(24,8,16,15,metal);r(19,23,26,15,dark);r(12,38,40,16,metal);return}
   // Each new form changes the silhouette and regalia, not just the frame color.

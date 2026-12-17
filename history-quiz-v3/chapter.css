@@ -93,3 +93,35 @@ body[data-theme="prime"] .answer.small{font-size:clamp(16px,1.6vw,18px);line-hei
  body[data-theme="prime"] .panel:has(.order-item) .answer .ansbody{white-space:normal;line-height:1.4}
 }
 @media(max-width:359px){body[data-theme="prime"] .order-item{font-size:17px}}
+
+/* The beginner forests use bright, original pixel scenery and distinct green/gold chapter colors. */
+body[data-theme="forest"],body[data-theme="forest-time"]{background-color:#1e483b;background-image:radial-gradient(ellipse at 50% 10%,#668f63 0%,#315b48 46%,#1d4035 100%)}
+body[data-theme="forest-time"]{background-color:#433e2d;background-image:radial-gradient(ellipse at 50% 10%,#969060 0%,#5d6545 46%,#384536 100%)}
+body[data-theme^="forest"] .game-header{border-color:#d3dba3;background:#223b35}
+body[data-theme^="forest"] .masthead{background:linear-gradient(105deg,#213e35,#3e6650,#213e35);border-color:#94ad7c}
+body[data-theme="forest-time"] .masthead{background:linear-gradient(105deg,#41472c,#716445,#41472c)}
+body[data-theme^="forest"] .masthead .brandmark{background:#407e54;border-color:#c8d69a}
+body[data-theme="forest-time"] .masthead .brandmark{background:#8c713d}
+body[data-theme^="forest"] .game-nav{background:#294b3f;border-color:#9aaf80}
+body[data-theme^="forest"] .game-nav .nav.active{background:#4c7350;color:#fff5bc;border-color:#e9e79a}
+body[data-theme="forest-time"] .game-nav{background:#4b563b}
+body[data-theme^="forest"] .shell{background:#2b4d3e;border-color:#b5c898;box-shadow:0 4px 0 #173329,0 10px 32px #162a2180}
+body[data-theme="forest-time"] .shell{background:#48513b;border-color:#d7c28c}
+body[data-theme^="forest"] .panel{background:#fbfbee}
+body[data-theme^="forest"] .panel .primary{background:#39734b;border-color:#285337;box-shadow:0 4px 0 #285337}
+body[data-theme^="forest"] .panel .primary:hover{background:#2e6340}
+body[data-theme="forest-time"] .panel .primary{background:#826037;border-color:#594626;box-shadow:0 4px 0 #594626}
+body[data-theme^="forest"] .arena:before{background:linear-gradient(180deg,#1c392c9e 0%,transparent 33%,#1b382c20 51%,#1b332bd9 80%,#182f27f5 100%)}
+body[data-theme^="forest"] .arenahead{background:#1c392cbd}
+body[data-theme^="forest"] .stage{background:#233b32d9;border-color:#82a181}
+body[data-theme^="forest"] .stage.current{background:#506e48;border-color:#e6e2a6;color:#fff3b7}
+body[data-theme^="forest"] .study-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body[data-theme="forest-time"] .order-item{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:clamp(17px,2vw,23px);line-height:1.45}
+body[data-theme="forest-time"] .order-item+.order-item{border-top:1px solid #e5dfd1}
+body[data-theme="forest-time"] .order-letter{display:grid;place-items:center;flex:none;width:26px;height:26px;font-size:16px;border:1px solid #a6a679;background:#eeedcd;color:#4a5b3d;border-radius:2px}
+body[data-theme="forest-time"] .question:has(.order-item){gap:3px;margin-bottom:8px;min-height:0}
+@media(max-width:980px){body[data-theme^="forest"] .arena:before{background:linear-gradient(90deg,#1d362c23,#1c382ca0 48%,#1c382cdc 100%),linear-gradient(0deg,#1c382ce0,transparent 64%)}}
+@media(min-width:360px) and (max-width:640px){
+ body[data-theme="forest-time"] .panel:has(.order-item) .options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ body[data-theme="forest-time"] .panel:has(.order-item) .answer{font-size:15px;gap:5px;padding:8px 7px;min-height:52px}
+}

@@ -14,7 +14,7 @@ assert.ok(t.html().includes("編を選ぶ")&&t.html().includes("すべての称�
 assert.ok(t.html().includes('href="sites-temples.html"'));
 assert.equal(db.get("anki-tobatsu-v2"),old);
 const newSave=JSON.parse(db.get("anki-tobatsu-v3:sites-temples"));assert.equal(newSave.history.length,1);assert.equal(Object.keys(newSave.cards).length,3);
-t.run('changeView("allcards")');assert.ok(t.html().includes("すべての称号")&&t.html().includes("遺跡・古墳・寺院編")&&t.html().includes("全知天魔王 前岡先生"));
+t.run('changeView("allcards")');assert.ok(t.html().includes("すべての称号")&&t.html().includes("遺跡・古墳・寺院編")&&t.html().includes("史跡守護王 前岡先生"));
 t.run('changeView("title")');assert.ok(t.html().includes("編を選ぶ"));
 // Simulate a future registered chapter with its own saved quest card; it must never leak into the active chapter.
 const b=runtime();

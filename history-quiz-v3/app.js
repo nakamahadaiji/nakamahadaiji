@@ -24,7 +24,7 @@ const ENEMIES={
   {name:"古代の龍",body:"#a54441",light:"#f39865",dark:"#602b36",eye:"#ffc955"}
  ]
 };
-const challengeEnemyFor=(edition=window.ANKI_EDITION)=>({name:"前岡先生",title:"全知天魔王",art:"scholar",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb",...edition.challengeEnemy});
+const challengeEnemyFor=(edition=window.ANKI_EDITION)=>({name:"前岡先生",title:"歴史の魔王",art:"scholar",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb",...edition.challengeEnemy});
 const CHALLENGE_ENEMY=challengeEnemyFor();
 const enemiesFor=(edition=window.ANKI_EDITION)=>edition.mobEnemies||ENEMIES;
 const stagesFor=(d,edition=window.ANKI_EDITION)=>enemiesFor(edition)[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));

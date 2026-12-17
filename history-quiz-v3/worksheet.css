@@ -42,3 +42,13 @@ body.worksheet-open> :not(.worksheet-view){display:none!important}
  .ws-sheet:last-child{break-after:auto;page-break-after:auto}
  .ws-questions>li,.ws-answers>li{break-inside:avoid;page-break-inside:avoid}
 }
+
+/* On-screen controls only; the A4 print layout remains unchanged. */
+@media screen and (max-width:640px){
+ .personal-print-action{padding:12px 13px}
+ .personal-print-action>span:first-child{min-width:0}
+ .personal-print-action strong{font-size:16px;line-height:1.4}
+ .personal-print-action small{font-size:13px;line-height:1.4}
+ .ws-toolbar .ws-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr)}
+ .ws-toolbar .ws-actions button{white-space:normal;line-height:1.35;padding:9px 5px;font-size:14px}
+}

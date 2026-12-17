@@ -10,7 +10,7 @@ window.Worksheet=(()=>{
    if(!x||!allowed.has(x.t))continue;
    const d=DATA.find(a=>a.id===x.id);if(!d)continue;
    const difficulty=modes.has(x.diff)?x.diff:"hard";
-   const q=window.ANKI_EDITION.id==="prime-ministers"&&window.PrimeQuiz.validSpec(d,x.t,x.spec,DATA)?x.spec:questionSpec(d,x.t,difficulty);
+   const q=x.spec&&window.ANKI_EDITION.id==="prime-ministers"?x.spec:questionSpec(d,x.t,difficulty);
    const key=d.id+"|"+x.t+"|"+q.answer;
    if(seen.has(key))continue;
    seen.add(key);out.push({...q,d,t:x.t,n:out.length+1});

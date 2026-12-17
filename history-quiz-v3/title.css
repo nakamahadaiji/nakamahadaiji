@@ -78,3 +78,17 @@
 .edition-tile.theme-prime:hover{background:linear-gradient(112deg,#2b5072,#467f96 64%,#2d516f);border-color:#ffe6a2}
 .edition-tile.theme-prime h3{text-shadow:1px 2px 0 #172f48}
 .edition-tile.theme-prime .edition-go{box-shadow:0 3px #183449}
+
+/* Match the spacing of both chapter buttons, regardless of theme. */
+.edition-tile.theme-prime{margin-top:0}
+.edition-tile-copy{flex:1;min-width:0}
+.edition-tile h3{word-break:auto-phrase;overflow-wrap:anywhere}
+.edition-go{min-height:44px}
+@media(max-width:640px){
+ .title-page main[data-screen="title"]{width:calc(100% - 24px)}
+ .edition-grid{gap:12px}
+ .edition-tile{min-height:94px}
+ .edition-tile h3{line-height:1.4}
+ .all-titles-button{gap:12px}
+ .title-card-copy strong{line-height:1.4}
+}

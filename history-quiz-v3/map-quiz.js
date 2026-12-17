@@ -3,6 +3,12 @@
 window.JapanTouch=(()=>{
  const map=window.JAPAN_MAP;
  const regions=[["all","日本全体",1,47],["north","北海道・東北",1,7],["kanto","関東",8,14],["chubu","中部",15,23],["kinki","近畿",24,30],["west","中国・四国",31,39],["kyushu","九州",40,46],["okinawa","沖縄",47,47]];
+ const zoomLabel=key=>regions.find(r=>r[0]===key)?.[1]||"自由拡大";
+ function syncZoomLabel(key){
+  const label=document.querySelector("#map-zoom-label");if(label)label.textContent=zoomLabel(key);
+  document.querySelector("#map-zoom")?.setAttribute?.("aria-label","地方別に拡大："+zoomLabel(key));
+  document.querySelectorAll("[data-map-region]").forEach(opt=>opt.setAttribute("aria-selected",String(opt.dataset.mapRegion===key)));
+ }
  const world=[224,-12,788,884],clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const same=(a,b)=>a.length===b.length&&a.every((n,i)=>Math.abs(n-b[i])<.001);
  function bounds(key){
@@ -41,7 +47,7 @@ window.JapanTouch=(()=>{
  function zoom(key,g){
   const el=svg(); if(!el?.getBoundingClientRect)return;
   g.mapZoom=key;const r=el.getBoundingClientRect();setView(g,fit(bounds(key),r.width,r.height),el);
-  const select=document.querySelector("#map-zoom");if(select)select.value=key;
+  syncZoomLabel(key);
  }
  function relative(g,el,px,py){
   const r=el.getBoundingClientRect(),b=current(g,el);
@@ -54,7 +60,7 @@ window.JapanTouch=(()=>{
   const w=clamp(b[2]/factor,m[2]/12,m[2]),h=w/m[2]*m[3];
   const x=p[0]-(newX-r.left)/r.width*w,y=p[1]-(newY-r.top)/r.height*h;
   setView(g,[x,y,w,h],el);
-  g.mapZoom="custom";const select=document.querySelector("#map-zoom");if(select)select.value="custom";
+  g.mapZoom="custom";syncZoomLabel("custom");
  }
  function control(action,g){
   if(action==="reset"){zoom("all",g);return}
@@ -74,7 +80,7 @@ window.JapanTouch=(()=>{
   const atlas='<defs><linearGradient id="map-land-idle" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f8f3df"/><stop offset="100%" stop-color="#e9e8d1"/></linearGradient><linearGradient id="map-land-active" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c4d79d"/><stop offset="100%" stop-color="#9ebd78"/></linearGradient><linearGradient id="map-land-selected" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffe2a1"/><stop offset="100%" stop-color="#f4bd59"/></linearGradient></defs><rect class="map-inset" x="230" y="30" width="264" height="175" rx="8" aria-hidden="true"/>';
   const compass='<g class="map-compass" aria-hidden="true" transform="translate(366 357)"><circle r="27" class="compass-ring"/><path d="M0 -20 8 0 0 20 -8 0Z" class="compass-body"/><path d="M0 -20 8 0 0 -2 -8 0Z" class="compass-north"/><path d="M-20 0H-11M11 0H20" class="compass-tick"/><text x="0" y="-33" text-anchor="middle">北</text></g>';
   const buttons='<div class="map-zoom-actions"><button class="map-zoom-button" type="button" data-map-action="out" aria-label="縮小"><span class="map-sign map-minus" aria-hidden="true"></span></button><button class="map-zoom-button" type="button" data-map-action="in" aria-label="拡大"><span class="map-sign map-plus" aria-hidden="true"></span></button><button class="map-zoom-button map-reset" type="button" data-map-action="reset" aria-label="日本全体に戻す">全国</button></div>';
-  return '<div class="map-quiz"><div class="map-tools"><div class="map-select-wrap"><select id="map-zoom" aria-label="地方別に拡大">'+regions.map(([key,label])=>'<option value="'+key+'" '+((g.mapZoom||"all")===key?'selected':'')+'>'+label+'</option>').join("")+'<option value="custom" '+(g.mapZoom==="custom"?'selected':'')+' disabled>自由拡大</option></select></div>'+buttons+'<span id="map-scale" class="map-scale">100%</span></div><div class="map-stage"><svg xmlns="http://www.w3.org/2000/svg" id="quiz-map" viewBox="'+(g.mapView||bounds(g.mapZoom)).join(" ")+'" aria-label="日本の都道府県地図">'+atlas+compass+'<g class="map-land">'+paths+'</g></svg><div class="map-guide">'+desc+'</div></div><div class="map-caption"><span>沖縄は別枠・一部離島省略</span><span>2本指・ドラッグで拡大／移動</span></div></div>';
+  return '<div class="map-quiz"><div class="map-tools"><div class="map-select-wrap"><button id="map-zoom" type="button" class="map-zoom-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="map-region-list" aria-label="地方別に拡大：'+zoomLabel(g.mapZoom||"all")+'"><span id="map-zoom-label">'+zoomLabel(g.mapZoom||"all")+'</span><span class="map-chevron" aria-hidden="true"></span></button><div id="map-region-list" class="map-region-list" role="listbox" aria-label="拡大する地方" hidden>'+regions.map(([key,label])=>'<div class="map-region-option" role="option" tabindex="-1" data-map-region="'+key+'" aria-selected="'+((g.mapZoom||"all")===key)+'">'+label+'<span class="map-option-check" aria-hidden="true"></span></div>').join("")+'</div></div>'+buttons+'<span id="map-scale" class="map-scale">100%</span></div><div class="map-stage"><svg xmlns="http://www.w3.org/2000/svg" id="quiz-map" viewBox="'+(g.mapView||bounds(g.mapZoom)).join(" ")+'" aria-label="日本の都道府県地図">'+atlas+compass+'<g class="map-land">'+paths+'</g></svg><div class="map-guide">'+desc+'</div></div><div class="map-caption"><span>沖縄は別枠・一部離島省略</span><span>2本指・ドラッグで拡大／移動</span></div></div>';
  }
  function select(code,g){
   const i=g.q.opts.findIndex(o=>o.code===code);if(i<0||g.answered)return;
@@ -89,9 +95,51 @@ window.JapanTouch=(()=>{
   const b=document.querySelector("#map-confirm");if(b)b.disabled=arr.length!==g.q.required;
   const count=document.querySelector("#map-count");if(count)count.textContent=arr.length+" / "+g.q.required+" 選択";
  }
+ // A page-rendered list avoids OS-native select font overrides. It supports keyboard and touch.
+ function bindMenu(g){
+  const trigger=document.querySelector("#map-zoom"),list=document.querySelector("#map-region-list");
+  if(!trigger?.addEventListener||!list)return;
+  const wrap=trigger.parentElement,options=Array.from(list.querySelectorAll("[data-map-region]"));
+  function close(restore=false){list.hidden=true;trigger.setAttribute("aria-expanded","false");if(restore)trigger.focus()}
+  function open(){
+   if(!list.hidden)return;
+   const rect=trigger.getBoundingClientRect(),vh=window.visualViewport?.height||window.innerHeight;
+   const below=vh-rect.bottom-10,above=rect.top-10,up=below<Math.min(352,above)&&above>below;
+   wrap.classList.toggle("map-menu-up",up);
+   list.style.maxHeight=Math.max(90,Math.min(354,up?above:below))+"px";
+   list.hidden=false;trigger.setAttribute("aria-expanded","true");
+   const item=options.find(o=>o.dataset.mapRegion===g.mapZoom)||options[0];
+   item?.focus({preventScroll:true});if(item)list.scrollTop=Math.max(0,item.offsetTop-list.clientHeight+item.offsetHeight+4);
+  }
+  function choose(opt){if(!opt)return;zoom(opt.dataset.mapRegion,g);close(true)}
+  trigger.addEventListener("click",()=>{if(list.hidden)open();else close()});
+  trigger.addEventListener("keydown",e=>{
+   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();open()}
+   else if(e.key==="Escape"&&!list.hidden){e.preventDefault();close(true)}
+  });
+  list.addEventListener("click",e=>choose(e.target.closest("[data-map-region]")));
+  list.addEventListener("keydown",e=>{
+   const i=options.indexOf(document.activeElement);
+   if(e.key==="Escape"){e.preventDefault();close(true)}
+   else if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(options[i])}
+   else if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){
+    e.preventDefault();const j=e.key==="Home"?0:e.key==="End"?options.length-1:clamp(i+(e.key==="ArrowDown"?1:-1),0,options.length-1);
+    options[j]?.focus({preventScroll:true});options[j]?.scrollIntoView({block:"nearest"});
+   }else if(e.key==="Tab"){close(true)}
+  });
+  wrap.addEventListener("focusout",e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))close()});
+  // Prevent app-level answer/advance shortcuts from firing when using any zoom control.
+  wrap.closest(".map-tools")?.addEventListener("keydown",e=>e.stopPropagation());
+ }
+ document.addEventListener("pointerdown",e=>{
+  const trigger=document.querySelector("#map-zoom"),list=document.querySelector("#map-region-list");
+  if(!trigger?.parentElement||!list||list.hidden||trigger.parentElement.contains(e.target))return;
+  list.hidden=true;trigger.setAttribute("aria-expanded","false");
+ });
  // Pointer events unify mouse, pen, and touch. Drag and pinch never submit an answer.
  function bind(g){
   const el=svg();if(!el?.addEventListener||!el.getBoundingClientRect)return;
+  bindMenu(g);
   const r=el.getBoundingClientRect(),saved=g.mapView;setView(g,saved?fit(saved,r.width,r.height):fit(bounds(g.mapZoom),r.width,r.height),el);
   const pointers=new Map();let dragged=false,startCode=0,start=null;
   const point=e=>({x:e.clientX,y:e.clientY});
@@ -115,7 +163,7 @@ window.JapanTouch=(()=>{
    }else if(dragged&&pointers.size===1){
     const b=current(g,el),r=el.getBoundingClientRect();
     const next=[b[0]-(p.x-old.x)/r.width*b[2],b[1]-(p.y-old.y)/r.height*b[3],b[2],b[3]];
-    setView(g,next,el);g.mapZoom="custom";const select=document.querySelector("#map-zoom");if(select)select.value="custom";
+    setView(g,next,el);g.mapZoom="custom";syncZoomLabel("custom");
    }
    pointers.set(e.pointerId,p);
   });

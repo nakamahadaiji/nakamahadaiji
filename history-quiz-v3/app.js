@@ -645,7 +645,6 @@ document.addEventListener("click",e=>{
  if(b.dataset.libRange){libraryRange=b.dataset.libRange;library()}
  if(b.dataset.libStar!==undefined){starFilter=Number(b.dataset.libStar);library()}
 });
-document.addEventListener("change",e=>{if(e.target.id==="map-zoom"&&game?.q?.map){window.JapanTouch.zoom(e.target.value,game)}});
 document.addEventListener("input",e=>{if(e.target.id==="search"){search=e.target.value;updateList()}});
 document.addEventListener("keydown",e=>{
  if(view!=="battle"||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;

@@ -1,5 +1,7 @@
 "use strict";
 const DATA=window.PRINT_DATA;
+const IS_PM=window.ANKI_EDITION.id==="prime-ministers";
+const PM_RANGES=[["all","全部ミックス"],["meiji","明治"],["prewar","大正・昭和戦前"],["postwar","戦後・現代"]];
 const $=s=>document.querySelector(s);
 const app=$("#app");
 const STAGES=[
@@ -23,7 +25,7 @@ const ENEMIES={
 const CHALLENGE_ENEMY={name:"前岡先生",title:"全知天魔王",body:"#aa7e32",light:"#f7d77a",dark:"#72501e",eye:"#fff5bb"};
 const stagesFor=d=>ENEMIES[d].map((enemy,i)=>({...enemy,hp:STAGES[i].hp}));
 const DIFF={easy:{label:"易しい",stars:3,lives:5,sub:"★★★のみ・ふりがな"},normal:{label:"ふつう",stars:2,lives:4,sub:"★★以上・ヒント可"},hard:{label:"難しい",stars:1,lives:3,sub:"すべて・ヒントなし"}};
-const TYPES={name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
+const TYPES=IS_PM?{name:"人物",feature:"出来事",order:"内閣の順序",eventOrder:"出来事の順序"}:{name:"名称",pref:"所在地",period:"時期",feature:"特徴",reading:"読み方"};
 const TYPE_KEYS=Object.keys(TYPES);
 const ambiguousName=d=>DATA.filter(x=>x.name===d.name).length>1;
 // Challenge uses one entry per distinct printed term, including one random row for a name listed twice.
@@ -55,11 +57,11 @@ function challengeDeck(){
  });
 }
 const unique=(a,key)=>[...new Map(a.map(o=>[key(o),o])).values()];
-const category=(d)=>d.kind==="寺院"?"寺院":d.name.includes("古墳")||d.name==="吉見百穴"?"古墳":"遺跡";
-const inRange=(d,r)=>r==="all"||r==="temple"&&d.kind==="寺院"||r==="site"&&d.kind==="遺跡・古墳"||r==="arch"&&category(d)==="遺跡"||r==="tomb"&&category(d)==="古墳"||r==="review"&&missed().some(x=>x.id===d.id);
+const category=(d)=>IS_PM?d.section:d.kind==="寺院"?"寺院":d.name.includes("古墳")||d.name==="吉見百穴"?"古墳":"遺跡";
+const inRange=(d,r)=>r==="all"||IS_PM&&(r==="meiji"&&d.section==="明治"||r==="prewar"&&d.section==="大正・昭和戦前"||r==="postwar"&&d.section==="戦後・現代"||r==="review"&&missed().some(x=>x.id===d.id))||r==="temple"&&d.kind==="寺院"||r==="site"&&d.kind==="遺跡・古墳"||r==="arch"&&category(d)==="遺跡"||r==="tomb"&&category(d)==="古墳"||r==="review"&&missed().some(x=>x.id===d.id);
 const pool=()=>diff==="oni"?DATA:DATA.filter(d=>inRange(d,range)&&d.stars>=DIFF[diff].stars);
 const stars=d=>"★".repeat(d.stars)+"☆".repeat(3-d.stars);
-const periodText=d=>d.kind==="寺院"?d.period:d.section+(d.period==="旧石器"?"":"・"+d.period.replace("※",""));
+const periodText=d=>IS_PM?d.period:d.kind==="寺院"?d.period:d.section+(d.period==="旧石器"?"":"・"+d.period.replace("※",""));
 const quizPeriod=d=>game.diff==="easy"&&d.kind!=="寺院"?d.section:periodText(d);
 const showReading=()=>game?.diff==="easy"||game?.hint;
 const niceName=(d,reading=false)=>esc(d.name)+(reading?'<span class="reading">'+esc(d.reading)+'</span>':"");
@@ -203,7 +205,7 @@ function home(){
  const oni=diff==="oni",count=oni?challengeTotal:pool().length,resume=oni&&!!stats.challengeRun;
  const difficulties=[...Object.entries(DIFF).map(([k,x])=>[k,x.label,x.sub]),["oni","鬼","全"+challengeTotal+"問・前岡先生"]];
  const counter=resume?'<strong>'+stats.challengeRun.attempts+'</strong> / '+challengeTotal+' 問':'<strong>'+count+'</strong> '+(oni?'問':'項目');
- app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
+ app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",IS_PM?PM_RANGES:[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
  drawEnemy(oni?2:0,oni?"challenge":diff);window.paintChapterScene?.(oni?"challenge":diff,0);V2.homeExtras();
 }
 function distractors(d,t,correct){
@@ -224,6 +226,7 @@ function distractors(d,t,correct){
  return unique(candidates,val).slice(0,3).map(x=>({text:val(x),reading:t==="name"?x.reading:"",id:x.id}));
 }
 function questionSpec(d,t,difficulty){
+ if(IS_PM)return window.PrimeQuiz.make(d,t,difficulty,DATA,{range:"all"});
  // Rows that share one site name span two periods; include the relevant printed feature if asking period.
  let label="",prompt="",answer="";
  if(t==="name"){label="この特徴に当てはまる名称は？";prompt=d.note;answer=d.name}
@@ -234,6 +237,7 @@ function questionSpec(d,t,difficulty){
  return {label,prompt,answer};
 }
 function makeQuestion(d,t){
+ if(IS_PM){const chosen=game.quest?DATA.filter(x=>game.quest.ids.includes(x.id)):game.review?null:game.source;if(game.quest&&chosen.length<4&&(t==="order"||t==="eventOrder"))t=shuffle(["name","feature"])[0];return window.PrimeQuiz.make(d,t,game.diff,DATA,{range:game.range,source:chosen,challenge:game.challenge});}
  const {label,prompt,answer}=questionSpec(d,t,game.diff);
  const ds=distractors(d,t,answer);
  if(ds.length<3)throw Error("not enough answers");
@@ -271,14 +275,14 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
 }
 function battle(){
  const g=game,q=g.q,d=q.d,show=showReading(),ending=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.lives===0||g.hp===0&&g.stage===2;
- const showNameReading=show&&q.t!=="name"&&q.t!=="reading";
- const question=esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'');
+ const showNameReading=show&&!q.orderItems&&q.t!=="name"&&q.t!=="reading";
+ const question=q.orderItems?q.orderItems.map((item,i)=>'<div class="order-item"><span class="order-letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(item.text)+(show&&item.reading?'<span class="reading">'+esc(item.reading)+'</span>':"")+'</span></div>').join(""):esc(q.prompt)+(showNameReading?'<span class="reading">'+esc(d.reading)+'</span>':'');
  const options=q.opts.map((a,i)=>{
   let cl=g.answered?(a.correct?" correct":i===g.selected?" wrong":" dim"):"";
   return '<button class="answer '+(q.t==="feature"?"small":"")+cl+'" data-answer="'+i+'" '+(g.answered?"disabled":"")+'><span class="num">'+(i+1)+'</span><span class="ansbody">'+esc(a.text)+(q.t==="name"&&show&&a.reading?'<span class="reading">'+esc(a.reading)+'</span>':'')+'</span></button>'
  }).join("");
- const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact"><strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
- app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
+ const feedback=g.answered?'<div class="feedback"><div class="feedbackhead"><span class="resultmark '+(g.lastCorrect?'':'fail')+'">'+(g.lastCorrect?(g.hp===0?"撃破！":"正解！　1ダメージ"):(g.challenge||g.quest||g.review?"不正解":"不正解　体力 −1"))+'</span></div><div class="fact">'+(IS_PM&&q.orderItems?'<strong>正しい順序</strong><br>'+esc(q.context):'<strong>'+niceName(d,false)+'</strong>　'+esc(d.reading)+'<br>'+(IS_PM?esc(d.note):esc(d.prefecture)+' ／ '+esc(periodText(d))+'<br>'+esc(d.note)))+'</div><div class="footline"><span class="tag">'+(g.attempts?Math.round(g.correct/g.attempts*100):0)+'% 正答率</span><button class="primary" id="next">'+(ending?"結果を見る":!g.challenge&&!g.quest&&!g.review&&g.hp===0?"次の敵へ":"次の問題")+'</button></div></div>':'<div class="game-toolbar"><button id="quit" class="linkbtn">'+(g.challenge?"中断する":"バトルを終了")+'</button></div>';
+ app.innerHTML='<div class="shell">'+arena(g.stage,g.hp)+'<section class="panel"><div class="quizhead"><div class="questnum">問題 <strong>'+String(g.qNumber).padStart(2,"0")+'</strong></div><div><span class="tag">'+esc(category(d))+'</span><span class="tag">'+esc(g.quest?"緊急":g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label)+'</span></div></div><div class="qtype">'+esc(q.label)+'</div><div class="question '+(q.prompt.length>25?'small':'')+'">'+question+'</div><div class="hint-row">'+(g.diff==="normal"&&!g.answered&&q.t!=="reading"&&q.t!=="eventOrder"&&!g.hint?'<button class="hint" id="hint">ふりがなヒント</button>':g.hint?'<span class="muted">ヒント表示中</span>':'')+'</div><div class="options">'+options+'</div>'+feedback+'</section></div>';
  drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.review?"review":g.diff,g.stage);
 }
 function answer(i){
@@ -288,8 +292,8 @@ function answer(i){
  g.answered=true;g.selected=i;g.attempts++;g.lastCorrect=correct;
  const rec=stats.records[q.d.id]||{right:0,wrong:0,mastered:false};
  if(correct){g.correct++;g.streak++;g.score+=100+Math.min(g.streak-1,5)*20;g.hp--;rec.right++;if(g.review)rec.mastered=true}
- else{g.streak=0;if(!g.challenge&&!g.quest&&!g.review)g.lives--;rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now()}}
- rec.updatedAt=Date.now();stats.records[q.d.id]=rec;if(!correct||!g.hint)Review.record(stats,q.d,q.t,correct,g.review&&!g.hint,rec.updatedAt);g.results.push({id:q.d.id,t:q.t,correct});if(g.challenge)saveChallenge();else save();render();
+ else{g.streak=0;if(!g.challenge&&!g.quest&&!g.review)g.lives--;rec.wrong++;rec.mastered=false;rec.lastMiss={t:q.t,diff:g.diff,at:Date.now(),...(IS_PM?{spec:window.PrimeQuiz.snapshot(q)}:{})}}
+ rec.updatedAt=Date.now();stats.records[q.d.id]=rec;if(!correct||!g.hint)Review.record(stats,q.d,q.t,correct,g.review&&!g.hint,rec.updatedAt);g.results.push({id:q.d.id,t:q.t,correct,...(IS_PM?{spec:window.PrimeQuiz.snapshot(q)}:{})});if(g.challenge)saveChallenge();else save();render();
  if(correct){const box=$("#enemybox");box.classList.add(g.hp===0?"defeat":"hit");const hit=document.createElement("span");hit.className="damage";hit.textContent="−1";box.appendChild(hit)}
  else $("#arena").classList.add("shake");
  $("#next")?.focus({preventScroll:true});
@@ -366,7 +370,7 @@ function drawResultBoss(canvas,tier){
 function challengeResult(g){
  const v=challengeGrade(g);
  const theme='--result-accent:'+v.accent+';--result-dark:'+v.dark+';--result-label:'+v.label+';--result-ink:'+v.ink;
- app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～遺跡・古墳・寺院編～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
+ app.innerHTML='<section class="challenge-result-screen"><article class="result-receipt '+(v.perfect?'perfect':'')+'" style="'+theme+'" aria-label="チャレンジ成績"><header class="receipt-head"><span class="receipt-brand">【日本史】暗記討伐<span class="receipt-edition">～'+esc(window.ANKI_EDITION.title)+'～</span></span><strong>チャレンジ成績</strong></header><div class="receipt-boss"><div class="receipt-title">'+v.status+'</div><div class="receipt-bossname">全知天魔王 前岡先生</div><canvas id="resultBoss" width="64" height="64" aria-label="'+v.status+'の前岡先生のドット絵"></canvas><div class="receipt-dialogue">「'+v.line+'」</div></div><div class="receipt-score">'+(v.perfect?'<div class="perfect-label">全問正解</div>':'')+'<div class="receipt-number"><b>'+v.correct+'</b><span> / '+v.total+' 問正解</span></div><div class="receipt-metrics"><div><span>正答率</span><strong>'+v.percent+'<small>%</small></strong></div><div><span>不正解</span><strong>'+v.wrong+'<small>問</small></strong></div><div><span>得点</span><strong>'+v.score+'</strong></div></div>'+(g.newBest?'<div class="receipt-best">最高得点更新</div>':'')+'</div></article><div class="receipt-actions"><button class="primary" id="saveResult">成績画像を保存</button><div class="receipt-nav"><button class="secondary" id="again">もう一度挑戦</button><button class="secondary" id="toReview">間違いを復習</button><button class="secondary" id="backHome">設定に戻る</button></div></div></section>';
  drawResultBoss($("#resultBoss"),v.tier);
 }
 function saveResultImage(){
@@ -377,7 +381,7 @@ function saveResultImage(){
  const text=(value,x,y,size,color,weight=900,align="center")=>{c.fillStyle=color;c.textAlign=align;c.textBaseline="middle";c.font=weight+' '+size+'px "Noto Sans JP", sans-serif';c.fillText(value,x,y)};
  r(0,0,720,910,"#f7f4ee");r(0,0,720,75,"#202528");r(0,75,720,391,v.dark);r(0,75,720,7,v.accent);
  text("【日本史】暗記討伐",28,24,23,"#f4f0e6",900,"left");
- text("～遺跡・古墳・寺院編～",28,51,19,"#e4e1d7",700,"left");
+ text("～"+window.ANKI_EDITION.title+"～",28,51,19,"#e4e1d7",700,"left");
  text("チャレンジ成績",692,38,27,"#fff",900,"right");
  text(v.status,360,125,35,v.label);text("全知天魔王 前岡先生",360,169,22,v.accent,700);
  c.imageSmoothingEnabled=false;c.drawImage($("#resultBoss"),232,184,256,256);
@@ -404,20 +408,21 @@ function result(){
 }
 function record(d,review=false){
  const rec=stats.records[d.id];
- return '<article class="record"><div class="meta"><span>'+esc(category(d))+'</span><span>'+esc(periodText(d))+'</span><span>'+esc(d.prefecture)+'</span><span class="stars">'+stars(d)+'</span></div><h3>'+niceName(d,true)+'</h3><p>'+esc(d.note)+'</p>'+(review?'<div class="recbottom"><span class="muted">誤答 '+(rec?.wrong||0)+'回</span><button data-mastered="'+d.id+'">覚えた</button></div>':'')+'</article>';
+ return '<article class="record"><div class="meta"><span>'+esc(category(d))+'</span><span>'+esc(periodText(d))+'</span><span>'+esc(IS_PM?"第"+d.number+"代":d.prefecture)+'</span><span class="stars">'+stars(d)+'</span></div><h3>'+niceName(d,true)+'</h3><p>'+esc(d.note)+'</p>'+(review?'<div class="recbottom"><span class="muted">誤答 '+(rec?.wrong||0)+'回</span><button data-mastered="'+d.id+'">覚えた</button></div>':'')+'</article>';
 }
 function studyTabs(active){
  const items=[["library","覚えること"],["review","間違い復習"],["history","成績"],["prints","プリントPDF"]];
  return '<div class="study-tabs" aria-label="学習メニュー">'+items.map(([id,label])=>'<button data-view="'+id+'" class="'+(active===id?"selected":"")+'" aria-current="'+(active===id?"page":"false")+'">'+label+'</button>').join("")+'</div>';
 }
 function prints(){
- app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
+ if(IS_PM){app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>歴代内閣総理大臣編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/prime-ministers.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>歴代内閣総理大臣一覧</strong><span class="study-print-arrow">›</span></a></div></section>';return}
+ app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
 }
 function review(){
  const list=missed(),canReview=Review.candidates(stats).length>0;app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!canReview?"disabled":"")+'>復習バトル</button></div>'+window.Worksheet.entry(list.length)+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>誤答なし</strong>'+(canReview?"正解した問題も復習できます。":"バトルで間違えた問題がここに表示されます。")+'</div>')+'</div>';
 }
 function library(){
- app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>覚えること</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="寺院・遺跡名、都道府県、特徴で検索" value="'+esc(search)+'"><div class="chips">'+[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]].map(([k,v])=>'<button data-lib-range="'+k+'" aria-pressed="'+(libraryRange===k)+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" aria-pressed="'+(starFilter===k)+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
+ app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>覚えること</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="'+(IS_PM?"首相名・出来事で検索":"寺院・遺跡名、都道府県、特徴で検索")+'" value="'+esc(search)+'"><div class="chips">'+(IS_PM?PM_RANGES:[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]]).map(([k,v])=>'<button data-lib-range="'+k+'" aria-pressed="'+(libraryRange===k)+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" aria-pressed="'+(starFilter===k)+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
 }
 function updateList(){
  const s=search.trim().toLowerCase();

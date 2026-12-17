@@ -51,3 +51,19 @@ body[data-edition] .panel .primary:disabled{box-shadow:none}
 }
 
 body[data-edition] .arena[data-scene="review"]{--scene-accent:#f9d1de;--scene-line:#aa8ba8}
+/* Modern-history chapter: navy stone, brass and brick. Same controls and contrast. */
+body[data-theme="prime"]{background-color:#162437;background-image:radial-gradient(ellipse at 50% 12%,#48556c 0%,#1d2c41 45%,#101a28 100%)}
+body[data-theme="prime"] .game-header{border-color:#d9b17a}
+body[data-theme="prime"] .masthead{background:linear-gradient(110deg,#152235,#263d53,#152235)}
+body[data-theme="prime"] .masthead .brandmark{background:#315c79}
+body[data-theme="prime"] .game-nav{background:#20334a}
+body[data-theme="prime"] .game-nav .nav.active{background:#39566b;color:#ffe7ab}
+body[data-theme="prime"] .shell{background:#20344a;border-color:#bea06e}
+body[data-theme="prime"] .panel .primary{background:#275c79;border-color:#16394d;box-shadow:0 4px 0 #16394d}
+body[data-theme="prime"] .panel .primary:hover{background:#1d4a65}
+body[data-theme="prime"] .question{gap:5px}
+body[data-theme="prime"] .order-item{display:flex;align-items:flex-start;gap:10px;font-size:clamp(16px,2vw,23px);line-height:1.45}
+body[data-theme="prime"] .order-letter{display:grid;place-items:center;flex:none;width:27px;height:27px;border:1px solid #ae9871;background:#f2e7d2;color:#384b5a;font-size:16px}
+body[data-theme="prime"] .order-item .reading{font-size:12px}
+body[data-theme="prime"] .answer.small{font-size:clamp(15px,1.6vw,18px)}
+@media(max-width:600px){body[data-theme="prime"] .order-item{font-size:17px}body[data-theme="prime"] .order-letter{width:25px;height:25px}}

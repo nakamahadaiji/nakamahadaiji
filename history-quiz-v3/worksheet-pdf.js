@@ -75,7 +75,7 @@ window.WorksheetPDF=(()=>{
     text(q.n,M,y,11,900);
     const x=M+26,w=WIDTH-26;
     y=wrap(q.answer+(q.t==="name"?"（"+q.d.reading+"）":""),x,y,w,11.5,900,16);
-    y=wrap(q.t==="name"?q.d.prefecture+" ／ "+periodText(q.d):q.d.name,x,y+1,w,9.5,700,14);
+    y=wrap(q.context||(edition==="歴代内閣総理大臣編"?q.d.name+" ／ "+q.d.note:q.t==="name"?q.d.prefecture+" ／ "+periodText(q.d):q.d.name),x,y+1,w,9.5,700,14);
     line(x,y+3,W-M,y+3,.4,"#bbb");y+=11;
     if(y>H-M+4)throw Error("answer page overflow");
    }

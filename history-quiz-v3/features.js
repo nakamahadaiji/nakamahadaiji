@@ -73,7 +73,7 @@ const V2=(()=>{
  function recordFinish(g){
   if(g.attempts<=0||g.savedV2)return;g.savedV2=true;
   const full=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.win||g.lives===0;
-  const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:EDITION,wrongQuestions:(g.results||[]).filter(x=>!x.correct).map(x=>({id:x.id,t:x.t,diff:g.diff}))};
+  const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:EDITION,wrongQuestions:(g.results||[]).filter(x=>!x.correct).map(x=>({id:x.id,t:x.t,diff:g.diff,...(x.spec?{spec:x.spec}:{})}))};
   stats.history=uniqHistory([r,...stats.history]);g.awards=[];
   const previous=Review.current(stats,ACTIVE);
   const earned=g.quest?(g.win&&full?[cardDef(r)]:[]):g.review?[]:earnedStandard(r);
@@ -124,7 +124,7 @@ const V2=(()=>{
  function renderCard(d,r,i,sample=false,edition=ACTIVE,options={}){
   const locked=!r,rank=rankClass[d.rank]||"gold";
   const source=r&&r.mode!==d.mode?(r.mode==="oni"?"鬼":r.title):"";
-  const scope=r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"";
+  const scope=({meiji:"明治",prewar:"大正・昭和戦前",postwar:"戦後・現代"}[r?.range])|| (r?.range==="temple"?"寺院のみ":r?.range==="site"?"遺跡・古墳のみ":"");
   const memory=d.mode==="memory",concealed=memory&&locked&&d.tier>0&&!sample;
   const enemyName=memory?d.character.name:d.mode==="oni"?CHALLENGE_ENEMY.title+" "+CHALLENGE_ENEMY.name:ENEMIES[d.mode==="quest"?"hard":d.mode]?.[d.enemy||2]?.name||"";
   const name=concealed?"？？？":d.title;
@@ -189,7 +189,7 @@ const V2=(()=>{
  }
  function titleHome(){
   const groups=allGroups(),got=groups.reduce((n,g)=>n+g.got,0),total=groups.reduce((n,g)=>n+g.catalog.length,0);
-  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="全知天魔王 前岡先生"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+groups.map(g=>'<a class="edition-tile" href="'+esc(g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>鬼：全'+g.edition.total+'問　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'</div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button><p class="title-playtime">推奨プレイ時間10分</p></div>';
+  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="全知天魔王 前岡先生"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+groups.map(g=>'<a class="edition-tile theme-'+esc(g.edition.theme)+'" href="'+esc(g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>鬼：全'+g.edition.total+'問　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'</div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button><p class="title-playtime">推奨プレイ時間10分</p></div>';
   titleLandscape($("#title-landscape"));drawEnemy(0,"easy",$("#title-minion"));drawEnemy(2,"hard",$("#title-dragon"));drawEnemy(2,"challenge",$("#title-boss"));
  }
  function allCollection(){
@@ -221,7 +221,7 @@ const V2=(()=>{
  async function refreshQuests(){
   if(fetching)return fetching;
   fetching=(async()=>{try{
-   const response=await fetch("quests.json?check="+Math.floor(Date.now()/15000),{cache:"no-store"});if(!response.ok)throw Error("quest");const raw=await response.json();
+   const response=await fetch((window.ANKI_ASSET_BASE||"")+(ACTIVE.questFile||"quests.json")+"?check="+Math.floor(Date.now()/15000),{cache:"no-store"});if(!response.ok)throw Error("quest");const raw=await response.json();
    available=normalizeQuests(raw);loaded=true;questError=false;
   }catch{questError=true}
   finally{fetching=null}

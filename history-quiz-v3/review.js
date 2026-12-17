@@ -1,12 +1,12 @@
 "use strict";
 // Independent per-edition review records and original scholar pixel art.
 window.Review=(()=>{
- const types=["name","pref","period","feature","reading"], day=t=>new Date(t+32400000).toISOString().slice(0,10);
+ const types=["name","pref","period","feature","reading","order","eventOrder"], day=t=>new Date(t+32400000).toISOString().slice(0,10);
  const stamp=t=>Number.isFinite(t)&&t>0&&t<8640000000000000-32400000?t:0;
  const ranks=[["bronze","銅",.10,"学問の門弟"],["silver","銀",.25,"記憶の探究者"],["gold","金",.50,"知識の守護者"],["platinum","白金",.75,"叡智の継承者"],["rainbow","虹",1,"天智学聖"]];
  function defs(edition){
   if(!edition.reviewCharacter)return [];
-  return ranks.map(([key,rank,threshold,title],tier)=>({id:"review:"+key,title,rank,threshold,tier,mode:"memory",level:"復習",condition:"定着 "+Math.ceil(edition.total*threshold)+"語",character:edition.reviewCharacter}));
+  return ranks.map(([key,rank,threshold,title],tier)=>({id:"review:"+key,title:tier===4?edition.reviewCharacter.epithet||title:title,rank,threshold,tier,mode:"memory",level:"復習",condition:"定着 "+Math.ceil(edition.total*threshold)+"語",character:edition.reviewCharacter}));
  }
  // A secret variant never adds a sixth rarity; it only appears after both existing goals.
  function secretDef(edition){
@@ -93,13 +93,38 @@ window.Review=(()=>{
    const due=!entry.confirmed&&oldTypes.length>0;
    const wrong=rec?.wrong>0&&!rec.mastered;
    // In a due item, a different pattern is picked whenever possible.
-   const formats=due?types.filter(t=>oldTypes.some(old=>old!==t)):wrong&&types.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:types;
+   const activeTypes=window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature","reading"];
+   const formats=due?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
    out.push({d,priority:wrong?0:due?1:entry.confirmed?3:2,formats,random:Math.random()});
   }
   return out.sort((a,b)=>a.priority-b.priority||a.random-b.random);
  }
  function deck(profile){
   return candidates(profile).slice(0,10).map(({d,formats})=>({id:d.id,t:formats[Math.floor(Math.random()*formats.length)]}));
+ }
+ function drawHara(r,poly,tier,metal,light,dark,robe,magic){
+  // Original 64px historical-character-inspired sprite; progression changes suit, insignia and aura.
+  const O="#18202b",skin="#dfad83",skinL="#f3cda8",hair="#2b2c31",white="#fff6dd";
+  if(tier>=1)for(const [x,y] of [[8,14],[54,13],[4,32],[58,31],[13,6],[48,4]]){r(x,y,3,3,magic);if(tier>=3){r(x+1,y-2,1,7,light);r(x-2,y+1,7,1,light)}}
+  if(tier>=3){poly(magic,[[4,39],[15,12],[18,38],[31,56],[48,36],[50,12],[61,39],[52,56],[10,56]]);poly(robe,[[9,42],[16,20],[24,44],[32,53],[42,44],[48,20],[55,42],[51,55],[12,55]])}
+  if(tier>=4){r(16,4,32,3,metal);r(13,8,38,2,light);r(27,0,10,3,light);r(12,11,2,16,magic);r(50,11,2,16,magic)}
+  // Suit silhouette.
+  poly(O,[[14,57],[14,36],[22,30],[42,30],[50,36],[50,57],[43,61],[21,61]]);
+  r(17,38,30,19,robe);r(22,34,20,25,dark);
+  poly(white,[[24,32],[40,32],[36,51],[32,55],[28,51]]);poly(metal,[[28,36],[36,36],[34,40],[36,52],[32,56],[28,52],[30,40]]);
+  poly(robe,[[18,37],[25,32],[30,47],[24,50],[18,45]]);poly(robe,[[46,37],[39,32],[34,47],[40,50],[46,45]]);
+  r(21,34,2,21,tier>=2?metal:dark);r(41,34,2,21,tier>=2?metal:dark);
+  // Face, combed hair, moustache.
+  r(21,11,22,4,O);r(18,15,28,17,O);r(22,32,20,3,O);r(21,19,22,12,skin);r(24,15,16,17,skinL);
+  r(20,14,24,6,hair);r(21,11,20,4,hair);r(23,12,13,2,"#62616a");r(21,17,4,9,hair);r(40,17,3,9,hair);
+  r(26,22,3,2,O);r(35,22,3,2,O);r(31,24,2,3,skin);r(27,27,10,2,hair);r(29,30,6,1,"#8a5649");
+  r(28,33,8,2,skin);r(25,58,6,4,O);r(35,58,6,4,O);
+  // Document, insignia, academy regalia.
+  r(9,43,14,12,O);r(10,44,12,10,tier>=2?light:"#e9ddbe");r(12,46,8,1,dark);r(12,49,8,1,dark);r(18,52,3,2,skin);
+  if(tier>=1){r(41,37,4,5,metal);r(42,38,2,2,light)}
+  if(tier>=2){r(43,43,9,8,O);r(44,44,7,6,metal);r(46,45,3,3,light)}
+  if(tier>=4){r(12,35,6,3,light);r(46,35,6,3,light);for(let i=0;i<4;i++)r(8+i*15,59,3,2,magic)}
+  if(tier===5){poly(light,[[28,7],[28,2],[32,0],[36,2],[36,7]]);r(30,4,4,3,metal)}
  }
  function draw(canvas,tier=0,character=window.ANKI_EDITION.reviewCharacter){
   if(!canvas)return;
@@ -116,6 +141,7 @@ window.Review=(()=>{
   ][Math.max(0,Math.min(5,tier))], [metal,light,dark,robe,magic]=P;
   const O="#171720",ink="#24232d",skin="#e6b172",skinL="#ffdbad",skinD="#b37a58",white="#f5ede1";
   // New editions supply their own art key and artist-authored renderer. Never identify a generic sprite as Michizane.
+  if(character?.art==="hara"){drawHara(r,poly,tier,metal,light,dark,robe,magic);return}
   if(character?.art!=="michizane"){r(24,8,16,15,metal);r(19,23,26,15,dark);r(12,38,40,16,metal);return}
   // Each new form changes the silhouette and regalia, not just the frame color.
   if(tier>=3){

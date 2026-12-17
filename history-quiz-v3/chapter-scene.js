@@ -18,6 +18,24 @@ window.paintChapterScene=(difficulty,stage=0)=>{
  const c=canvas.getContext("2d"),w=240,h=260,P=palette;
  const r=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
  const poly=(color,points)=>{c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+ if(theme==="prime"){
+  // Original fantasy parliament plaza. Decorative architecture, not a historical reconstruction.
+  const colors={easy:["#263d59","#3d6378","#829ba4"],normal:["#14293f","#34526d","#a8775f"],hard:["#252030","#71434c","#d09257"],challenge:["#101a35","#35325e","#ad5f65"],review:["#1b3446","#42736c","#e4b785"],quest:["#1b343a","#36776c","#b0a764"]}[difficulty];
+  colors.forEach((color,i)=>r(0,i*60,240,61,color));r(0,180,240,80,"#172537");
+  const sun=colors[2],cx=182,cy=62;for(let dy=-24;dy<=24;dy++){const dx=Math.floor(Math.sqrt(576-dy*dy));r(cx-dx,cy+dy,dx*2+1,1,"#f1cb8b")}
+  for(let i=0;i<60;i++)r((i*73+19)%240,(i*31+11)%108,i%6===0?2:1,1,"#d9eddd90");
+  // Layered stone parliament, central stepped tower, lit windows, brick arcade.
+  r(7,124,226,55,"#203044");r(16,110,208,10,"#243549");r(16,120,208,5,"#9a8278");
+  for(let x=20;x<221;x+=16){r(x,132,8,27,"#172434");r(x+2,135,4,10,"#bf9b65");r(x-2,162,12,3,"#a17d71")}
+  r(92,83,56,92,"#3b4a5b");r(99,69,42,14,"#26384d");r(104,58,32,11,"#35495e");r(116,48,8,10,"#26374d");
+  poly("#293a51",[[88,90],[120,74],[152,90]]);r(89,90,62,4,"#c0a78a");r(96,95,48,54,"#4b5c6b");
+  for(let x=100;x<145;x+=12){r(x,100,5,32,"#d3b18a");r(x+1,100,2,32,"#f2d29c")}
+  r(115,143,10,22,"#182537");for(let i=0;i<6;i++)r(91-i*4,166+i*3,58+i*8,3,i%2?"#a59080":"#6a7986");
+  poly("#293c4c",[[0,184],[240,184],[240,260],[0,260]]);for(let y=192;y<260;y+=12)r(0,y,240,1,"#67767d");
+  for(const x of [23,217]){r(x-1,125,3,64,"#172732");r(x-7,124,15,4,"#172732");r(x-5,113,11,11,"#d0a76b");r(x-3,115,7,7,"#ffe7a2");r(x-5,110,11,3,"#172732");r(x-6,187,14,3,"#172732")}
+  for(let i=0;i<22;i++){let x=(49*i+13)%240,y=125+(i*23+stage*13)%94;r(x,y,1+(i%4===0),1,"#eac88a")}
+  return;
+ }
  // Stepped sky, far-off sun/moon and layered hills.
  P.sky.forEach((col,i)=>r(0,i*35,w,36,col));r(0,175,w,85,P.near);
  const cx=difficulty==="easy"?49:162,cy=66,radius=difficulty==="challenge"?35:29;

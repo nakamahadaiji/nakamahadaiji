@@ -74,3 +74,7 @@
  .edition-go{min-height:42px}
  .title-playtime{font-size:12px;margin-top:18px;padding-bottom:env(safe-area-inset-bottom,0px)}
 }
+.edition-tile.theme-prime{margin-top:12px;border-color:#d7bc81;background:linear-gradient(112deg,#213d60,#376b85 64%,#213f58);box-shadow:0 5px 0 #172c43}
+.edition-tile.theme-prime:hover{background:linear-gradient(112deg,#2b5072,#467f96 64%,#2d516f);border-color:#ffe6a2}
+.edition-tile.theme-prime h3{text-shadow:1px 2px 0 #172f48}
+.edition-tile.theme-prime .edition-go{box-shadow:0 3px #183449}

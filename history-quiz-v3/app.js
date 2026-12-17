@@ -446,6 +446,7 @@ function drawEnemy(n,difficulty=game?.challenge?"challenge":game?.diff||diff,can
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  if(difficulty==="challenge"){
   if(s.art==="statesman"){drawStatesmanSprite(canvas);return}
+  if(s.art==="site-guardian"){drawSiteGuardianSprite(canvas);return}
   // Original 48px teacher-boss character. Gold-trimmed academic robe, crown, red bow tie and book.
   const O="#16171e",G="#d3a440",GL="#ffe29a",GD="#8d5c22",HAIR="#24232c",HAIRL="#41404a",SKIN="#e4a875",SKINL="#ffcf9f",SKIND="#ad6e53",CAPE="#7f2639",CAPEL="#b3414b",COAT="#30303d",COATL="#555464",WHITE="#f5e9d1";
   // Golden rays behind the teacher.
@@ -788,6 +789,116 @@ function challengeGrade(g){
  const kind="result"+tier;if(!BOSS_DIALOGUE[kind].includes(g.bossResult))g.bossResult=pickBossDialogue(kind);
  return {...CHALLENGE_RESULTS[tier],line:g.bossResult,tier,percent:String(Math.round(fraction*1000)/10),correct:g.correct,wrong:challengeTotal-g.correct,total:challengeTotal,score:g.score.toLocaleString("ja-JP"),perfect:g.correct===challengeTotal};
 }
+// The original 48px archaeological guardian: bronze mirror, jade pendant,
+// gilt crown, tiered temple-roof staff, and stone-and-jade ceremonial robes.
+// This is a fictional game character, not a reconstruction of an historical person.
+function drawSiteGuardianSprite(canvas,tier=0){
+ if(!canvas)return;
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
+ const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ // Integer scanlines keep diagonals deliberately pixel-stepped rather than antialiased.
+ const poly=(col,points)=>{
+  for(let y=Math.min(...points.map(p=>p[1]));y<Math.max(...points.map(p=>p[1]));y++){
+   const xs=[];for(let i=0;i<points.length;i++){const [x1,y1]=points[i],[x2,y2]=points[(i+1)%points.length];if((y1<=y+.5&&y2>y+.5)||(y2<=y+.5&&y1>y+.5))xs.push(x1+(y+.5-y1)*(x2-x1)/(y2-y1))}
+   xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2){const a=Math.ceil(xs[i]-.5),b=Math.ceil(xs[i+1]-.5);if(b>a)r(a,y,b-a,1,col)}
+  }
+ };
+ const O="#151e25",D="#203e41",J="#34706b",JL="#56a49a",JD="#2d555b",G="#b88838",GL="#f4d27d",GD="#745024",B="#8eae9e",BL="#ccddc2",BD="#4c6663",R="#812e38",RL="#b84f4b",RD="#4e2934",S="#e0a778",SL="#f7cc9f",SD="#a96d57",H="#27303a",HL="#53616a",W="#fff3d9",M="#88e1bf",MD="#348f81";
+ const spark=(x,y)=>{r(x+1,y,1,5,GL);r(x-1,y+2,5,1,GL);r(x+1,y+2,1,1,W)};
+ // Small bronze-gold ritual sparks around the undefeated silhouette.
+ if(tier===0){spark(3,6);spark(42,3);spark(2,18);spark(45,26);r(11,4,2,2,G);r(44,37,2,2,G)}
+ // Wide, stepped ceremonial robe with crimson lining and weathered stone-green borders.
+ poly(O,[[13,22],[34,22],[38,29],[41,39],[45,43],[39,45],[9,45],[3,43],[8,39],[10,28]]);
+ poly(RD,[[14,24],[33,24],[36,30],[40,40],[43,43],[35,44],[13,44],[5,43],[9,40],[12,30]]);
+ poly(R,[[13,25],[17,25],[13,40],[7,42],[9,35]]);
+ poly(R,[[31,25],[35,25],[38,35],[41,42],[35,40]]);
+ poly(JD,[[16,22],[32,22],[35,30],[33,39],[30,44],[18,44],[14,39],[13,30]]);
+ poly(J,[[17,23],[31,23],[33,30],[31,38],[28,43],[19,43],[16,38],[15,30]]);
+ r(16,28,2,10,JL);r(30,28,2,10,D);r(18,40,12,2,D);
+ // Stepped stone shoulder plates evoke tiled eaves; gold-riveted lamellar edges.
+ poly(O,[[10,23],[19,22],[21,25],[18,29],[8,29],[7,27]]);
+ poly(BD,[[11,24],[19,23],[19,25],[17,28],[9,28],[9,26]]);
+ r(11,24,7,1,BL);r(9,26,9,1,B);r(9,28,8,1,G);
+ poly(O,[[29,22],[38,23],[41,27],[40,29],[30,29],[27,25]]);
+ poly(BD,[[29,23],[37,24],[39,26],[39,28],[31,28],[29,25]]);
+ r(30,24,7,1,BL);r(30,26,9,1,B);r(31,28,8,1,G);
+ // Collar and necklace: stone-cloth edging, central curved magatama.
+ poly(O,[[17,23],[22,24],[26,24],[31,23],[30,28],[24,31],[18,28]]);
+ r(18,24,4,2,BL);r(26,24,4,2,BL);r(21,26,6,2,B);r(20,28,8,1,GD);
+ r(22,28,4,1,MD);r(21,29,2,3,MD);r(22,29,3,2,M);r(24,30,2,2,M);r(23,32,2,1,MD);
+ r(24,29,1,1,W);r(22,30,1,1,D);
+ // Gold-trimmed obi with a small, clearly defined keyhole-tomb emblem.
+ r(16,34,16,8,O);r(17,35,14,6,D);r(17,35,14,1,G);r(17,40,14,1,G);
+ r(18,36,2,4,JD);r(28,36,2,4,JD);r(23,35,2,1,GL);r(22,36,4,2,GL);
+ r(23,38,2,1,G);r(22,39,4,1,G);r(21,40,6,1,GL);
+ // Dark cloth shoes, restrained rim light.
+ r(15,43,8,5,O);r(25,43,8,5,O);r(16,44,6,3,D);r(26,44,6,3,D);r(16,44,4,1,B);r(26,44,4,1,B);
+ // Familiar human face, dark swept hair and ears.
+ r(16,7,16,17,O);r(14,11,20,10,O);r(15,12,2,8,SD);r(31,12,2,8,SD);
+ r(17,8,14,15,S);r(18,10,11,11,SL);r(20,22,8,2,SD);
+ r(16,7,16,6,H);r(16,10,3,6,H);r(29,10,3,6,H);r(18,7,10,2,HL);r(19,9,7,2,H);r(19,11,2,2,H);
+ // Fictitious gilt-bronze crown with winglike profiles and a jade bead.
+ if(tier<4){
+  poly(O,[[12,10],[12,4],[16,6],[16,1],[20,4],[23,0],[26,0],[29,4],[33,1],[33,6],[37,4],[37,10],[32,11],[16,11]]);
+  poly(GD,[[13,9],[13,6],[17,8],[17,3],[20,6],[24,1],[28,6],[32,3],[32,8],[36,6],[36,9],[31,10],[17,10]]);
+  r(17,8,15,2,G);r(17,8,15,1,GL);r(18,4,1,4,GL);r(30,4,1,4,GL);
+  r(23,2,2,5,GL);r(21,6,6,3,G);r(23,6,3,3,MD);r(24,6,1,2,M);r(15,6,1,2,GL);r(34,6,1,2,GL);
+ }else{r(17,6,13,3,H);r(19,6,9,1,HL)}
+ // Score-dependent expressions stay recognisable even in tiny card art.
+ const eye=(x)=>{r(x,15,3,2,O);r(x+1,15,1,1,W)};
+ if(tier===0){r(19,13,4,1,O);r(25,13,4,1,O);eye(19);eye(26);r(21,20,6,1,O);r(22,21,4,1,W)}
+ else if(tier===1){r(19,13,4,1,O);r(25,13,4,1,O);eye(19);eye(26);r(22,20,5,1,O)}
+ else if(tier===2){r(19,14,3,1,O);r(22,13,1,1,O);r(25,13,1,1,O);r(26,14,3,1,O);eye(19);eye(26);r(21,21,6,1,O)}
+ else if(tier<5){r(18,15,5,3,W);r(25,15,5,3,W);r(20,16,2,2,O);r(26,16,2,2,O);r(19,13,4,1,O);r(25,13,4,1,O);r(22,19,4,3,O);r(23,21,2,1,RL)}
+ else {for(const x of [19,26]){r(x,14,1,1,O);r(x+2,14,1,1,O);r(x+1,15,1,1,O);r(x,16,1,1,O);r(x+2,16,1,1,O)}r(22,19,4,3,O);r(23,21,2,1,RL)}
+ r(23,17,2,2,SD);
+ if(tier>0&&tier<5){r(32,13,2,4,"#6fcce4");r(33,14,1,2,"#def9ff");if(tier>=3){r(14,15,2,4,"#6fcce4");r(15,16,1,2,"#def9ff")}}
+ // Left hand and a decorated bronze mirror: oxidised rim, concentric ring, central boss.
+ r(11,29,7,9,O);r(12,30,5,7,J);r(12,31,3,4,S);
+ poly(O,[[4,25],[12,25],[16,29],[16,36],[12,40],[4,40],[0,36],[0,29]]);
+ poly(GD,[[5,26],[11,26],[15,30],[15,35],[11,39],[5,39],[1,35],[1,30]]);
+ poly(BD,[[5,27],[11,27],[14,30],[14,35],[11,38],[5,38],[2,35],[2,30]]);
+ poly(B,[[5,28],[10,28],[13,31],[13,34],[10,37],[5,37],[3,34],[3,31]]);
+ poly(JD,[[6,30],[10,30],[12,32],[12,34],[10,36],[6,36],[4,34],[4,32]]);
+ for(const [x,y] of [[5,28],[10,28],[3,31],[12,31],[3,35],[12,35],[5,37],[10,37]])r(x,y,1,1,GL);
+ r(7,31,3,3,GD);r(7,31,2,2,GL);r(8,33,1,1,G);r(2,30,1,4,BL);
+ // Right sleeve and hand. The staff's finial repeats the stepped roofs of a pagoda.
+ r(33,27,7,10,O);r(34,28,5,8,J);r(34,29,5,1,BL);r(37,28,4,5,SL);
+ if(tier<5){
+  r(40,16,3,28,O);r(41,17,1,26,G);r(40,26,2,1,GL);
+  r(40,6,3,11,O);r(41,7,1,10,GL);r(41,3,1,3,GL);r(40,5,3,2,G);
+  for(const [y,w] of [[8,5],[12,7],[16,11]]){
+   const x=41-Math.floor(w/2);poly(O,[[41,y-2],[x,y+1],[x+w,y+1],[41,y-2]]);
+   r(x,y,w,2,GD);r(x+1,y,w-2,1,GL);r(x+1,y+2,w-2,1,JD);
+  }
+  r(39,28,4,3,SL);r(40,31,2,1,S);
+ }
+}
+function drawSiteGuardianResult(canvas,tier){
+ if(!canvas)return;
+ const base=document.createElement("canvas");base.width=48;base.height=48;drawSiteGuardianSprite(base,tier);
+ const c=canvas.getContext("2d");c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
+ const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const star=(x,y,col)=>{r(x+2,y,2,6,col);r(x,y+2,6,2,col);r(x+2,y+2,2,2,"#fff3d9")};
+ const pose=[{x:32,y:32,a:0},{x:32,y:33,a:0},{x:33,y:34,a:-.07},{x:33,y:35,a:-.18},{x:34,y:35,a:-.34},{x:32,y:37,a:-Math.PI/2}][Math.max(0,Math.min(5,tier))];
+ r(10,58,44,3,"#141b20");r(15,61,34,1,"#141b20");
+ c.save();c.translate(pose.x,pose.y);c.rotate(pose.a);c.drawImage(base,-24,-24);c.restore();
+ if(tier===0){star(3,11,"#efcd7b");star(53,9,"#efcd7b")}
+ if(tier===1){r(50,13,2,4,"#6fcce4")}
+ if(tier===2||tier===3){r(49,7,2,5,"#edc77b");r(53,12,3,2,"#edc77b");if(tier===3)r(50,16,2,4,"#edc77b")}
+ if(tier>=4){
+  // Fallen bronze crown and dizzy stars; no injury or blood.
+  r(4,54,17,6,"#151e25");r(5,55,15,4,"#b88838");r(6,51,2,5,"#f4d27d");r(11,49,3,7,"#f4d27d");r(17,51,2,5,"#f4d27d");r(11,55,4,3,"#348f81");r(12,55,1,2,"#88e1bf");
+  star(5,10,"#efcd7b");star(16,6,"#efcd7b");
+ }
+ if(tier===5){
+  star(28,10,"#efcd7b");r(39,13,3,2,"#efcd7b");
+  // Staff has fallen beside the guardian.
+  r(42,55,19,3,"#151e25");r(43,56,17,1,"#b88838");
+  r(57,52,4,8,"#151e25");r(58,53,2,6,"#34706b");r(60,54,2,4,"#f4d27d");
+ }
+}
+
 // The prime-minister chapter has its own 48px original pixel-art teacher.
 // A Meiji-inspired statesman in a formal tailcoat, silk hat, sash and seal.
 function drawStatesmanSprite(canvas,tier=0){
@@ -860,6 +971,7 @@ function drawStatesmanResult(canvas,tier){
 function drawResultBoss(canvas,tier,edition=window.ANKI_EDITION){
  if(!canvas)return;
  if(challengeEnemyFor(edition).art==="statesman"){drawStatesmanResult(canvas,tier);return}
+ if(challengeEnemyFor(edition).art==="site-guardian"){drawSiteGuardianResult(canvas,tier);return}
  // Draw recognizably the same teacher, then modify expression and posture at each result tier.
  const base=document.createElement("canvas");base.width=48;base.height=48;
  drawEnemy(2,"challenge",base,edition);

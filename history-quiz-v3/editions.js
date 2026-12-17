@@ -1,7 +1,7 @@
 "use strict";
 // Add another entry when a new printed chapter is prepared. Each edition has an independent save.
 window.ANKI_EDITIONS = [
-  {id:"sites-temples", title:"遺跡・古墳・寺院編", path:"sites-temples.html", total:115, storageKey:"anki-tobatsu-v3:sites-temples", legacyKey:"anki-tobatsu-v2", legacyV1Key:"anki-tobatsu-v1", theme:"standard",questFile:"quests.json",challengeEnemy:{title:"史跡守護王",art:"scholar",cardTitles:{oni60:"史跡への挑戦者",oni80:"守護王を追い詰めし者",oni90:"守護王を凌ぐ者",oni100:"史跡守護王討伐者"}},reviewCharacter:{name:"菅原道真",epithet:"天智学聖",art:"michizane",secretTitle:"梅雷天神",intro:"宇多天皇のもとで894年に遣唐使の停止を建議し、901年に大宰府へ左遷された。"}},
+  {id:"sites-temples", title:"遺跡・古墳・寺院編", path:"sites-temples.html", total:115, storageKey:"anki-tobatsu-v3:sites-temples", legacyKey:"anki-tobatsu-v2", legacyV1Key:"anki-tobatsu-v1", theme:"standard",questFile:"quests.json",challengeEnemy:{title:"史跡守護王",art:"site-guardian",cardTitles:{oni60:"史跡への挑戦者",oni80:"守護王を追い詰めし者",oni90:"守護王を凌ぐ者",oni100:"史跡守護王討伐者"}},reviewCharacter:{name:"菅原道真",epithet:"天智学聖",art:"michizane",secretTitle:"梅雷天神",intro:"宇多天皇のもとで894年に遣唐使の停止を建議し、901年に大宰府へ左遷された。"}},
   {id:"prime-ministers",title:"歴代内閣総理大臣編",path:"prime-ministers.html",total:84,storageKey:"anki-tobatsu-v3:prime-ministers",theme:"prime",questFile:"prime-quests.json",
     mobEnemies:{
       easy:[{name:"文書こぞう",art:"scroll"},{name:"投票箱ミミック",art:"ballot"},{name:"新聞フクロウ",art:"news-owl"}],

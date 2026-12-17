@@ -50,4 +50,21 @@ for(const [correct,tier] of [[0,0],[46,1],[69,2],[92,3],[104,4],[115,5]]){
 }
 console.log("PASS: 300 original lines, all six grades, no repeats across simulated reload or deck boundary, stable opening and result, resume, first-question-only UI.");
 
+// Every grade has a unique portrait, and the new artwork is scoped to this edition.
+run(`{
+ const sites=ANKI_EDITIONS.find(e=>e.id==="sites-temples"),prime=ANKI_EDITIONS.find(e=>e.id==="prime-ministers");
+ if(sites.challengeEnemy.art!=="site-guardian"||prime.challengeEnemy.art!=="statesman")throw Error("art scope");
+ const make=(size)=>{const marks=[];const c={fillStyle:"",imageSmoothingEnabled:false,fillRect(...a){marks.push(["rect",...a,this.fillStyle])},clearRect(...a){marks.push(["clear",...a])},save(){marks.push(["save"])},restore(){marks.push(["restore"])},translate(...a){marks.push(["translate",...a])},rotate(...a){marks.push(["rotate",...a])},drawImage(b,...a){marks.push(["image",...a,...(b.marks||[])])}};return {width:size,height:size,marks,getContext:()=>c}};
+ const previous=document.createElement;document.createElement=()=>make(48);
+ try{
+  const battle=make(48),legacy=make(48),modern=make(48);drawEnemy(2,"challenge",battle,sites);drawEnemy(2,"challenge",legacy,{...sites,challengeEnemy:{...sites.challengeEnemy,art:"scholar"}});drawEnemy(2,"challenge",modern,prime);
+  if(JSON.stringify(battle.marks)===JSON.stringify(legacy.marks)||JSON.stringify(battle.marks)===JSON.stringify(modern.marks))throw Error("old sprite");
+  const portraits=[];
+  for(let tier=0;tier<6;tier++){const cv=make(64);drawResultBoss(cv,tier,sites);if(!cv.marks.some(m=>m[0]==="image"&&m.length>100))throw Error("empty portrait");portraits.push(JSON.stringify(cv.marks))}
+  if(new Set(portraits).size!==6)throw Error("duplicate portraits");
+  const pm=make(64),expected=make(64);drawResultBoss(pm,5,prime);drawStatesmanResult(expected,5);
+  if(JSON.stringify(pm.marks)!==JSON.stringify(expected.marks))throw Error("changed prime art");
+ }finally{document.createElement=previous}
+}`);
+console.log("PASS: original guardian artwork, six distinct result poses, unchanged prime illustration.");
 (async()=>{const now=Date.now();ctx.fetch=async()=>({ok:true,json:async()=>({quests:[{id:"test",title:"test quest",enabled:true,start:new Date(now-60000).toISOString(),end:new Date(now+600000).toISOString(),ids:[1,6,12]}]})});run('view="quests"');await run('V2.startQuest("test")');if(run('view')==="quests")await run('V2.startQuest("test")');assert.equal(run('game.quest.total'),3);run('for(let i=0;i<3;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');assert.equal(run('view'),'result');assert.ok(run('stats.cards["quest:test"]'));console.log("PASS: temporary quest, questions, result, limited card")})().catch(e=>{console.error(e);process.exitCode=1});

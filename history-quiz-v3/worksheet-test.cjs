@@ -4,10 +4,10 @@ const oldGrade={id:"old",at:1700000000000,mode:"hard",title:"難しい",edition:
 const db=new Map([["anki-tobatsu-v2",JSON.stringify({history:[oldGrade],cards:{hard:{record:oldGrade,earnedAt:oldGrade.at}},best:1800})]]);
 const old=db.get("anki-tobatsu-v2");
 function runtime(title=false){
- const el=new Map(),get=s=>{if(!el.has(s))el.set(s,element());return el.get(s)};
- const ctx={console,window:null,location:{pathname:title?"/history-quiz-v3/":"/history-quiz-v3/sites-temples.html"},document:{body:{dataset:title?{page:"title"}:{edition:"sites-temples"}},querySelector:get,querySelectorAll(){return []},createElement:element,addEventListener(){}},localStorage:{getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)},confirm:()=>true,alert(){},setInterval(){},setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>({quests:[]})}),crypto:require('crypto').webcrypto};ctx.window=ctx;ctx.scrollTo=()=>{};
+ const listeners=new Map(),el=new Map(),get=s=>{if(!el.has(s))el.set(s,element());return el.get(s)};
+ const ctx={console,window:null,location:{pathname:title?"/history-quiz-v3/":"/history-quiz-v3/sites-temples.html"},document:{body:{dataset:title?{page:"title"}:{edition:"sites-temples"}},querySelector:get,querySelectorAll(){return []},createElement:element,addEventListener(name,fn){if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn)}},localStorage:{getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)},confirm:()=>true,alert(){},setInterval(){},setTimeout,clearTimeout,fetch:async()=>({ok:true,json:async()=>({quests:[]})}),crypto:require('crypto').webcrypto};ctx.window=ctx;ctx.scrollTo=()=>{};
  vm.createContext(ctx);for(const name of ['editions.js','data.js','review.js','features.js','worksheet.js','app.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+name,'utf8'),ctx,{filename:name});
- return {ctx,run:s=>vm.runInContext(s,ctx),html:()=>get("#app").innerHTML};
+ return {ctx,dispatch:(name,event)=>{for(const fn of listeners.get(name)||[])fn(event)},run:s=>vm.runInContext(s,ctx),html:()=>get("#app").innerHTML};
 }
 const t=runtime(true);
 assert.ok(t.html().includes("編を選ぶ")&&t.html().includes("すべての称号"));
@@ -55,7 +55,11 @@ assert.equal(m.run('Review.defs({...window.ANKI_EDITION,reviewCharacter:{name:"�
 m.run('Review.record(stats,DATA[0],"name",true,false,testingDay1);Review.record(stats,DATA[0],"pref",true,true,testingDay1+60000)');
 assert.equal(m.run('Review.count(stats)'),0);
 m.run('Review.record(stats,DATA[0],"name",true,true,testingDay2)');
-assert.equal(m.run('Review.count(stats)'),1); // another format, different day
+assert.equal(m.run('Review.count(stats)'),0); // same format; alternate answer is still one minute too young
+m.run('Review.record(stats,DATA[0],"pref",true,true,testingDay2-1)');
+assert.equal(m.run('Review.count(stats)'),0); // one millisecond short
+m.run('Review.record(stats,DATA[0],"pref",true,true,testingDay2)');
+assert.equal(m.run('Review.count(stats)'),1); // another format, seven elapsed days
 m.run('Review.record(stats,DATA[0],"name",false,true,testingDay2+60000)');
 assert.equal(m.run('Review.count(stats)'),0);
 m.run('Review.record(stats,DATA[0],"name",true,true,testingDay2+120000);Review.record(stats,DATA[0],"pref",true,true,testingDay2+180000)');
@@ -86,7 +90,7 @@ assert.equal(m.run('game.reviewTotal'),1);
 const sameName=m.run('DATA.find(x=>DATA.filter(d=>d.name===x.name).length>1).name');
 m.run('stats=V2.defaultStats();const dup=DATA.filter(d=>d.name==='+JSON.stringify(sameName)+');Review.record(stats,dup[0],"name",true,false,testingDay1);Review.record(stats,dup[1],"feature",true,true,testingDay2)');
 assert.equal(m.run('Review.count(stats)'),1);
-console.log("PASS: review cards, 5 rarities, same character, 10-question limit, different-day/pattern mastery, correct-only review, merge, no card loss and 115 distinct terms.");
+console.log("PASS: review cards, 5 rarities, same character, 10-question limit, seven-day/pattern mastery, correct-only review, merge, no card loss and 115 distinct terms.");
 
 // Star-only presentation must apply to all card collections, including legacy saved quests.
 const stars=html=>[...html.matchAll(/aria-label="レア度 (\d) \/ 5"/g)].map(m=>Number(m[1]));
@@ -135,7 +139,7 @@ assert.equal(e.run('stats.history[0].full'),false);
 console.log("PASS: staged evolution, preserved prior cards, concealed future forms, both secret unlock orders, 80% boundary, no duplicated secret, separate edition policy, hinted evidence, navigation saves.");
 
 // A completed review session must award the secret immediately when the homework goal was already earned.
-e.run('stats=V2.sanitize({history:[oni80]});for(const d of DATA){stats.records[d.id]={right:1,wrong:0};Review.record(stats,d,"name",true,false,Date.parse("2026-12-01T09:00:00+09:00"));Review.record(stats,d,"pref",true,true,Date.parse("2026-12-02T09:00:00+09:00"))}');
+e.run('stats=V2.sanitize({history:[oni80]});for(const d of DATA){stats.records[d.id]={right:1,wrong:0};Review.record(stats,d,"name",true,false,Date.parse("2026-12-01T09:00:00+09:00"));Review.record(stats,d,"pref",true,true,Date.parse("2026-12-08T09:00:00+09:00"))}');
 assert.equal(e.run('Review.count(stats)'),115);
 e.run('startGame(true,false);for(let i=0;i<10;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');
 assert.equal(e.run('game.evolution.id'),'review:secret');
@@ -147,3 +151,29 @@ e.run('startGame(true,false);for(let i=0;i<10;i++){answer(game.q.opts.findIndex(
 assert.equal(e.run('game.awards.length'),0);
 assert.equal(e.run('game.evolution'),undefined);
 console.log("PASS: actual review finish grants all evolution forms and hidden variant once.");
+
+// New mastery criterion: calendar midnight alone never qualifies, old short confirmations
+// are reinterpreted, and an ordinary battle can't create the delayed confirmation.
+const z=runtime();
+z.run('stats=V2.defaultStats();const a=Date.parse("2026-12-01T23:59:00+09:00"), week=7*86400000;Review.record(stats,DATA[0],"name",true,false,a);Review.record(stats,DATA[0],"pref",true,true,a+120000)');
+assert.equal(z.run('Review.count(stats)'),0);
+z.run('Review.record(stats,DATA[0],"feature",true,false,a+week)');
+assert.equal(z.run('Review.count(stats)'),0);
+z.run('Review.record(stats,DATA[0],"pref",true,true,a+week)');
+assert.equal(z.run('Review.count(stats)'),1);
+assert.equal(z.run('Review.clean({"1":{wrong:0,right:{name:{first:a,last:a}},confirmed:{first:a,at:a+86400000}}})["1"].confirmed'),null);
+assert.equal(z.run('Review.clean({"1":{wrong:0,right:{name:{first:a,last:a}},confirmed:{first:a,at:a+week}}})["1"].confirmed.at'),z.run('a+week'));
+z.run('stats=V2.defaultStats();for(const d of DATA.slice(0,3))stats.records[d.id]={right:1,wrong:0};Review.record(stats,DATA[0],"name",true,false,a);Review.record(stats,DATA[1],"name",false,false,a);stats.records[DATA[1].id].wrong=1;Review.record(stats,DATA[2],"name",true,false,a+week-60000)');
+assert.equal(z.run('Review.candidates(stats,a+week)[0].d.id'),z.run('DATA[0].id'));
+assert.equal(z.run('Review.candidates(stats,a+week)[1].d.id'),z.run('DATA[1].id'));
+assert.equal(z.run('Review.candidates(stats,a+week)[0].formats.includes("name")'),false);
+z.run('changeView("collection")');assert.ok(z.html().includes('class="memory-help"')&&z.html().includes("7日以上"));
+const attrs=new Map(),classes=new Set();
+const help={closest:s=>s===".memory-help"?help:null,classList:{add:s=>classes.add(s),remove:s=>classes.delete(s)},setAttribute:(k,v)=>attrs.set(k,v),setPointerCapture(){}};
+const evt={target:help,button:0,pointerId:1,isPrimary:true,preventDefault(){}};
+const held=()=>classes.has("is-held");
+for(const release of ["pointerup","pointercancel","lostpointercapture","focusout"]){z.dispatch("pointerdown",evt);assert.ok(held());assert.equal(attrs.get("aria-expanded"),"true");z.dispatch(release,evt);assert.ok(!held());assert.equal(attrs.get("aria-expanded"),"false")}
+for(const key of [" ","Enter"]){z.dispatch("keydown",{...evt,key});assert.ok(held());z.dispatch("keyup",{...evt,key});assert.ok(!held())}
+z.dispatch("pointerdown",evt);assert.ok(held());z.ctx.document.hidden=true;z.dispatch("visibilitychange",evt);assert.ok(!held());
+z.run('changeView("allcards")');assert.ok(z.html().includes('memory-tip-sites-temples'));
+console.log("PASS: exact 168h threshold, review-only confirmation, previous short-confirmation migration, due priority and hold-only help (press, release, cancel, lost capture, focusout, keyboard, hidden).");

@@ -157,7 +157,7 @@ const V2=(()=>{
   };
   const current=Review.current(g.profile,g.edition),next=g.review.find(d=>!d.secret&&!g.profile.cards[d.id]);
   const count=Review.count(g.profile,g.edition);
-  const memory=g.review.length?'<section class="card-group evolution-group"><div class="card-group-head"><h3>復習進化 <small>'+esc(g.edition.reviewCharacter.name)+'</small></h3><span class="memory-count">定着 <b>'+count+'</b> / '+g.edition.total+'語</span></div><div class="evolution-track" role="progressbar" aria-label="定着した語句" aria-valuemin="0" aria-valuemax="'+g.edition.total+'" aria-valuenow="'+count+'"><span style="width:'+Math.min(100,100*count/g.edition.total)+'%"></span></div><div class="collect-grid evolution-grid">'+g.review.map(d=>render(d,{current:current?.id===d.id,next:next?.id===d.id})).join("")+'</div></section>':'';
+  const memory=g.review.length?'<section class="card-group evolution-group"><div class="card-group-head"><h3>復習進化 <small>'+esc(g.edition.reviewCharacter.name)+'</small></h3><span class="memory-count">定着 <span class="memory-help-wrap"><button type="button" class="memory-help" aria-label="定着の基準" aria-describedby="memory-tip-'+esc(g.edition.id)+'" aria-expanded="false">?</button><span class="memory-tip" id="memory-tip-'+esc(g.edition.id)+'" role="tooltip">ヒントなしで正解し、7日以上空けて復習で再正解（地図以外は別形式）。誤答で再確認。</span></span> <b>'+count+'</b> / '+g.edition.total+'語</span></div><div class="evolution-track" role="progressbar" aria-label="定着した語句" aria-valuemin="0" aria-valuemax="'+g.edition.total+'" aria-valuenow="'+count+'"><span style="width:'+Math.min(100,100*count/g.edition.total)+'%"></span></div><div class="collect-grid evolution-grid">'+g.review.map(d=>render(d,{current:current?.id===d.id,next:next?.id===d.id})).join("")+'</div></section>':'';
   const group=(title,cards)=>cards.length?'<section class="card-group"><div class="card-group-head"><h3>'+title+'</h3></div><div class="collect-grid">'+cards.map(d=>render(d)).join("")+'</div></section>':'';
   return memory+group("討伐カード",g.standard)+group("限定カード",g.special);
  }
@@ -267,6 +267,29 @@ const V2=(()=>{
   if(b.dataset.cloud){window.ankiCloud?.[b.dataset.cloud]?.();return true}
   return false;
  }
+ // Show the definition only for the duration of a pointer or keyboard press.
+ let heldHelp=null;
+ function releaseHelp(){
+  if(!heldHelp)return;
+  heldHelp.classList.remove("is-held");heldHelp.setAttribute("aria-expanded","false");heldHelp=null;
+ }
+ function holdHelp(b){releaseHelp();heldHelp=b;b.classList.add("is-held");b.setAttribute("aria-expanded","true")}
+ document.addEventListener("pointerdown",e=>{
+  const b=e.target.closest?.(".memory-help");
+  if(!b||e.button!==0||e.isPrimary===false)return;
+  holdHelp(b);try{b.setPointerCapture(e.pointerId)}catch{}
+ });
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])document.addEventListener(type,releaseHelp);
+ document.addEventListener("contextmenu",e=>{if(e.target.closest?.(".memory-help"))e.preventDefault()});
+ document.addEventListener("keydown",e=>{
+  const b=e.target.closest?.(".memory-help");
+  if(b&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(!e.repeat)holdHelp(b)}
+  if(e.key==="Escape")releaseHelp();
+ });
+ document.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")releaseHelp()});
+ document.addEventListener("focusout",e=>{if(e.target===heldHelp)releaseHelp()});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseHelp()});
+ window.addEventListener?.("blur",releaseHelp);
  function init(){refreshQuests();setInterval(refreshQuests,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshQuests()})}
  return {readStats,sanitize,merge,defaultStats,cloudPanel,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,quests,questStillOpen,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
 })();

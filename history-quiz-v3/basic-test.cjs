@@ -37,7 +37,7 @@ for(const ed of ['prefectures','eras']){
    // Zoom keeps viewport geometry valid and within map extent.
    assert.ok(run('JapanTouch.fit([0,0,100,200],400,200).join(",")==="-150,0,400,200"'));
    assert.ok(run('JapanTouch.normalize([-999,-999,100,200],[0,0,400,800]).join(",")==="0,0,100,200"'));
-   run(`{const p=V2.defaultStats(),d=DATA[0],a=Date.now()-86400000,b=Date.now();p.records[d.id]={right:1,wrong:0};Review.record(p,d,"map",true,false,a);if(Review.deck(p)[0].t!=="map")throw Error("bad review map");Review.record(p,d,"map",true,true,b);if(Review.count(p)!==1)throw Error("map-only review cannot evolve");}`);
+   run(`{const p=V2.defaultStats(),d=DATA[0],a=Date.now()-7*86400000,b=Date.now();p.records[d.id]={right:1,wrong:0};Review.record(p,d,"map",true,false,a);if(Review.deck(p)[0].t!=="map")throw Error("bad review map");Review.record(p,d,"map",true,true,b);if(Review.count(p)!==1)throw Error("map-only review cannot evolve");}`);
  }
  for(const difficulty of ['easy','normal','hard']){
    run(`diff="${difficulty}";range="all";startGame();for(let i=0;i<12;i++){if(game.q.d.stars<DIFF[diff].stars)throw Error("bad pool");answer(game.q.map?game.q.opts.map((a,i)=>a.correct?i:-1).filter(i=>i>=0):game.q.opts.findIndex(a=>a.correct));advance()}`);
@@ -50,7 +50,7 @@ for(const ed of ['prefectures','eras']){
  run('view="history";render()');assert.ok(!html().includes('鬼 最高得点')&&!html().includes('復習プリント'));
  run('view="review";render()');assert.ok(!html().includes('プリント'));
  run('view="collection";render()');assert.equal((html().match(/aria-label="レア度 /g)||[]).length,8);assert.ok(html().includes(ed==='prefectures'?'伊能忠敬':'新井白石'));assert.ok(!html().includes('前岡先生'));
- run(`{const a=Date.now()-86400000,b=Date.now();stats.reviewMemory={};for(const d of DATA){Review.record(stats,d,BASIC==="geo"?"map":"name",true,false,a);Review.record(stats,d,BASIC==="geo"?"map":"feature",true,true,b)}if(Review.count(stats)!==DATA.length)throw Error("review coverage");const r={id:"test",at:b,mode:"memory",title:"復習",edition:ANKI_EDITION.title,range:"review",score:0,correct:DATA.length,total:DATA.length,win:true,full:true};stats=V2.sanitize({...stats,history:[...stats.history,r]});if(Review.current(stats).tier!==4)throw Error("review evolution")}`);
+ run(`{const a=Date.now()-7*86400000,b=Date.now();stats.reviewMemory={};for(const d of DATA){Review.record(stats,d,BASIC==="geo"?"map":"name",true,false,a);Review.record(stats,d,BASIC==="geo"?"map":"feature",true,true,b)}if(Review.count(stats)!==DATA.length)throw Error("review coverage");const r={id:"test",at:b,mode:"memory",title:"復習",edition:ANKI_EDITION.title,range:"review",score:0,correct:DATA.length,total:DATA.length,win:true,full:true};stats=V2.sanitize({...stats,history:[...stats.history,r]});if(Review.current(stats).tier!==4)throw Error("review evolution")}`);
  assert.equal(run('Object.keys(stats.cards).length'),8);
  run('diff="oni";startGame(false,true)');assert.equal(run('game.challenge'),false);assert.equal(run('game.diff'),'hard');
  results.push(count);

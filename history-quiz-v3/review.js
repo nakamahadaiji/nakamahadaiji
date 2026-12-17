@@ -1,7 +1,8 @@
 "use strict";
 // Independent per-edition review records and original scholar pixel art.
 window.Review=(()=>{
- const types=["name","pref","period","feature","reading","order","eventOrder","map"], day=t=>new Date(t+32400000).toISOString().slice(0,10);
+ const types=["name","pref","period","feature","reading","order","eventOrder","map"];
+ const WAIT=7*24*60*60*1000;
  const stamp=t=>Number.isFinite(t)&&t>0&&t<8640000000000000-32400000?t:0;
  const ranks=[["bronze","銅",.10,"学問の門弟"],["silver","銀",.25,"記憶の探究者"],["gold","金",.50,"知識の守護者"],["platinum","白金",.75,"叡智の継承者"],["rainbow","虹",1,"天智学聖"]];
  function defs(edition){
@@ -25,7 +26,7 @@ window.Review=(()=>{
   return {id:"secret:"+memory.id+":"+oni.id,at:Math.max(memory.at,oni.at),mode:"memory",title:"復習",edition:edition.title,range:"review",score:0,correct:memory.correct,total:memory.total,win:true,full:true};
  }
  // Entries keep the earliest and latest post-error successes for each question pattern.
- // Confirmation requires a later JST day and review; map-only geography repeats in the same format.
+ // Confirmation requires at least seven elapsed days and review; map-only geography repeats in the same format.
  function cleanEntry(raw){
   const wrong=stamp(raw?.wrong),right={};
   for(const t of types){
@@ -33,7 +34,7 @@ window.Review=(()=>{
    if(timestamps.length)right[t]={first:Math.min(...timestamps),last:Math.max(...timestamps)};
   }
   const first=stamp(raw?.confirmed?.first),at=stamp(raw?.confirmed?.at);
-  const confirmed=first>wrong&&at>first&&day(first)!==day(at)?{first,at}:null;
+  const confirmed=first>wrong&&at-first>=WAIT?{first,at}:null;
   return {wrong,right,confirmed};
  }
  function clean(raw){
@@ -61,7 +62,7 @@ window.Review=(()=>{
   const mem=profile.reviewMemory||(profile.reviewMemory={}),key=keyFor(d),entry=cleanEntry(mem[key]);
   if(!ok){mem[key]={wrong:at,right:{},confirmed:null};return}
   if(isReview&&!entry.confirmed){
-   const old=Object.entries(entry.right).filter(([type,v])=>(type!==t||window.ANKI_EDITION.basic==="geo"&&t==="map")&&v.first<at&&day(v.first)!==day(at)).map(([,v])=>v.first);
+   const old=Object.entries(entry.right).filter(([type,v])=>(type!==t||window.ANKI_EDITION.basic==="geo"&&t==="map")&&at-v.first>=WAIT).map(([,v])=>v.first);
    if(old.length)entry.confirmed={first:Math.min(...old),at};
   }
   const before=entry.right[t];entry.right[t]={first:before?Math.min(before.first,at):at,last:Math.max(before?.last||0,at)};
@@ -75,7 +76,7 @@ window.Review=(()=>{
   return defs(edition).filter(d=>r.correct/r.total>=d.threshold);
  }
  function candidates(profile,at=Date.now()){
-  const groups=new Map(),mem=profile.reviewMemory||{},today=day(at);
+  const groups=new Map(),mem=profile.reviewMemory||{};
   for(const d of window.PRINT_DATA){
    const rows=groups.get(d.name)||[];rows.push(d);groups.set(d.name,rows);
   }
@@ -89,13 +90,13 @@ window.Review=(()=>{
     const unmastered=r=>r?.wrong>0&&!r.mastered?1:0;
     return unmastered(b)-unmastered(a)||(b?.updatedAt||0)-(a?.updatedAt||0);
    });
-   const d=ordered[0],rec=profile.records[d.id],oldTypes=Object.entries(entry.right).filter(([,v])=>day(v.first)!==today).map(([t])=>t);
+   const d=ordered[0],rec=profile.records[d.id],oldTypes=Object.entries(entry.right).filter(([,v])=>at-v.first>=WAIT).map(([t])=>t);
    const due=!entry.confirmed&&oldTypes.length>0;
    const wrong=rec?.wrong>0&&!rec.mastered;
    // In a due item, a different pattern is picked whenever possible.
    const activeTypes=window.ANKI_EDITION.basic==="geo"?["map"]:window.ANKI_EDITION.basic==="era"?["name","feature","period","order"]:window.ANKI_EDITION.id==="prime-ministers"?["name","feature","order","eventOrder"]:["name","pref","period","feature"];
    const formats=due&&window.ANKI_EDITION.basic!=="geo"?activeTypes.filter(t=>oldTypes.some(old=>old!==t)):wrong&&activeTypes.includes(rec.lastMiss?.t)?[rec.lastMiss.t]:activeTypes;
-   out.push({d,priority:wrong?0:due?1:entry.confirmed?3:2,formats,random:Math.random()});
+   out.push({d,priority:due?0:wrong?1:entry.confirmed?3:2,formats,random:Math.random()});
   }
   return out.sort((a,b)=>a.priority-b.priority||a.random-b.random);
  }

@@ -471,3 +471,16 @@ body[data-edition="prefectures"] .map-stage::before{display:none}
 .map-quiz .map-caption a,.map-photo-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .map-photo-credit{color:#657b6b;padding:0 7px 5px;font:700 10px/1.5 "Noto Sans JP",sans-serif;grid-column:1/-1}
 .map-photo-credit[hidden]{display:none}
+
+/* Easy photo quiz: numbered choice regions must stand out on green terrain and dark sea.
+   Gold selection, green correct and red wrong retain their existing meanings. */
+#quiz-map.map-photo-view.map-photo-loaded.map-limited .map-muted{
+ fill:#15252d;fill-opacity:.33;stroke:#d6e0e2;stroke-width:.9;stroke-opacity:.55
+}
+#quiz-map.map-photo-view.map-photo-loaded.map-limited .map-candidate:not(.map-selected):not(.map-correct):not(.map-wrong){
+ fill:#29d8ff;fill-opacity:.76;stroke:#efffff;stroke-width:2.25;stroke-opacity:1
+}
+#quiz-map.map-photo-view.map-photo-loaded.map-limited .map-candidate:hover:not(.map-selected):not(.map-correct):not(.map-wrong),
+#quiz-map.map-photo-view.map-photo-loaded.map-limited .map-candidate:focus-visible:not(.map-selected):not(.map-correct):not(.map-wrong){
+ fill:#67e8ff;fill-opacity:.88;stroke:#fff;stroke-width:2.6;stroke-opacity:1
+}

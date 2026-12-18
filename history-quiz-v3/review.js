@@ -100,8 +100,13 @@ window.Review=(()=>{
   }
   return out.sort((a,b)=>a.priority-b.priority||a.random-b.random);
  }
- function deck(profile){
-  return candidates(profile).slice(0,10).map(({d,formats})=>({id:d.id,t:formats[Math.floor(Math.random()*formats.length)]}));
+ // Count the exact same distinct terms and seven-day eligibility used by the review deck.
+ function summary(profile,at=Date.now()){
+  const rows=candidates(profile,at);
+  return {available:rows.length,due:rows.filter(x=>x.priority===0).length};
+ }
+ function deck(profile,at=Date.now()){
+  return candidates(profile,at).slice(0,10).map(({d,formats})=>({id:d.id,t:formats[Math.floor(Math.random()*formats.length)]}));
  }
  function drawHara(r,poly,tier,metal,light,dark,robe,magic){
   // Original 64px historical-character-inspired sprite; progression changes suit, insignia and aura.
@@ -247,5 +252,5 @@ window.Review=(()=>{
    for(const [x,y] of [[5,5],[53,5],[4,51],[54,51]]){r(x+2,y,3,7,magic);r(x,y+2,7,3,light);r(x+2,y+2,3,3,"#e8ac59")}
   }
  }
- return {defs,secretDef,current,secretRecord,clean,mergeMemory,record,count,earned,candidates,deck,draw};
+ return {defs,secretDef,current,secretRecord,clean,mergeMemory,record,count,earned,candidates,summary,deck,draw};
 })();

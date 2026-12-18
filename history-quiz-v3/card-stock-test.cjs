@@ -12,6 +12,30 @@ function runtime(edition="sites-temples"){
 }
 (async()=>{
  for(const edition of Object.keys(files)){
+  const {run,html}=runtime(edition);
+  run('stats=V2.defaultStats();changeView("review")');
+  assert.ok(html().includes('学習後に挑戦')&&html().includes('id="reviewStart" disabled'));
+  run('const week=7*86400000,now=Date.now(),first=now-week;const uniqueTerms=[...new Map(DATA.map(d=>[d.name,d])).values()];const baseType=BASIC==="geo"?"map":"name",secondType=BASIC==="geo"?"map":"feature";for(const d of uniqueTerms.slice(0,12))Review.record(stats,d,baseType,true,false,first);Review.record(stats,uniqueTerms[12],baseType,true,false,first+1);Review.record(stats,uniqueTerms[13],baseType,true,false,first);Review.record(stats,uniqueTerms[13],baseType,false,false,now);Review.record(stats,uniqueTerms[14],baseType,true,false,first);Review.record(stats,uniqueTerms[14],secondType,true,true,now);');
+  assert.equal(run('Review.summary(stats,now-1).due'),0);
+  assert.equal(run('Review.summary(stats,now).due'),12);
+  assert.equal(run('Review.summary(stats,now+1).due'),13);
+  run('var unchanged=JSON.stringify(stats);Review.summary(stats,now)');
+  assert.equal(run('JSON.stringify(stats)===unchanged'),true);
+  assert.equal(run('Review.deck(stats,now).length'),10);
+  assert.ok(run('Review.deck(stats,now).every(x=>uniqueTerms.slice(0,12).some(d=>d.name===DATA.find(y=>y.id===x.id).name)&&(BASIC==="geo"?x.t==="map":x.t!=="name"))'));
+  run('review()');assert.ok(html().includes("review-due")&&html().includes("定着確認できる語句")&&!html().includes('id="reviewStart" disabled'));
+  run('Review.record(stats,uniqueTerms[0],secondType,true,true,now);Review.record(stats,uniqueTerms[1],secondType,false,true,now)');
+  assert.equal(run('Review.summary(stats,now).due'),10);
+  run('stats=V2.defaultStats();Review.record(stats,uniqueTerms[0],baseType,true,false,now);review()');
+  assert.ok(!html().includes('review-due')&&html().includes('学習した語句を復習'));
+  const duplicate=run('DATA.find(d=>DATA.filter(x=>x.name===d.name).length>1)?.name');
+  if(duplicate){
+   run('stats=V2.defaultStats();for(const d of DATA.filter(x=>x.name==='+JSON.stringify(duplicate)+'))Review.record(stats,d,baseType,true,false,first)');
+   assert.equal(run('Review.summary(stats,now).due'),1);
+  }
+ }
+ console.log("PASS: review due-state in all four editions, 168h boundary, unique terms, priority, ten-question cap, confirmed/wrong resets, no storage writes");
+ for(const edition of Object.keys(files)){
   const {run}=runtime(edition);
   run('diff="easy";startGame();answer(game.q.opts.findIndex(x=>x.correct));var previous=JSON.stringify({q:game.q,attempts:game.attempts,lives:game.lives,score:game.score,answered:game.answered});window.AnkiMaintenance={blocked:()=>true};');
   assert.equal(run('checkpointMaintenance()'),true);

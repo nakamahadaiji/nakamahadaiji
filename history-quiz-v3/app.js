@@ -1189,8 +1189,18 @@ function prints(){
  if(IS_PM){app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>歴代内閣総理大臣編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/prime-ministers.pdf?v=4.3" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>歴代内閣総理大臣一覧</strong><span class="study-print-arrow">›</span></a></div></section>';return}
  app.innerHTML=studyTabs("prints")+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>プリントPDF</h2><p>遺跡・古墳・寺院編</p></div></div>'+window.Worksheet.entry(missed().length)+'<div class="study-print-list"><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/sites-and-tombs.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>遺跡・古墳一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a><a class="study-print-link" href="'+(window.ANKI_ASSET_BASE||"")+'materials/temples.pdf" target="_blank" rel="noopener noreferrer"><span class="study-print-icon">PDF</span><strong>寺院一覧</strong><span class="study-print-arrow" aria-hidden="true">›</span></a></div></section>';
 }
+function reviewStartCopy(schedule){
+ return '<span class="review-start-title">復習バトル</span><span class="review-start-copy">'+(schedule.due?'定着確認できる語句 <strong>'+schedule.due+'件</strong>':schedule.available?'学習した語句を復習':'学習後に挑戦')+'</span>';
+}
+function refreshReviewStart(){
+ if(view!=="review"||maintenanceBlocked())return;
+ const button=app.querySelector("#reviewStart");if(!button)return;
+ const schedule=Review.summary(stats);button.disabled=!schedule.available;
+ button.classList.toggle("review-due",schedule.due>0);
+ const content=reviewStartCopy(schedule);if(button.innerHTML!==content)button.innerHTML=content;
+}
 function review(){
- const list=missed(),canReview=Review.candidates(stats).length>0;app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary" id="reviewStart" '+(!canReview?"disabled":"")+'>復習バトル</button></div>'+(!NO_PRINT&&window.Worksheet?window.Worksheet.entry(list.length):"")+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>誤答なし</strong>'+(canReview?"正解した問題も復習できます。":"バトルで間違えた問題がここに表示されます。")+'</div>')+'</div>';
+ const list=missed(),schedule=Review.summary(stats),canReview=schedule.available>0;app.innerHTML=studyTabs('review')+'<div class="pagebox"><div class="pagehead review-pagehead"><div><h2>間違い復習</h2><p>誤答 '+list.length+'件</p></div><button class="primary review-start'+(schedule.due?' review-due':'')+'" id="reviewStart" '+(!canReview?"disabled":"")+'>'+reviewStartCopy(schedule)+'</button></div>'+(!NO_PRINT&&window.Worksheet?window.Worksheet.entry(list.length):"")+(list.length?'<div class="cards">'+list.map(x=>record(x,true)).join("")+'</div>':'<div class="empty"><strong>誤答なし</strong>'+(canReview?"正解した問題も復習できます。":"バトルで間違えた問題がここに表示されます。")+'</div>')+'</div>';
 }
 function library(){
  app.innerHTML=studyTabs('library')+'<div class="pagebox"><div class="pagehead"><div><h2>覚えること</h2></div><strong id="shownCount"></strong></div><div class="list-controls"><input id="search" type="search" placeholder="'+(BASIC==="geo"?"都道府県名・旧国名で検索":BASIC==="era"?"人名・時代・出来事で検索":IS_PM?"首相名・出来事で検索":"寺院・遺跡名、都道府県、特徴で検索")+'" value="'+esc(search)+'"><div class="chips">'+(BASIC?window.ANKI_EDITION.ranges:IS_PM?PM_RANGES:[["all","すべて"],["temple","寺院"],["arch","遺跡"],["tomb","古墳"]]).map(([k,v])=>'<button data-lib-range="'+k+'" aria-pressed="'+(libraryRange===k)+'" class="'+(libraryRange===k?"selected":"")+'">'+v+'</button>').join("")+'</div><div class="chips">'+[[0,"全重要度"],[3,"★★★"],[2,"★★以上"]].map(([k,v])=>'<button data-lib-star="'+k+'" aria-pressed="'+(starFilter===k)+'" class="'+(starFilter===k?"selected":"")+'">'+v+'</button>').join("")+'</div></div><div id="records" class="cards"></div></div>';updateList();
@@ -1241,4 +1251,13 @@ document.addEventListener("keydown",e=>{
  if(!game?.q?.map&&e.key>="1"&&e.key<="4"){e.preventDefault();answer(Number(e.key)-1)}
  if(game?.answered&&e.code==="Space"&&document.activeElement?.id!=="next"){e.preventDefault();advance()}
 });
-if(!previewOnly){render();if(!titlePage)V2.init();window.AnkiMaintenance?.attach({pause:checkpointMaintenance,resume:resumeMaintenanceBattle})}
+if(!previewOnly){
+ render();
+ if(!titlePage){
+  V2.init();
+  // Refresh an open review screen when the seven-day boundary passes, without resetting the page.
+  setInterval(refreshReviewStart,60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshReviewStart()});
+ }
+ window.AnkiMaintenance?.attach({pause:checkpointMaintenance,resume:resumeMaintenanceBattle})
+}

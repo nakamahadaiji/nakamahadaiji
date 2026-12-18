@@ -580,3 +580,23 @@
 /* A single opening line, only on the first question of a new Oni challenge. */
 .boss-opening{grid-column:1/-1;position:relative;margin:8px 0 0;padding:10px 12px;border:1px solid #c5aa7170;border-left:3px solid #e5bc72;background:#191a22d9;color:#fff3cb;text-align:center;font-size:16px;font-weight:900;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:980px){.boss-opening{margin:3px 0 0;padding:6px 8px;font-size:14px;line-height:1.45}}
+
+/* Existing review button: an unobtrusive gold state for due terms, no extra controls. */
+.pagehead .review-start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:68px;min-width:196px;max-width:100%;padding:10px 16px;text-align:center;line-height:1.3}
+.review-start-title{font-size:17px;font-weight:900}
+.review-start-copy{font-size:12px;font-weight:700;line-height:1.45;color:inherit}
+.review-start-copy strong{font-size:14px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pagehead .review-start.review-due{background:#f6df9d;color:#503b1c;border-color:#9a7435;box-shadow:0 4px 0 #9a7435}
+.pagehead .review-start.review-due:not(:disabled):hover{background:#ffebba}
+.pagehead .review-start:disabled{opacity:.55;box-shadow:none}
+@media(max-width:600px){
+ .pagehead.review-pagehead{gap:9px}
+ .pagehead .review-start{min-width:0;max-width:58%;padding:10px 8px;min-height:62px}
+ .review-start-title{font-size:15px}
+ .review-start-copy{font-size:11px}
+ .review-start-copy strong{font-size:13px}
+}
+@media(max-width:360px){
+ .pagehead.review-pagehead{flex-wrap:wrap}
+ .pagehead .review-start{flex:1 0 100%;max-width:100%}
+}

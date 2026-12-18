@@ -141,15 +141,19 @@ const V2=(()=>{
    wrap.classList.add("evolution-award");
    wrap.innerHTML='<div class="evolution-message">'+(!g.review?'<canvas class="evolution-pixel" width="64" height="64" aria-hidden="true"></canvas>':'')+'<div><span class="award-label">'+(e.secret?"秘められた姿が覚醒":"進化達成")+'</span><strong>'+esc(e.title+" "+e.character.name)+'</strong>'+rarityMarkup(e)+'</div></div><button class="secondary" data-view="collection">カードを見る</button>';
    if(!g.review)Review.draw(wrap.querySelector(".evolution-pixel"),e.tier,e.character);
-  }else wrap.innerHTML=(g.awards?.length?'<span class="award-label">新しいカード獲得</span><strong>'+g.awards.map(esc).join(" ／ ")+'</strong>':(g.cardDrop===false?'<span>今回はカード獲得なし</span>':'<span>成績を保存しました</span>'))+'<button class="secondary" data-view="collection">カードを見る</button>';
+  }else wrap.innerHTML=(g.awards?.length?'<span class="award-label">新しいカード獲得</span><strong>'+g.awards.map(esc).join(" ／ ")+'</strong>':(g.cardDrop===false?'<span>今回はカード獲得なし</span>':(typeof deviceSaved!=="undefined"&&!deviceSaved&&!window.ankiCloud?.user?'<span>端末に保存できませんでした</span>':'<span>成績を保存しました</span>')))+'<button class="secondary" data-view="collection">カードを見る</button>';
   const count=!ACTIVE.noPrint?window.Worksheet?.fromResult(g).length||0:0;
   if(count){const button=document.createElement("button");button.className="personal-print-action result-print";button.dataset.worksheet="result";button.innerHTML="<span><strong>個人別復習プリント</strong><small>今回間違えた "+count+"問</small></span><span aria-hidden=\"true\">›</span>";root.appendChild(button)}
   root.appendChild(wrap);
+  if(window.ankiCloud?.user||typeof deviceSaved!=="undefined"&&!deviceSaved){
+   const status=document.createElement("small");status.className="result-save-status";status.dataset.cloudSaveStatus="";
+   status.setAttribute?.("role","status");status.textContent=window.ankiCloud?.user?window.ankiCloud.status:"端末に保存できませんでした。";root.appendChild(status);
+  }
  }
  const cloudPanel=()=>{
-  const c=window.ankiCloud;if(!c?.enabled)return '<div class="sync-controls" data-cloud-panel><small class="save-note">この端末に保存中</small></div>';
+  const c=window.ankiCloud;if(!c?.enabled)return '<div class="sync-controls" data-cloud-panel><small class="save-note">'+(typeof deviceSaved!=="undefined"&&!deviceSaved?"端末に保存できませんでした。":"この端末に保存中")+'</small></div>';
   const disabled=!c.ready||c.busy?' disabled':'';
-  return '<div class="sync-controls" data-cloud-panel><small class="save-note" role="status">'+esc(c.status||"この端末に保存中")+'</small>'+(!c.user?'<button class="secondary" data-cloud="login"'+disabled+'>Googleで連携</button>':'<button class="secondary" data-cloud="sync"'+(c.syncing?' disabled':'')+disabled+'>同期</button><button class="secondary" data-cloud="logout"'+disabled+'>ログアウト</button>')+'</div>';
+  return '<div class="sync-controls" data-cloud-panel><small class="save-note" role="status">'+esc(!c.user&&typeof deviceSaved!=="undefined"&&!deviceSaved?"端末に保存できませんでした。":c.status||"この端末に保存中")+'</small>'+(!c.user?'<button class="secondary" data-cloud="login"'+disabled+'>Googleで連携</button>':'<button class="secondary" data-cloud="sync"'+(c.syncing?' disabled':'')+disabled+'>同期</button><button class="secondary" data-cloud="logout"'+disabled+'>ログアウト</button>')+'</div>';
  };
  function history(){
   const rows=stats.history;
@@ -270,7 +274,7 @@ const V2=(()=>{
   finally{fetching=null}
   if(view==="quests")quests();
   if(view==="home")homeExtras();
-  if(game?.quest&&!game.finished&&!questError&&!questStillOpen(game.quest))cancelQuest();
+  if(game?.quest&&!game.finished&&!game.cardBusy&&!questError&&!questStillOpen(game.quest))cancelQuest();
   return !questError})();
   return fetching;
  }
@@ -289,7 +293,7 @@ const V2=(()=>{
  }
  async function startQuest(qid){
   if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
-  const before=view;if(!await refreshQuests()||view!==before)return;
+  const before=view;if(!await refreshQuests()||view!==before||cloudAccountPending())return;
   const q=available.find(q=>q.id===qid&&active(q));if(!q){if(view==="quests")quests();return}
   const formats=[];const deck=shuffle(q.ids).map(id=>{if(!formats.length)formats.push(...shuffle(TYPE_KEYS));return {id,t:nextFormat(DATA.find(d=>d.id===id),formats.shift(),"hard")}});
   game={source:DATA,deck,typeDeck:[],diff:"hard",range:"all",review:false,challenge:false,quest:{...q},stage:2,hp:q.total,maxLives:3,lives:3,continues:0,hintUses:0,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};

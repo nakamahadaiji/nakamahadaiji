@@ -20,6 +20,8 @@ for(const edition of Object.keys(files)){
    if(d.stars===1&&BASIC!=="geo"&&(formats.includes("period")||formats.includes("pref")||formats.includes("order")||formats.includes("eventOrder")))throw Error("low priority extra format");
    for(const t of formats)for(let i=0;i<12;i++){
     const q=makeQuestion(d,t);
+    if(window.ANKI_EDITION.id==="sites-temples"&&t==="period"&&q.opts.some(x=>!x.correct&&QuestionPolicy.periodOverlap(d,DATA.find(v=>v.id===x.id))))throw Error("overlapping period "+d.name);
+
     if(q.t!==t)throw Error("wrong question type "+d.name+" "+q.t+" expected "+t);
     if(q.map){if(BASIC!=="geo"||q.opts.filter(x=>x.correct).length!==q.required)throw Error("bad map");}
     else{

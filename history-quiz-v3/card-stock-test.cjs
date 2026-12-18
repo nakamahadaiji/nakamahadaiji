@@ -58,6 +58,13 @@ function runtime(edition="sites-temples"){
   assert.equal(run('stats.history[0].continues'),1);
   console.log("PASS",edition,"first clears, 1/3 and 1/2 boundaries, guaranteed hard, stacks, merge, continue and life limit");
  }
+ // A stale tab with an older unspent token must not resurrect it when saving another grade.
+ const multi=runtime();
+ multi.run('earn("easy",.9);var other=JSON.parse(localStorage.getItem(activeStoreKey));V2.spendCard(other,"easy");localStorage.setItem(activeStoreKey,JSON.stringify(other));stats.best=4321;save()');
+ assert.equal(multi.run('V2.stockCount(stats,"easy")'),0);
+ assert.equal(multi.run('stats.best'),4321);
+ assert.equal(multi.run('V2.stockCount(V2.readStats(activeStoreKey),"easy")'),0);
+ console.log("PASS: stale-tab save preserves consumed card and latest grade");
  const {run,html,ctx}=runtime();
  run('earn("hard",.9);earn("hard",.9);earn("hard",.9);diff="oni";startGame();var target=game.q.d;var originally=game.q.answer;openCardChoice("hint");chooseCard("hard")');
  for(let i=0;i<3;i++){
@@ -67,7 +74,7 @@ function runtime(edition="sites-temples"){
   assert.equal(run('game.q.answer'),run('originally'));
   assert.equal(run('V2.stockCount(stats,"hard")'),2-i);
   assert.equal(run('stats.challengeRun.q.opts.length'),2);
-  run('diff="oni";startGame()');assert.equal(run('game.q.opts.length'),2);assert.equal(run('game.hintUses'),i+1);
+  run('if(game.q.policy===QuestionPolicy.version){stats.challengeRun.q.policy=1;save()}diff="oni";startGame()');assert.equal(run('game.q.opts.length'),2);assert.equal(run('game.hintUses'),i+1);assert.equal(run('game.q.policy'),run('QuestionPolicy.version'));
   run('answer(3)');assert.equal(run('game.answered'),false);
   run('answer(game.q.opts.findIndex(x=>x.correct));advance()');
   assert.ok(run('!stats.reviewMemory[String(target.id)]?.right?.name&&!stats.reviewMemory[String(target.id)]?.right?.feature&&!stats.reviewMemory[String(target.id)]?.right?.period&&!stats.reviewMemory[String(target.id)]?.right?.pref'));

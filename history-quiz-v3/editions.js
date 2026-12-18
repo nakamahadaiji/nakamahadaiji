@@ -10,11 +10,11 @@ window.ANKI_EDITIONS = [
     },
     mobCardTitles:{easy:"新聞フクロウ討伐者",normal:"時計塔の突破者",hard:"黒幕を暴く者"},challengeEnemy:{title:"政界覇王",art:"statesman",cardTitles:{oni60:"政界への挑戦者",oni80:"覇王を追い詰めし者",oni90:"覇王を凌ぐ者",oni100:"政界覇王討伐者"}},reviewCharacter:{name:"原敬",epithet:"政道学聖",art:"hara",secretTitle:"国政開明王",intro:"初の本格的政党内閣（平民宰相・政友会）。"}},
   {id:"prefectures",title:"都道府県編",path:"prefectures.html",total:134,storageKey:"anki-tobatsu-v3:prefectures",theme:"forest",basic:"geo",noOni:true,noPrint:true,questFile:"prefecture-quests.json",
-    ranges:[["all","全部ミックス"],["current","都道府県"],["old","旧国名・歴史的呼称"]],
+    ranges:[["all","全部mix"],["current","都道府県"],["old","旧国名・歴史的呼称"]],
     mobEnemies:{easy:[{name:"若葉スライム",art:"forest-slime"},{name:"どんぐりこぞう",art:"forest-acorn"},{name:"きのこ兵",art:"forest-mushroom"}],normal:[{name:"道しるべのフクロウ",art:"forest-owl"},{name:"森のタヌキ",art:"forest-raccoon"},{name:"苔のゴーレム",art:"forest-rock"}],hard:[{name:"地図のカメ",art:"forest-turtle"},{name:"深緑の樹人",art:"forest-tree"},{name:"森王のシカ",art:"forest-stag"}]},
     mobCardTitles:{easy:"若葉の探検者",normal:"森の道しるべ",hard:"緑の地理王"},reviewCharacter:{name:"伊能忠敬",epithet:"天地測量神",art:"ino",intro:"全国を測量し、死後の1821年に『大日本沿海輿地全図』が完成した。"}},
   {id:"eras",title:"時代区分編",path:"eras.html",total:90,storageKey:"anki-tobatsu-v3:eras",theme:"forest-time",basic:"era",noOni:true,noPrint:true,questFile:"era-quests.json",
-    ranges:[["all","全部ミックス"],["early","原始・古代"],["middle","中世・近世"],["modern","近代・現代"]],
+    ranges:[["all","全部mix"],["early","原始・古代"],["middle","中世・近世"],["modern","近代・現代"]],
     mobEnemies:{easy:[{name:"砂時計スライム",art:"time-slime"},{name:"木の実時計",art:"time-acorn"},{name:"時の蝶",art:"time-butterfly"}],normal:[{name:"古い巻物の精",art:"time-scroll"},{name:"歯車ハチ",art:"time-bee"},{name:"時読みのキツネ",art:"time-fox"}],hard:[{name:"年代の番人",art:"time-clock"},{name:"時の大樹",art:"time-tree"},{name:"琥珀の森竜",art:"time-dragon"}]},
     mobCardTitles:{easy:"時の芽吹き",normal:"時の探究者",hard:"悠久の森王"},reviewCharacter:{name:"新井白石",epithet:"歴史開明聖",art:"hakuseki",intro:"江戸時代の儒学者。『読史余論』で日本の政治史を論じた。"}}
 ];
@@ -25,15 +25,18 @@ window.QuestionPolicy=(()=>{
  const siteNotes={
   2:"ナウマンゾウの化石・打製石器・骨器が出土。",
   5:"沖縄県で化石人骨が出土。",
-  13:"縄文中期の集落跡・竪穴住居跡。",
+  13:"長野県の縄文中期の集落跡・竪穴住居跡。",
   15:"円形に石を並べたストーンサークル。",
   17:"遮光器土偶が出土。晩期の特徴的な土器。",
+  18:"福岡県の水田跡。初期の水稲耕作を示す。",
+  19:"佐賀県の日本最古級の水田跡。",
   20:"夜臼式土器、水田・環濠集落。",
   27:"環濠集落と方形周溝墓が確認された。",
-  31:"銅鐸・銅戈が出土。",
+  31:"兵庫県で銅鐸・銅戈が出土。",
   33:"「漢委奴国王」の銘を持つ遺物が1784年に発見された場所。",
   34:"1884年に壺形土器が発見され、時代区分の命名の由来となった。",
   35:"方形周溝墓。大型内行花文鏡などの鏡。",
+  51:"和歌山県の群集墳。横穴式石室など。",
   59:"蘇我馬子（588年造営開始）。鞍作鳥による大仏。",
   60:"聖徳太子創建と伝わる大阪府の寺院。",
   66:"仏頭が興福寺に所蔵されている寺院跡。",
@@ -95,18 +98,33 @@ window.QuestionPolicy=(()=>{
    d.section==="古墳時代"&&d.name.includes("古墳")||d.name.includes(stem(d.section)));
   // The narrower time labels and less important sites' locations are not tested in isolation.
   // A location question must not have its prefecture in its name.
-  return ["name","feature",...(d.stars>=2?["pref"]:[]),...(d.stars===3&&!direct?["period"]:[])];
+  return ["name","feature",...(d.stars>=2?["pref"]:[]),...(d.stars===3&&!direct&&d.id!==33?["period"]:[])];
  };
  // Keep all terms eligible, but tend to see important terms first in a short regular battle.
  // The full oni / temporary / review decks retain their distinct scheduling rules.
  const weighted=(rows,edition=window.ANKI_EDITION)=>edition.basic==="geo"?null:
   [...rows].map(d=>({d,key:-Math.log(Math.max(Number.MIN_VALUE,Math.random()))/([0,1,2,4][d.stars]||1)})).sort((a,b)=>a.key-b.key).map(x=>x.d);
+ // Exclude overlapping chronological labels from incorrect choices.
+ // E.g. 中期 and 中期頃, 前〜中期 and 中期, 院政期 and 平安後期.
+ const sitePhases=["移行","草創","早","前","中","後","晩","終末"];
+ const culturePhases={"飛鳥":["asuka"],"白鳳":["hakuho"],"白鳳〜天平":["hakuho","tempyo"],"天平":["tempyo"],
+  "弘仁・貞観":["heian-early"],"平安":["heian-early","heian-mid","heian-late"],"国風":["heian-mid","heian-late"],"平安後期":["heian-late"],"院政期":["heian-late"],"平安末〜鎌倉":["heian-late","kamakura"],"鎌倉":["kamakura"],
+  "鎌倉〜室町":["kamakura","nanboku","muromachi-kita","muromachi-higashi"],"鎌倉末〜室町":["kamakura","nanboku","muromachi-kita","muromachi-higashi"],
+  "南北朝":["nanboku"],"室町":["nanboku","muromachi-kita","muromachi-higashi"],"北山文化":["muromachi-kita"],"東山文化":["muromachi-higashi"],"安土・桃山":["momoyama"],"桃山〜江戸":["momoyama","edo"],"桃山文化":["momoyama"],"江戸":["edo"]};
+ const span=d=>{
+  if(d.kind==="寺院")return culturePhases[d.period]||[d.period];
+  if(d.period==="旧石器")return ["旧石器"];
+  const ends=d.period.replace(/[※頃期]/g,"").split("〜").map(p=>sitePhases.indexOf(p));
+  if(ends.some(i=>i<0))return [d.section+"："+d.period];
+  return sitePhases.slice(Math.min(...ends),Math.max(...ends)+1).map(x=>d.section+"："+x);
+ };
+ const periodOverlap=(a,b)=>a.kind===b.kind&&span(a).some(p=>span(b).includes(p));
  const snapshotSafe=(spec,t)=>{
   if(!spec||typeof spec.prompt!=="string"||typeof spec.answer!=="string")return false;
-  if(spec.policy===1)return true;
+  if(spec.policy===1||spec.policy===2)return true;
   const text=spec.prompt+" "+spec.answer;
   if([...omit,...primeReword.keys()].some(e=>text.includes(e)))return false;
   return t!=="eventOrder";
  };
- return {version:1,note,events,format,weighted,periodCue,orderCue,eventOrderCue,noYears,snapshotSafe};
+ return {version:2,note,events,format,weighted,periodCue,orderCue,eventOrderCue,noYears,snapshotSafe,periodOverlap};
 })();

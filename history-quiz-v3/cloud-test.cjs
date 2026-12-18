@@ -8,9 +8,10 @@ guest.set("anki-tobatsu-v3:sites-temples",JSON.stringify({history:[pg],cards:{ha
 const ele=()=>({innerHTML:"",textContent:"",dataset:{},style:{},classList:{add(){},toggle(){}},append(){},appendChild(){},remove(){},querySelector(){return null},getContext(){return new Proxy({},{get(t,p){return t[p]||(()=>{})},set(t,p,v){t[p]=v;return true}})},focus(){}});
 function runtime(editionId,title,cache,initialUser){
  const els=new Map(),get=s=>{if(s===".worksheet-view")return null;if(!els.has(s))els.set(s,ele());return els.get(s)};
- const auth={currentUser:initialUser?{uid:initialUser}:null};let onChange;let fail=false;let nextUser="a";
+ const auth={currentUser:initialUser?{uid:initialUser}:null};let onChange;let fail=false;let nextUser="a";let pauseNext=null;
  const sdk={initializeApp:()=>({}),getAuth:()=>auth,getFirestore:()=>({}),browserSessionPersistence:"session",setPersistence:async()=>{},GoogleAuthProvider:class{},onAuthStateChanged(_,cb){onChange=cb;return ()=>{}},signInWithPopup:async()=>{auth.currentUser={uid:nextUser};await onChange(auth.currentUser)},signOut:async()=>{auth.currentUser=null;await onChange(null)},doc:(_, ...parts)=>parts.join("/"),serverTimestamp:()=>({timestamp:true}),runTransaction:async(_,cb)=>{
   if(fail)throw Error("offline");
+  if(pauseNext){const gate=pauseNext;pauseNext=null;gate.started();await gate.wait}
   let mutation=null;
   const ret=await cb({get:async path=>{assert.equal(path.split("/")[1],auth.currentUser.uid);return {exists:()=>remote.has(path),data:()=>remote.get(path)}},set:(path,value)=>{assert.equal(path.split("/")[1],auth.currentUser.uid);mutation=[path,value]}});
   if(mutation){remote.set(...mutation);writes.push(mutation)}
@@ -21,7 +22,7 @@ function runtime(editionId,title,cache,initialUser){
  for(const n of ["editions.js","forest-art.js",title||editionId==="sites-temples"?"data.js":editionId==="prefectures"?"prefectures-data.js":"eras-data.js",...editionId==="prefectures"&&!title?["basic-quiz.js","japan-map-data.js","map-quiz.js"]:[], "review.js","features.js","app.js"])vm.runInContext(file(n),ctx,{filename:n});
  const src=file("cloud.js").replace(/^import .*?;\n/,'const firebaseConfig={projectId:"test",apiKey:"test",authDomain:"test"};\n').replace(/const \[appSdk,authSdk,dbSdk\]=await Promise\.all\([^\n]*\);/,"const [appSdk,authSdk,dbSdk]=[__sdk,__sdk,__sdk];");
  const run=s=>vm.runInContext(s,ctx);
- return {run,ctx,html:()=>get("#app").innerHTML,ready:async()=>{await run("(async()=>{"+src+"})()");await onChange(auth.currentUser)},setUser:id=>nextUser=id,setFailure:v=>fail=v};
+ return {run,ctx,html:()=>get("#app").innerHTML,ready:async()=>{await run("(async()=>{"+src+"})()");await onChange(auth.currentUser)},setUser:id=>nextUser=id,setFailure:v=>fail=v,pause:()=>{let release,started;const wait=new Promise(r=>release=r),entered=new Promise(r=>started=r);pauseNext={wait,started};return {release,entered}}};
 }
 const path=(uid,edition)=>"players_v3/"+uid+"/editions/"+edition;
 (async()=>{
@@ -47,6 +48,17 @@ const path=(uid,edition)=>"players_v3/"+uid+"/editions/"+edition;
  const saved=JSON.parse(remote.get(path("a","prefectures")).payload);
  assert.equal(saved.history.length,30);assert.equal(saved.best,9999);assert.ok(!("challengeRun" in saved));assert.equal(b.run("stats.challengeRun.version"),3);
  assert.equal(saved.history[0].id,"new-34");
+ // Local changes made while a sync is outstanding must be uploaded before reporting success.
+ const gate=b.pause();
+ b.run('stats.best=10000;save();V2.queueCloud()');
+ assert.equal(b.ctx.ankiCloud.status,"クラウド保存待ち");
+ const pending=b.ctx.ankiCloud.sync();await gate.entered;
+ b.run('stats.best=10001;save();V2.queueCloud()');
+ assert.equal(b.ctx.ankiCloud.status,"同期中…");
+ gate.release();assert.equal(await pending,true);
+ assert.equal(JSON.parse(remote.get(path("a","prefectures")).payload).best,10001);
+ assert.equal(b.ctx.ankiCloud.status,"クラウド同期済み");
+ console.log("PASS: queued revision of a profile saved before displaying sync success");
  // Two devices have the same single normal-card token. A transaction consumes it only once.
  const c=runtime("prefectures",false,new Map(),"a");await c.ready();
  assert.equal(b.run('V2.stockCount(stats,"hard")'),1);assert.equal(c.run('V2.stockCount(stats,"hard")'),1);
@@ -59,7 +71,7 @@ const path=(uid,edition)=>"players_v3/"+uid+"/editions/"+edition;
  assert.equal(await b.ctx.ankiCloud.spendCard("oni80"),false);
  console.log("PASS: atomic cloud card spend, stale second device cannot restore or reuse the last token");
  // Device A now sees the same profile without mixing editions.
- await a.ctx.ankiCloud.sync();assert.equal(JSON.parse(guest.get("anki-tobatsu-v3:prefectures:a")).best,9999);
+ await a.ctx.ankiCloud.sync();assert.equal(JSON.parse(guest.get("anki-tobatsu-v3:prefectures:a")).best,10001);
  assert.equal(JSON.parse(guest.get("anki-tobatsu-v3:eras:a")).best,2000);
  await a.ctx.ankiCloud.logout();assert.equal(a.ctx.ankiCloud.user,null);assert.equal(guest.get("anki-tobatsu-v3:sites-temples"),guestJSON);
  a.setUser("b");await a.ctx.ankiCloud.login();assert.equal(a.ctx.ankiCloud.user.uid,"b");assert.ok(!remote.has(path("b","prefectures")));

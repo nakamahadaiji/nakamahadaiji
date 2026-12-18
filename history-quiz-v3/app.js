@@ -3,7 +3,7 @@ const DATA=window.PRINT_DATA;
 const BASIC=window.ANKI_EDITION.basic||"";
 const NO_ONI=!!window.ANKI_EDITION.noOni,NO_PRINT=!!window.ANKI_EDITION.noPrint;
 const IS_PM=window.ANKI_EDITION.id==="prime-ministers";
-const PM_RANGES=[["all","全部ミックス"],["meiji","明治"],["prewar","大正・昭和戦前"],["postwar","戦後・現代"]];
+const PM_RANGES=[["all","全部mix"],["meiji","明治"],["prewar","大正・昭和戦前"],["postwar","戦後・現代"]];
 const $=s=>document.querySelector(s);
 const app=$("#app");
 const STAGES=[
@@ -47,7 +47,18 @@ const titlePage=document.body.dataset.page==="title";
 let activeStoreKey=storeKey;
 const previewOnly=location.pathname.endsWith("/card-preview.html");
 let stats=previewOnly||titlePage?V2.defaultStats():V2.readStats(activeStoreKey);
-const save=()=>{try{localStorage.setItem(activeStoreKey,JSON.stringify(stats))}catch{};syncHeader()};
+let deviceSaved=true,lastSaveKey=activeStoreKey,lastSaveValue=null;
+try{lastSaveValue=localStorage.getItem(activeStoreKey)}catch{deviceSaved=false}
+const save=()=>{
+ try{
+  // A different tab may have saved a newer card-spend or grade. Merge it instead of replacing it.
+  const current=localStorage.getItem(activeStoreKey);
+  if(lastSaveKey===activeStoreKey&&current&&current!==lastSaveValue)stats=V2.merge(stats,JSON.parse(current));
+  const payload=JSON.stringify(stats);localStorage.setItem(activeStoreKey,payload);
+  lastSaveKey=activeStoreKey;lastSaveValue=payload;deviceSaved=true;
+ }catch{deviceSaved=false}
+ syncHeader();return deviceSaved;
+};
 const saveChallenge=()=>{if(game?.challenge&&!game.finished)stats.challengeRun={...game,source:undefined,version:3};save()};
 const missed=()=>DATA.filter(d=>stats.records[d.id]?.wrong>0&&!stats.records[d.id]?.mastered);
 const syncHeader=()=>{const best=$("#best"),miss=$("#missCount");if(best)best.textContent=stats.best;if(miss){const n=missed().length;miss.textContent=n;miss.hidden=!n}};
@@ -412,7 +423,7 @@ function changeView(v){
   if(v===view||game?.cardBusy)return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"&&!confirm(game.challenge?"中断しますか？ 続きから再開できます。":"バトルを中断しますか？"))return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"){
-   if(game.challenge)saveChallenge();
+   if(game.challenge){saveChallenge();V2.queueCloud()}
    else if(!game.quest&&game.attempts>0){
     game.win=game.review?game.attempts===game.reviewTotal&&game.correct===game.reviewTotal:game.hp===0&&game.stage===2;
     if(!game.review){stats.best=Math.max(stats.best,game.score);if(game.win&&game.diff==="hard")stats.hardCleared=true;}
@@ -644,7 +655,7 @@ function home(){
  const difficulties=[...Object.entries(DIFF).map(([k,x])=>[k,x.label,x.sub]),...(!NO_ONI?[["oni","鬼","全"+challengeTotal+"問・前岡先生"]]:[])];
  const dropText=oni?"":!stats.cardWallet?.[diff]?.cleared?"初回クリアでカード1枚":diff==="hard"?"クリアでカード1枚":"カード獲得率 "+(diff==="easy"?"1/3":"1/2");
  const counter=resume?'<strong>'+stats.challengeRun.attempts+'</strong> / '+challengeTotal+' 問':'<strong>'+count+'</strong> '+(oni?'問':'項目');
- app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",BASIC?window.ANKI_EDITION.ranges:IS_PM?PM_RANGES:[["all","全部ミックス"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+(dropText?'<small class="card-drop-note">'+dropText+'</small>':"")+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
+ app.innerHTML='<div class="shell">'+(oni?challengeArena(true):arena(0,3,true))+'<section class="panel"><h2>チャレンジ設定</h2><div class="formgroup"><h3>出題範囲</h3>'+seg("range",BASIC?window.ANKI_EDITION.ranges:IS_PM?PM_RANGES:[["all","全部mix"],["temple","寺院のみ"],["site","遺跡・古墳"]],oni?"all":range,oni)+'</div><div class="formgroup"><h3>難易度</h3>'+seg("diff",difficulties,diff)+'</div><div class="startline"><div class="countline">'+counter+(dropText?'<small class="card-drop-note">'+dropText+'</small>':"")+'</div><button class="primary" id="start" '+(!count?"disabled":"")+'>'+(resume?"再開する":"挑戦する")+'</button></div><div class="quest-entry"><button class="quest-home" data-view="quests"><span class="quest-entry-title">緊急クエスト</span><span class="quest-entry-right"><span class="quest-state">開催情報を確認中</span><span class="quest-arrow" aria-hidden="true">›</span></span></button></div></section></div>';
  drawEnemy(oni?2:0,oni?"challenge":diff);window.paintChapterScene?.(oni?"challenge":diff,0,stats,window.ANKI_EDITION);V2.homeExtras();
 }
 function distractors(d,t,correct){
@@ -652,7 +663,7 @@ function distractors(d,t,correct){
  const within=all.filter(x=>x.kind===d.kind);
  const val=x=>t==="name"?x.name:t==="pref"?x.prefecture:t==="period"?quizPeriod(x):t==="feature"?QuestionPolicy.note(x):x.reading;
  // A distractor must be a distinct printed value and cannot be another row for the same named place.
- const valid=x=>x.name!==d.name&&val(x)!==correct;
+ const valid=x=>x.name!==d.name&&val(x)!==correct&&!(t==="period"&&QuestionPolicy.periodOverlap(d,x));
  let near=within.filter(x=>x.section===d.section&&valid(x)),rest=within.filter(valid),everyone=all.filter(valid);
  let candidates;
  if(game.diff==="hard")candidates=[...shuffle(near),...shuffle(rest),...shuffle(everyone)];
@@ -699,7 +710,7 @@ function nextQuestion(){
  if(g.challenge)saveChallenge();
  render();
 }
-function cloudAccountPending(){try{return sessionStorage.getItem("anki-tobatsu-v3:cloud-session")==="1"&&!window.ankiCloud?.ready}catch{return false}}
+function cloudAccountPending(){try{return !!window.ankiCloud?.loadingProfile||sessionStorage.getItem("anki-tobatsu-v3:cloud-session")==="1"&&!window.ankiCloud?.ready}catch{return false}}
 function startGame(review=false,challenge=!review&&diff==="oni"){
  if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
  if(NO_ONI){challenge=false;if(diff==="oni")diff="hard"}
@@ -707,7 +718,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  if(challenge&&stats.challengeRun){
    game={...stats.challengeRun,source:DATA,cardChoice:null,cardSelection:null,cardBusy:false,cardError:""};
    if(game.qNumber===1&&!BOSS_DIALOGUE.opening.includes(game.bossOpening)){game.bossOpening=pickBossDialogue("opening");saveChallenge()}
-   if(!game.answered&&game.q?.policy!==QuestionPolicy.version){const d=DATA.find(x=>x.id===game.q?.d?.id);if(d){game.q={...makeQuestion(d,game.q.t),policy:QuestionPolicy.version};game.selected=-1;game.hint=false;saveChallenge()}}
+   if(!game.answered&&game.q?.policy!==QuestionPolicy.version){const d=DATA.find(x=>x.id===game.q?.d?.id);if(d){game.q={...makeQuestion(d,game.q.t),policy:QuestionPolicy.version};if(game.paidHint)game.q.opts=twoChoices(game.q.opts);game.selected=-1;game.hint=false;saveChallenge()}}
    view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));render();window.scrollTo({top:0,behavior:"instant"});return;
  }
  const reviewDeck=review?Review.deck(stats):null;
@@ -721,6 +732,7 @@ function startGame(review=false,challenge=!review&&diff==="oni"){
  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
 }
 const CONTINUE_LIMIT=1,HINT_LIMIT=3;
+const twoChoices=opts=>shuffle([opts.find(x=>x.correct),shuffle(opts.filter(x=>!x.correct))[0]]);
 const canContinue=g=>!!g&&!g.challenge&&!g.review&&g.answered&&g.lives===0&&(g.continues||0)<CONTINUE_LIMIT&&(!g.quest||g.attempts<g.quest.total);
 const canPaidHint=g=>!!g&&g.challenge&&!g.answered&&!g.paidHint&&g.q?.opts?.length===4&&(g.hintUses||0)<HINT_LIMIT;
 function openCardChoice(kind){
@@ -760,7 +772,7 @@ async function useCard(){
  g.cardBusy=true;battle();
  let ok=false;
  try{
-  if(window.ankiCloud?.user){ok=await window.ankiCloud.spendCard?.(k)===true}
+  if(window.ankiCloud?.user){ok=await window.ankiCloud.spendCard?.(k,()=>game===g&&view==="battle"&&(!g.quest||V2.questStillOpen(g.quest)))===true}
   else{
    try{const saved=JSON.parse(localStorage.getItem(activeStoreKey)||"null");if(saved)stats=V2.merge(stats,saved)}catch{}
    ok=V2.spendCard(stats,k);
@@ -768,13 +780,12 @@ async function useCard(){
  }catch{}
  if(game!==g)return false;
  g.cardBusy=false;
- if(!ok){g.cardSelection=null;g.cardError=window.ankiCloud?.user?"カードの残数または通信状態を確認してください。":"カードがありません。";battle();return false}
+ if(!ok){if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return false}g.cardSelection=null;g.cardError=window.ankiCloud?.user?"カードの残数または通信状態を確認してください。":"カードがありません。";battle();return false}
  g.cardChoice=null;g.cardSelection=null;g.cardError="";
  if(kind==="continue"){
   g.lives=1;g.continues=(g.continues||0)+1;save();V2.queueCloud();advance()
  }else{
-  const correct=g.q.opts.find(x=>x.correct),wrong=shuffle(g.q.opts.filter(x=>!x.correct))[0];
-  g.q={...g.q,opts:shuffle([correct,wrong])};g.paidHint=true;g.hintUses=(g.hintUses||0)+1;
+  g.q={...g.q,opts:twoChoices(g.q.opts)};g.paidHint=true;g.hintUses=(g.hintUses||0)+1;
   saveChallenge();V2.queueCloud();battle();
  }
  return true;
@@ -1161,7 +1172,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.answer!==undefined)answer(Number(b.dataset.answer));
  if(b.id==="next")advance();
  if(b.id==="hint"){game.hint=true;battle()}
- if(b.id==="quit"){if(game?.quest){changeView("quests");return}if(game?.challenge){if(confirm("中断しますか？ 続きから再開できます。")){saveChallenge();view="home";game=null;render();window.scrollTo({top:0,behavior:"instant"})}}else if(confirm("バトルを終了しますか？"))finish()}
+ if(b.id==="quit"){if(game?.quest){changeView("quests");return}if(game?.challenge){if(confirm("中断しますか？ 続きから再開できます。")){saveChallenge();V2.queueCloud();view="home";game=null;render();window.scrollTo({top:0,behavior:"instant"})}}else if(confirm("バトルを終了しますか？"))finish()}
  if(b.id==="saveResult")saveResultImage();
  if(b.id==="again"){if(game?.quest){const id=game.quest.id;V2.startQuest(id)}else startGame(!!game?.review,!!game?.challenge)}
  if(b.id==="toReview")changeView("review");

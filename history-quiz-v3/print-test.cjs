@@ -8,7 +8,7 @@ const body=element("body"),opener=element("opener"),doc={body,activeElement:open
 let prints=0,revoked=0;
 const data=[{id:1,name:"岩宿遺跡",note:"打製石器",section:"旧石器時代",prefecture:"群馬県",reading:"いわじゅく"}];
 const ctx={window:null,document:doc,console,Blob,TextEncoder,URL:{createObjectURL:()=> "blob:test",revokeObjectURL(){revoked++}},DATA:data,esc:String,questionSpec:(d,t)=>({label:"名称は？",prompt:d.note,answer:d.name}),periodText:d=>d.section,stats:{records:{1:{lastMiss:{t:"name",diff:"hard"}}}},missed:()=>data,ANKI_EDITION:{title:"遺跡・古墳・寺院編"},print(){prints++},scrollTo(){},scrollY:0};
-ctx.window=ctx;vm.createContext(ctx);
+ctx.window=ctx;ctx.document.body.dataset={edition:"sites-temples"};vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+"/editions.js","utf8"),ctx);
 for(const name of ["worksheet.js","worksheet-pdf.js"])vm.runInContext(fs.readFileSync(__dirname+"/"+name,"utf8"),ctx);
 (async()=>{
  const pdf=ctx.WorksheetPDF.pack([{bytes:new Uint8Array([255,216,255,217]),width:1,height:1},{bytes:new Uint8Array([255,216,255,217]),width:1,height:1}]);

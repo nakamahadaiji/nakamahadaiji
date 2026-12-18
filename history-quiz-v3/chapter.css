@@ -442,3 +442,5 @@ body[data-edition="prefectures"] .map-quiz .map-stage svg{position:relative;z-in
 @media(max-width:480px){.card-use-dialog{padding:15px}.card-use-dialog header h2{font-size:23px}.card-use-choice{gap:8px;padding:7px 8px;grid-template-columns:40px minmax(0,1fr) auto}.card-use-choice canvas{width:40px;height:40px}.card-use-choice strong{font-size:14px}.card-use-choice b{font-size:14px}.card-use-dialog header p{font-size:14px}}
 
 .card-drop-note{display:block;font-size:11px;line-height:1.4;font-weight:700;margin-top:4px;color:var(--muted)}
+
+.result-save-status{display:block;text-align:center;font-size:12px;line-height:1.5;color:var(--muted);margin-top:6px;font-weight:700;overflow-wrap:anywhere}

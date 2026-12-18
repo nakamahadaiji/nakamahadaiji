@@ -444,3 +444,30 @@ body[data-edition="prefectures"] .map-quiz .map-stage svg{position:relative;z-in
 .card-drop-note{display:block;font-size:11px;line-height:1.4;font-weight:700;margin-top:4px;color:var(--muted)}
 
 .result-save-status{display:block;text-align:center;font-size:12px;line-height:1.5;color:var(--muted);margin-top:6px;font-weight:700;overflow-wrap:anywhere}
+
+/* Accurate national atlas. No decorative coastline or relocated island inset. */
+body[data-edition="prefectures"] .map-quiz .map-stage {
+ background:#c8dfe8;background-image:none;border-color:#a5bdc4;box-shadow:none;
+}
+body[data-edition="prefectures"] .map-stage::before{display:none}
+.map-quiz .map-region{stroke-linecap:round;stroke-linejoin:round;stroke-width:.8;paint-order:fill stroke}
+.map-quiz .map-region.map-muted{fill:#eee9d7;stroke:#8a9387}
+.map-quiz .map-region.map-candidate{fill:#b9d19e;stroke:#617c62}
+.map-quiz .map-region.map-candidate:hover:not(.map-selected):not(.map-correct):not(.map-wrong){fill:#d6e5bb;stroke:#415f48;stroke-width:1.6}
+.map-quiz .map-region.map-selected{fill:#ffcf73;stroke:#9a651c;stroke-width:2}
+.map-quiz .map-region.map-correct{fill:#59aa76;stroke:#25583b;stroke-width:2}
+.map-quiz .map-region.map-wrong{fill:#e99d95;stroke:#913e39;stroke-width:2}
+#quiz-map.map-photo-view.map-photo-loaded .map-region{stroke:#fdfbea;stroke-width:1.15;stroke-opacity:.95;paint-order:fill stroke}
+#quiz-map.map-photo-view.map-photo-loaded .map-muted{fill:#f3eed7;fill-opacity:.12}
+#quiz-map.map-photo-view.map-photo-loaded .map-candidate{fill:#c6e79a;fill-opacity:.26}
+#quiz-map.map-photo-view.map-photo-loaded .map-candidate:hover:not(.map-selected):not(.map-correct):not(.map-wrong){fill:#d8efae;fill-opacity:.5;stroke:#fffbe6}
+#quiz-map.map-photo-view.map-photo-loaded .map-selected{fill:#ffcb63;fill-opacity:.7;stroke:#ffdc72;stroke-width:2.5}
+#quiz-map.map-photo-view.map-photo-loaded .map-correct{fill:#50db82;fill-opacity:.66;stroke:#b7ffd0;stroke-width:2.5}
+#quiz-map.map-photo-view.map-photo-loaded .map-wrong{fill:#ef6a65;fill-opacity:.7;stroke:#ffd1c7;stroke-width:2.5}
+.map-quiz .map-photo-button{position:absolute;top:10px;right:10px;z-index:3;border:1px solid #8da89c;border-radius:5px;background:#fffefa;color:#31563e;min-width:56px;min-height:42px;padding:0 12px;font:900 14px/1.2 "Noto Sans JP",sans-serif;box-shadow:0 2px 6px #203b3330;touch-action:manipulation}
+.map-quiz .map-photo-button[aria-pressed="true"]{background:#31563e;color:#fffefa;border-color:#31563e}
+.map-quiz .map-north{position:absolute;z-index:2;top:12px;left:12px;width:25px;height:42px;display:flex;align-items:center;flex-direction:column;color:#314f49;font:900 12px/1 "Noto Sans JP",sans-serif;pointer-events:none;text-shadow:0 0 4px #fff}
+.map-quiz .map-north span{margin-top:4px;width:15px;height:21px;background:linear-gradient(90deg,#345951 50%,#f8faf3 50%);clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);filter:drop-shadow(0 0 1px #29493f)}
+.map-quiz .map-caption a,.map-photo-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.map-photo-credit{color:#657b6b;padding:0 7px 5px;font:700 10px/1.5 "Noto Sans JP",sans-serif;grid-column:1/-1}
+.map-photo-credit[hidden]{display:none}

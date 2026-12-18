@@ -63,6 +63,56 @@ const saveChallenge=()=>{if(game?.challenge&&!game.finished)stats.challengeRun={
 const missed=()=>DATA.filter(d=>stats.records[d.id]?.wrong>0&&!stats.records[d.id]?.mastered);
 const syncHeader=()=>{const best=$("#best"),miss=$("#missCount");if(best)best.textContent=stats.best;if(miss){const n=missed().length;miss.textContent=n;miss.hidden=!n}};
 let view=titlePage?"title":"home",range="all",diff="easy",libraryRange="all",search="",starFilter=0,game=null;
+const maintenanceBlocked=()=>!!window.AnkiMaintenance?.blocked();
+const pauseKey=storeKey+":maintenance-resume";
+let lastPausedJSON="",restoringMaintenance=false;
+function checkpointMaintenance(){
+ if(titlePage||view!=="battle"||!game||game.finished)return true;
+ if(game.cardBusy)return false;
+ try{
+  // Only in this browser tab. Account and edition must match before restoring.
+  const {source,...g}=game;
+  const snapshot=JSON.stringify({schema:1,profileKey:activeStoreKey,range,diff,sourceIds:source.map(x=>x.id),game:g});
+  if(snapshot!==lastPausedJSON){
+   if(game.challenge)saveChallenge();else save();
+   sessionStorage.setItem(pauseKey,snapshot);
+   lastPausedJSON=snapshot;V2.queueCloud();
+  }
+  return true;
+ }catch{return "unsaved"}
+}
+async function resumeMaintenanceBattle(){
+ if(titlePage||maintenanceBlocked()||restoringMaintenance||cloudAccountPending())return;
+ let saved;
+ try{saved=JSON.parse(sessionStorage.getItem(pauseKey)||"null")}catch{return}
+ if(!saved||saved.profileKey!==activeStoreKey)return;
+ if(view==="battle"&&game){try{sessionStorage.removeItem(pauseKey)}catch{}lastPausedJSON="";if(game.quest&&!V2.questStillOpen(game.quest)){V2.cancelQuest();return}render();return}
+ if(view!=="home"||game)return;
+ restoringMaintenance=true;
+ try{
+  const g=saved.game,byId=new Map(DATA.map(d=>[d.id,d]));
+  if(saved.schema!==1||!g||g.finished||!Array.isArray(g.deck)||!Array.isArray(saved.sourceIds)||!saved.sourceIds.length||saved.sourceIds.some(id=>!byId.has(id))||!byId.has(g.q?.d?.id)||!Array.isArray(g.q?.opts)||!g.q.opts.length||g.deck.some(x=>!byId.has(x?.id)))throw Error("checkpoint");
+  if(g.quest){
+   if(!await V2.refreshQuests()||!V2.questStillOpen(g.quest))throw Error("quest expired");
+   if(maintenanceBlocked()||view!=="home"||game)return;
+  }
+  game={...g,source:saved.sourceIds.map(id=>byId.get(id)),deck:g.challenge||g.quest||g.review?g.deck:g.deck.map(x=>byId.get(x.id)),cardBusy:false,cardError:""};
+  game.q={...game.q,d:byId.get(game.q.d.id)};
+  if(!game.answered&&game.q.policy!==QuestionPolicy.version){
+   game.q={...makeQuestion(game.q.d,game.q.t),policy:QuestionPolicy.version};
+   if(game.paidHint&&!game.q.map)game.q.opts=twoChoices(game.q.opts);
+   game.selected=-1;game.mapSelections=[];game.mapSelection=-1;game.hint=false;
+  }
+  range=saved.range||"all";diff=saved.diff||g.diff;view="battle";
+  try{sessionStorage.removeItem(pauseKey)}catch{}lastPausedJSON="";
+  if(game.challenge)saveChallenge();render();window.scrollTo({top:0,behavior:"instant"});
+ }catch{
+  // Recorded answers and already-earned cards remain in normal storage.
+  game=null;try{sessionStorage.removeItem(pauseKey)}catch{};lastPausedJSON="";
+  view="home";render();alert("更新前のバトルを再開できませんでした。保存済みの学習記録は残っています。");
+ }finally{restoringMaintenance=false}
+}
+window.resumeMaintenanceBattle=resumeMaintenanceBattle;
 const esc=(v)=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 // Original, school-friendly boss banter: separate random decks for opening and each final grade.
@@ -420,7 +470,7 @@ const showReading=()=>game?.diff==="easy"||game?.hint;
 const niceName=(d,reading=false)=>esc(d.name)+(reading?'<span class="reading">'+esc(d.reading)+'</span>':"");
 function syncNav(){const target=["battle","result","quests"].includes(view)?"home":["library","review","history","prints"].includes(view)?"library":view;document.querySelectorAll(".nav").forEach(b=>{const selected=b.dataset.view===target;b.classList.toggle("active",selected);b.setAttribute("aria-current",selected?"page":"false")})}
 function changeView(v){
-  if(v===view||game?.cardBusy)return;
+  if(maintenanceBlocked()||v===view||game?.cardBusy)return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"&&!confirm(game.challenge?"中断しますか？ 続きから再開できます。":"バトルを中断しますか？"))return;
   if(view==="battle"&&game&&!game.finished&&v!=="battle"){
    if(game.challenge){saveChallenge();V2.queueCloud()}
@@ -712,6 +762,7 @@ function nextQuestion(){
 }
 function cloudAccountPending(){try{return !!window.ankiCloud?.loadingProfile||sessionStorage.getItem("anki-tobatsu-v3:cloud-session")==="1"&&!window.ankiCloud?.ready}catch{return false}}
 function startGame(review=false,challenge=!review&&diff==="oni"){
+ if(maintenanceBlocked()||restoringMaintenance)return;
  if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
  if(NO_ONI){challenge=false;if(diff==="oni")diff="hard"}
  if(challenge)diff="oni";
@@ -736,7 +787,7 @@ const twoChoices=opts=>shuffle([opts.find(x=>x.correct),shuffle(opts.filter(x=>!
 const canContinue=g=>!!g&&!g.challenge&&!g.review&&g.answered&&g.lives===0&&(g.continues||0)<CONTINUE_LIMIT&&(!g.quest||g.attempts<g.quest.total);
 const canPaidHint=g=>!!g&&g.challenge&&!g.answered&&!g.paidHint&&g.q?.opts?.length===4&&(g.hintUses||0)<HINT_LIMIT;
 function openCardChoice(kind){
- const g=game;if(view!=="battle"||!g||g.cardBusy||g.cardChoice)return;
+ const g=game;if(maintenanceBlocked()||view!=="battle"||!g||g.cardBusy||g.cardChoice)return;
  if(kind==="continue"?!canContinue(g):kind==="hint"?!canPaidHint(g):true)return;
  if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return}
  g.cardChoice=kind;g.cardSelection=null;g.cardError="";battle();$("#card-choice-title")?.focus?.();
@@ -755,18 +806,18 @@ function drawCardChoices(g){
  for(const d of V2.spendable(stats)){const canvas=$("#spend-"+d.id);if(canvas)drawEnemy(2,d.mode,canvas)}
 }
 function chooseCard(k){
- const g=game;if(!g?.cardChoice||g.cardBusy||!V2.spendable(stats).some(d=>d.id===k))return;
+ const g=game;if(maintenanceBlocked()||!g?.cardChoice||g.cardBusy||!V2.spendable(stats).some(d=>d.id===k))return;
  g.cardSelection=k;g.cardError="";battle();
  $("#card-use-confirm")?.focus?.();
 }
 function cancelCardChoice(){
- const g=game;if(!g?.cardChoice||g.cardBusy)return;
+ const g=game;if(maintenanceBlocked()||!g?.cardChoice||g.cardBusy)return;
  const revive=g.cardChoice==="continue";g.cardChoice=null;g.cardSelection=null;g.cardError="";
  if(revive)finish();else{battle();$("#card-hint")?.focus?.()}
 }
 async function useCard(){
  const g=game,kind=g?.cardChoice,k=g?.cardSelection;
- if(view!=="battle"||!g||g.cardBusy||!k||!V2.spendable(stats).some(d=>d.id===k))return false;
+ if(maintenanceBlocked()||view!=="battle"||!g||g.cardBusy||!k||!V2.spendable(stats).some(d=>d.id===k))return false;
  if(kind==="continue"?!canContinue(g):kind==="hint"?!canPaidHint(g):true)return false;
  if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return false}
  g.cardBusy=true;battle();
@@ -780,15 +831,15 @@ async function useCard(){
  }catch{}
  if(game!==g)return false;
  g.cardBusy=false;
- if(!ok){if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return false}g.cardSelection=null;g.cardError=window.ankiCloud?.user?"カードの残数または通信状態を確認してください。":"カードがありません。";battle();return false}
+ if(!ok){if(g.quest&&!V2.questStillOpen(g.quest)){V2.cancelQuest();return false}g.cardSelection=null;g.cardError=window.ankiCloud?.user?"カードの残数または通信状態を確認してください。":"カードがありません。";battle();window.AnkiMaintenance?.settled();return false}
  g.cardChoice=null;g.cardSelection=null;g.cardError="";
  if(kind==="continue"){
-  g.lives=1;g.continues=(g.continues||0)+1;save();V2.queueCloud();advance()
+  g.lives=1;g.continues=(g.continues||0)+1;save();V2.queueCloud();if(maintenanceBlocked())battle();else advance()
  }else{
   g.q={...g.q,opts:twoChoices(g.q.opts)};g.paidHint=true;g.hintUses=(g.hintUses||0)+1;
   saveChallenge();V2.queueCloud();battle();
  }
- return true;
+ window.AnkiMaintenance?.settled();return true;
 }
 function battle(){
  document.querySelector(".game-header")?.toggleAttribute?.("inert",!!game?.cardChoice);
@@ -812,7 +863,7 @@ function battle(){
  drawBattleEnemy(g);window.paintChapterScene?.(g.quest?"quest":g.challenge?"challenge":g.review?"review":g.diff,g.stage,stats,window.ANKI_EDITION);drawCardChoices(g);
 }
 function answer(i){
- const g=game;if(view!=="battle"||!g||g.answered||g.cardChoice||g.cardBusy)return;
+ const g=game;if(maintenanceBlocked()||view!=="battle"||!g||g.answered||g.cardChoice||g.cardBusy)return;
  const q=g.q;
  let correct,selected;
  if(q.map){
@@ -834,7 +885,7 @@ function answer(i){
  $("#next")?.focus({preventScroll:true});
 }
 function advance(){
- if(!game||!game.answered||game.cardChoice||game.cardBusy)return;
+ if(maintenanceBlocked()||!game||!game.answered||game.cardChoice||game.cardBusy)return;
  if(game.quest){if(!V2.questStillOpen(game.quest)){V2.cancelQuest();return}if(game.attempts===game.quest.total){finish();return}if(game.lives===0){if(canContinue(game))openCardChoice("continue");else finish();return}nextQuestion();return}
  if(game.challenge){if(game.attempts===challengeTotal){finish();return}nextQuestion();return}
  if(game.review){if(game.attempts===game.reviewTotal){finish();return}nextQuestion();return}
@@ -1152,6 +1203,7 @@ function updateList(){
 }
 function render(){document.querySelector(".game-header")?.toggleAttribute?.("inert",view==="battle"&&!!game?.cardChoice);app.dataset.screen=view;syncHeader();syncNav();if(view==="title")V2.titleHome();else if(view==="allcards")V2.allCollection();else if(view==="home")home();else if(view==="battle")battle();else if(view==="result")result();else if(view==="review")review();else if(view==="history")V2.history();else if(view==="prints")prints();else if(view==="collection")V2.collection();else if(view==="quests")V2.quests();else library()}
 document.addEventListener("click",e=>{
+ if(maintenanceBlocked())return;
  const b=e.target.closest("button");if(!b||b.disabled)return;
  if(game?.cardChoice){
   if(b.dataset.useCard)chooseCard(b.dataset.useCard);
@@ -1183,10 +1235,10 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{if(e.target.id==="search"){search=e.target.value;updateList()}});
 document.addEventListener("keydown",e=>{
- if(view!=="battle"||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(maintenanceBlocked()||view!=="battle"||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
  if(game?.cardChoice){if(e.key==="Escape"&&!game.cardBusy&&game.cardChoice==="hint"){e.preventDefault();cancelCardChoice()}return}
  if(game?.q?.map&&!game.answered){if((e.key==="Enter"||e.code==="Space")&&e.target.dataset?.mapCode){e.preventDefault();window.JapanTouch.select(Number(e.target.dataset.mapCode),game)}return}
  if(!game?.q?.map&&e.key>="1"&&e.key<="4"){e.preventDefault();answer(Number(e.key)-1)}
  if(game?.answered&&e.code==="Space"&&document.activeElement?.id!=="next"){e.preventDefault();advance()}
 });
-if(!previewOnly){render();if(!titlePage)V2.init()}
+if(!previewOnly){render();if(!titlePage)V2.init();window.AnkiMaintenance?.attach({pause:checkpointMaintenance,resume:resumeMaintenanceBattle})}

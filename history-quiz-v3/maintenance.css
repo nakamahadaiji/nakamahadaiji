@@ -1,0 +1,12 @@
+html.maintenance-locked,html.maintenance-locked body{overflow:hidden;overscroll-behavior:none}
+#maintenance-screen[hidden]{display:none!important}
+#maintenance-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:auto;padding:24px max(18px,env(safe-area-inset-right));background:#22212e;color:#f8f3e7;font-family:"Noto Sans JP",sans-serif;text-align:center;line-height:1.65;font-weight:700}
+#maintenance-screen .maintenance-box{width:min(100%,460px);border:2px solid #c7a76d;background:#2b2937;box-shadow:0 8px 0 #171620;padding:32px 24px}
+#maintenance-screen .maintenance-mark{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 16px;background:#b64535;color:#fff7e7;font-size:34px;font-weight:900;border-bottom:4px solid #6f2c27}
+#maintenance-screen .maintenance-brand{font-size:14px;color:#e1c78b;margin:0 0 15px;font-weight:900}
+#maintenance-screen h1{font-size:clamp(26px,7vw,36px);color:#fff6dc;line-height:1.35;margin:0 0 18px;letter-spacing:.02em;font-weight:900;outline:none}
+#maintenance-screen #maintenance-time{font-size:16px;color:#e7ca88;margin:0 0 14px;font-weight:900}
+#maintenance-screen #maintenance-detail{font-size:14px;margin:0;color:#eee6db}
+#maintenance-screen button{display:block;margin:22px auto 0;min-height:48px;width:min(100%,220px);padding:10px 16px;color:#fff7e5;background:#b64535;border:1px solid #d56c55;border-bottom:4px solid #742b25;font-size:15px;font-weight:900;cursor:pointer}
+#maintenance-screen button[hidden]{display:none}#maintenance-screen button:disabled{opacity:.55;cursor:default}
+@media(max-width:400px){#maintenance-screen .maintenance-box{padding:25px 15px}#maintenance-screen #maintenance-time{font-size:15px}}

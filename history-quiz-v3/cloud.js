@@ -163,6 +163,7 @@ if(firebaseConfig?.projectId&&firebaseConfig?.apiKey&&firebaseConfig?.authDomain
    cloud.status=user?"記録を読み込み中…":"この端末に保存中";
    refresh();
    if(user){await sync();if(generation===authGeneration){cloud.loadingProfile=false;refresh()}}
+   if(generation===authGeneration)window.resumeMaintenanceBattle?.();
   },e=>{
    switching=false;cloud.ready=false;cloud.busy=false;cloud.loadingProfile=false;status("クラウド接続を利用できません");console.warn("Auth state",e.code||"error");
    try{sessionStorage.removeItem(sessionKey)}catch{}

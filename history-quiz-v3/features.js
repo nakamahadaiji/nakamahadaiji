@@ -274,7 +274,7 @@ const V2=(()=>{
   finally{fetching=null}
   if(view==="quests")quests();
   if(view==="home")homeExtras();
-  if(game?.quest&&!game.finished&&!game.cardBusy&&!questError&&!questStillOpen(game.quest))cancelQuest();
+  if(!maintenanceBlocked()&&game?.quest&&!game.finished&&!game.cardBusy&&!questError&&!questStillOpen(game.quest))cancelQuest();
   return !questError})();
   return fetching;
  }
@@ -292,8 +292,9 @@ const V2=(()=>{
   app.innerHTML='<section class="pagebox v2-page"><div class="pagehead"><div><h2>緊急クエスト</h2><p>'+(!loaded&&!questError?"確認中":list.length+" 件開催中")+'</p></div><button class="secondary" data-quest-refresh="1">更新</button></div>'+(questError?'<p class="quest-warning">最新の開催情報を取得できません。通信状況を確認してください。</p>':'')+(list.length?'<div class="quest-list">'+list.map(q=>'<article class="quest-item"><div class="quest-banner">期間限定</div><h3>'+esc(q.title)+'</h3><p>'+q.total+'問 ／ 80%以上で限定カード獲得</p><p class="muted">終了：'+esc(date(Date.parse(q.end)))+'</p><button class="primary" data-quest-start="'+esc(q.id)+'" '+(questError?"disabled":"")+'>挑戦する</button></article>').join("")+'</div>':'<div class="empty"><strong>'+(!loaded&&!questError?"開催情報を確認しています":"現在開催中のクエストはありません")+'</strong></div>')+'</section>';
  }
  async function startQuest(qid){
+  if(maintenanceBlocked()||restoringMaintenance)return;
   if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
-  const before=view;if(!await refreshQuests()||view!==before||cloudAccountPending())return;
+  const before=view;if(!await refreshQuests()||view!==before||cloudAccountPending()||maintenanceBlocked()||restoringMaintenance)return;
   const q=available.find(q=>q.id===qid&&active(q));if(!q){if(view==="quests")quests();return}
   const formats=[];const deck=shuffle(q.ids).map(id=>{if(!formats.length)formats.push(...shuffle(TYPE_KEYS));return {id,t:nextFormat(DATA.find(d=>d.id===id),formats.shift(),"hard")}});
   game={source:DATA,deck,typeDeck:[],diff:"hard",range:"all",review:false,challenge:false,quest:{...q},stage:2,hp:q.total,maxLives:3,lives:3,continues:0,hintUses:0,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
@@ -337,5 +338,5 @@ const V2=(()=>{
  document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseHelp()});
  window.addEventListener?.("blur",releaseHelp);
  function init(){refreshQuests();setInterval(refreshQuests,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshQuests()})}
- return {readStats,sanitize,merge,defaultStats,stockCount,spendable,spendCard,cloudPanel,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,quests,questStillOpen,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
+ return {readStats,sanitize,merge,defaultStats,stockCount,spendable,spendCard,cloudPanel,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,quests,questStillOpen,refreshQuests,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
 })();

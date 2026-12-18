@@ -2,8 +2,8 @@ const vm=require("vm"),fs=require("fs"),assert=require("assert");
 const makeEl=()=>({innerHTML:"",textContent:"",dataset:{},style:{},classList:{add(){},toggle(){}},append(){},appendChild(){},querySelector(){return null},getContext(){return new Proxy({},{get(t,p){return t[p]||(()=>{})},set(t,p,v){t[p]=v;return true}})},focus(){}});
 const files={"sites-temples":"data.js","prime-ministers":"prime-data.js","eras":"eras-data.js","prefectures":"prefectures-data.js"};
 function runtime(edition="sites-temples"){
- const els=new Map(),db=new Map(),get=k=>{if(!els.has(k))els.set(k,makeEl());return els.get(k)};
- const ctx={window:null,console,location:{pathname:"/"+edition+".html"},document:{body:{dataset:{edition}},querySelector:get,querySelectorAll(){return []},createElement:makeEl,addEventListener(){}},localStorage:{getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)},confirm:()=>true,alert(){},setTimeout,clearTimeout,setInterval(){},fetch:async()=>({ok:true,json:async()=>({quests:[]})}),crypto:require("crypto").webcrypto,scrollTo(){}};
+ const els=new Map(),db=new Map(),session=new Map(),get=k=>{if(!els.has(k))els.set(k,makeEl());return els.get(k)};
+ const ctx={window:null,console,location:{pathname:"/"+edition+".html"},document:{body:{dataset:{edition}},querySelector:get,querySelectorAll(){return []},createElement:makeEl,addEventListener(){}},localStorage:{getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)},sessionStorage:{getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)},confirm:()=>true,alert(){},setTimeout,clearTimeout,setInterval(){},fetch:async()=>({ok:true,json:async()=>({quests:[]})}),crypto:require("crypto").webcrypto,scrollTo(){}};
  ctx.window=ctx;vm.createContext(ctx);
  for(const f of ["editions.js",files[edition],...(edition==="prime-ministers"?["prime-quiz.js"]:["eras","prefectures"].includes(edition)?["basic-quiz.js"]:[]),...(edition==="prefectures"?["japan-map-data.js","map-quiz.js"]:[]),"forest-art.js","review.js","features.js","worksheet.js","app.js"])vm.runInContext(fs.readFileSync(__dirname+"/"+f,"utf8"),ctx,{filename:f});
  const run=s=>vm.runInContext(s,ctx);run('stats=V2.defaultStats();save()');
@@ -11,6 +11,20 @@ function runtime(edition="sites-temples"){
  return {run,html:()=>get("#app").innerHTML,ctx};
 }
 (async()=>{
+ for(const edition of Object.keys(files)){
+  const {run}=runtime(edition);
+  run('diff="easy";startGame();answer(game.q.opts.findIndex(x=>x.correct));var previous=JSON.stringify({q:game.q,attempts:game.attempts,lives:game.lives,score:game.score,answered:game.answered});window.AnkiMaintenance={blocked:()=>true};');
+  assert.equal(run('checkpointMaintenance()'),true);
+  run('advance();answer(0);startGame()');
+  assert.equal(run('JSON.stringify({q:game.q,attempts:game.attempts,lives:game.lives,score:game.score,answered:game.answered})===previous'),true);
+  run('game=null;view="home";window.AnkiMaintenance={blocked:()=>false};var key=activeStoreKey;activeStoreKey="other-account"');
+  await run('resumeMaintenanceBattle()');assert.equal(run('game'),null);
+  run('activeStoreKey=key');await run('resumeMaintenanceBattle()');
+  assert.equal(run('view'),"battle");
+  assert.equal(run('JSON.stringify({q:game.q,attempts:game.attempts,lives:game.lives,score:game.score,answered:game.answered})===previous'),true);
+  assert.equal(run('sessionStorage.getItem(pauseKey)'),null);
+ }
+ console.log("PASS: maintenance pauses all four editions, preserves battle state and prevents cross-account restore");
  for(const edition of Object.keys(files)){
   const {run,html}=runtime(edition);
   assert.equal(run('earn("easy",.99)'),true);

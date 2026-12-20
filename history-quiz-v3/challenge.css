@@ -1,0 +1,69 @@
+/* Teacher challenges — a separate archive arena, consistent with the game's typography. */
+.teacher-challenge-page{--c-paper:#f7f2e6;--c-ink:#30273b;--c-gold:#e6bf74;--c-dusk:#34273f;--c-dark:#211c2d;min-height:100dvh;background:#211c2d;color:var(--c-ink);font-family:"Noto Sans JP",sans-serif}
+.challenge-header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#302539;color:#fff2d9;padding:12px max(16px,calc((100vw - 820px)/2));border-bottom:2px solid #bda36b}
+.challenge-header>div{display:flex;align-items:center;gap:10px;min-width:0}.challenge-header .brandmark{background:#8a4e69;box-shadow:0 3px #4a2b4c;border:1px solid #d6b76e;flex:none}
+.challenge-header h1{font-size:19px;line-height:1.35;margin:0;font-weight:900}.challenge-header h1 small{display:block;color:#e3ba79;font-size:12px;margin-top:2px;font-weight:900}
+.challenge-header a{color:#fff2d9;white-space:nowrap;font-size:14px;font-weight:900;text-decoration:underline;text-underline-offset:4px}
+#challenge-app{width:min(100% - 28px,760px);min-height:0;margin:20px auto 30px}
+.challenge-loading{color:#e7d9c4;padding:35px 10px;text-align:center}
+.challenge-hero{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:24px 20px;background:#47324d;color:#fff4dc;border:1px solid #c8a266;box-shadow:0 4px #120f1b;min-height:132px}
+.challenge-hero h2{margin:0 0 6px;font-size:clamp(25px,5.8vw,35px);line-height:1.25;font-weight:900}
+.challenge-hero p{margin:0;color:#e8cc9f;font-size:13px;font-weight:700;line-height:1.6}
+.challenge-hero canvas{width:96px;height:96px;image-rendering:pixelated;flex:none}
+.challenge-list{display:grid;gap:11px;margin:18px 0}
+.challenge-tile{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:17px 14px!important;min-height:92px;background:#f6ecda;color:#382c3c;border:2px solid #ad9263;box-shadow:0 3px #140f1d;border-radius:3px;font-weight:900}
+.challenge-tile>span{display:grid;gap:4px;min-width:0}.challenge-tile strong{font-size:clamp(18px,4.8vw,23px);overflow-wrap:anywhere;line-height:1.45}.challenge-tile small{font-size:13px;color:#715c6b;overflow-wrap:anywhere}.challenge-tile b{flex:none;color:#76522c;font-size:13px}
+.challenge-tile:hover{background:#fff6e5;border-color:#e5bf76}
+.challenge-empty{margin:16px 0;background:#f5ebd8;border:1px solid #aa946e;padding:24px 15px;text-align:center;color:#513b4d}.challenge-empty h3{margin:0;font-size:18px;font-weight:900}.challenge-empty p{font-size:14px;margin:9px 0 0}
+.challenge-notice{color:#fff0ce;font-size:14px;padding:10px}
+.challenge-arena{display:flex;align-items:center;gap:18px;background:#47354f;border:1px solid #c5a469;padding:13px 17px;box-shadow:0 4px #15101e;color:#fff5de;min-height:116px}
+.challenge-arena-art{display:flex;align-items:center;justify-content:center;width:105px;background:#30263b;border:1px solid #755e7d;flex:none}.challenge-arena-art canvas{width:96px;height:96px;image-rendering:pixelated}
+.challenge-arena-info{flex:1;min-width:0}.challenge-arena-info p{font-size:15px;margin:0 0 5px;font-weight:900;overflow-wrap:anywhere}.challenge-arena-info strong{font-size:21px;color:#f8d992;font-weight:900}.challenge-arena-info small{font-size:12px;color:#e5d5bf;font-weight:700}
+.challenge-hp{margin:8px 0 4px;height:10px;background:#221c2c;border:1px solid #ad956f}.challenge-hp i{display:block;height:100%;background:#d1ad6a;transition:width .2s}
+.challenge-question{margin-top:13px;padding:20px 17px;background:#f7f1e6;border:1px solid #bda47a;box-shadow:0 4px #17121f;font-weight:900}
+.challenge-question h2{font-size:clamp(21px,5vw,27px);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px;font-weight:900}
+.challenge-options{display:grid;gap:10px}
+.challenge-option{width:100%;min-height:62px;display:flex;align-items:center;gap:11px;text-align:left;padding:11px 12px!important;border:2px solid #b5a7b6;border-radius:3px;background:#fffefa;color:#3d3046;box-shadow:0 3px #d6cbbd;font:900 clamp(17px,4vw,21px)/1.55 "Noto Sans JP",sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.challenge-option>span:nth-child(2){flex:1;min-width:0}
+.challenge-letter{flex:none;border:1px solid #aa97ac;background:#eee6ee;color:#6d4d72;border-radius:3px;width:32px;height:32px;display:grid;place-items:center;font-size:16px}
+.challenge-option:not(:disabled):hover,.challenge-option:not(:disabled):focus-visible{background:#eee5f4;border-color:#93739f;outline-color:#735582}
+.challenge-option:disabled{opacity:1;cursor:default}.challenge-option.correct{background:#e3f3dc;border-color:#508257;color:#254b35;box-shadow:0 3px #bdcfb7}.challenge-option.correct .challenge-letter{background:#c0e3b1;border-color:#7aa575;color:#285638}.challenge-option.wrong{background:#f8e0db;border-color:#bd6c62;color:#8c423a;box-shadow:0 3px #e1c2b9}.challenge-option.wrong .challenge-letter{background:#f3c7bd;border-color:#bc7972;color:#92413a}.challenge-mark{flex:none;font-size:26px;font-weight:900}
+.challenge-feedback{margin-top:15px;padding:12px 14px;border-left:4px solid #a46e68;background:#f3e3de;white-space:pre-wrap;overflow-wrap:anywhere}.challenge-feedback.yes{background:#e7eee0;border-color:#668a59}.challenge-feedback strong{font-size:19px}.challenge-feedback p{font-size:15px;margin:5px 0 0;line-height:1.6;font-weight:700}
+.challenge-primary,.challenge-secondary{width:100%;padding:12px 15px!important;min-height:48px;border:2px solid #c2a16c;background:#80516e;color:#fff7e7;font:900 16px/1.4 "Noto Sans JP",sans-serif;box-shadow:0 3px #422a46;border-radius:3px}
+.challenge-question>.challenge-primary{margin-top:15px}.challenge-primary:hover{background:#93617e}.challenge-secondary{background:#efe6d7;color:#514054;border-color:#b5a18a;box-shadow:0 3px #b5a18a}.challenge-secondary:hover{background:#fff8ea}
+.challenge-empty .challenge-secondary{width:auto;margin:14px auto 0}.challenge-quit{display:block;margin:15px auto;padding:10px 12px;background:none;border:none;color:#e0cfc7;font:900 13px/1.3 "Noto Sans JP",sans-serif;text-decoration:underline;text-underline-offset:3px}
+.challenge-result{background:#f5eddf;color:#3a2e45;text-align:center;border:2px solid #b5a180;padding:19px 16px;box-shadow:0 4px #17121f}.challenge-result.victory{border-color:#d9b76f}.challenge-result>p{font-weight:900;margin:0;font-size:18px;overflow-wrap:anywhere}.challenge-result>small{display:block;color:#705c70;font-weight:700;margin-top:4px}.challenge-result canvas{display:block;margin:12px auto 0;width:120px;height:120px;image-rendering:pixelated;background:#46364c;border:1px solid #a38b6e}
+.challenge-result h2{font-size:30px;margin:12px 0 4px;font-weight:900}.challenge-result-score{display:flex;align-items:baseline;justify-content:center;gap:4px}.challenge-result-score strong{font-size:62px;line-height:1.1;font-weight:900;color:#80516e}.challenge-result-score span{font-size:16px;font-weight:900}.challenge-result .challenge-rate{font-size:24px;margin:4px}.challenge-result-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.challenge-review{margin:16px 0;background:#f5eddf;padding:14px;border:1px solid #bba681}.challenge-review summary{font-weight:900;cursor:pointer}.challenge-review article{margin-top:12px;border-top:1px solid #d4c6b6;padding-top:12px;overflow-wrap:anywhere;white-space:pre-wrap}.challenge-review p{font-weight:700;margin:6px 0 0;font-size:14px}.challenge-wrong-answer{color:#a04d40}
+@media(max-width:480px){.challenge-header{padding:10px 12px}.challenge-header h1{font-size:16px}.challenge-header h1 small{font-size:11px}.challenge-header a{font-size:12px}#challenge-app{width:calc(100% - 20px);margin:12px auto 26px}.challenge-hero{padding:17px 12px;min-height:116px}.challenge-hero canvas{width:80px;height:80px}.challenge-hero h2{font-size:24px}.challenge-hero p{font-size:12px}.challenge-tile{padding:13px 11px!important}.challenge-tile b{font-size:11px}.challenge-arena{padding:10px;gap:11px;min-height:96px}.challenge-arena-art{width:82px}.challenge-arena-art canvas{width:80px;height:80px}.challenge-arena-info p{font-size:13px}.challenge-arena-info strong{font-size:20px}.challenge-question{padding:15px 12px}.challenge-question h2{font-size:22px;margin-bottom:15px}.challenge-option{font-size:18px;min-height:58px}.challenge-result h2{font-size:27px}}
+
+/* Teacher-only form: one deck and collapsible questions without extra dashboard cards. */
+.challenge-admin .challenge-admin-main{max-width:900px;margin:auto}
+.challenge-admin .teacher-panel{margin:14px 0}
+.challenge-admin .teacher-section-head{gap:10px;flex-wrap:wrap}
+.challenge-admin .teacher-section-head a{font-size:13px;color:#516452;text-decoration:underline}
+.challenge-admin .teacher-tools select{width:100%;min-width:0}
+.challenge-admin .challenge-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.challenge-admin label{display:grid;gap:5px;font-weight:900;font-size:14px}
+.challenge-admin input:not([type=checkbox]),.challenge-admin textarea,.challenge-admin select,.challenge-preview textarea{width:100%;min-width:0;box-sizing:border-box;font:700 15px/1.55 "Noto Sans JP",sans-serif;padding:9px 11px;border:1px solid #b3ab9d;background:#fffefa;color:#37313b;border-radius:3px}
+.challenge-admin textarea{resize:vertical}
+.challenge-admin .teacher-toggle{display:flex!important;margin:13px 0 0}
+.challenge-display-name{font-size:15px;font-weight:900;color:#77577b;margin:10px 0 0;overflow-wrap:anywhere}
+.challenge-bulk{border:1px solid #c6bcb0;padding:10px 12px;margin-bottom:12px;background:#f7f3e9}
+.challenge-bulk summary,.challenge-admin details summary{cursor:pointer;font-weight:900}
+.challenge-bulk p{margin:8px 0;font-size:13px}
+.challenge-tsv-cols{font-size:12px;line-height:1.5;color:#6e6371;margin:8px 0}
+.challenge-bulk textarea{margin:4px 0}
+.challenge-question-edit{border:1px solid #bdb1bc;background:#fffefa;margin:9px 0;border-radius:3px}
+.challenge-question-edit summary{display:flex;gap:10px;align-items:center;padding:12px 10px;background:#f3eef2;list-style:none;color:#48384d;min-height:44px}
+.challenge-question-edit summary::-webkit-details-marker{display:none}.challenge-question-edit summary:after{content:"＋";margin-left:auto;flex:none}.challenge-question-edit[open] summary:after{content:"−"}
+.challenge-question-edit summary>span:first-child{flex:none;font-weight:900}.challenge-question-summary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#726676}
+.challenge-q-fields{padding:13px;display:grid;gap:11px}.challenge-edit-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.challenge-q-fields .teacher-danger{justify-self:end;font-size:12px;min-height:35px}
+.challenge-add{width:100%;margin-top:8px;min-height:45px}
+.challenge-publish-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.challenge-publish-actions .teacher-btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;text-decoration:none}
+.challenge-publish-actions .teacher-primary{background:#765571;color:#fff9eb;border-color:#604760}.challenge-admin .teacher-management,.challenge-admin #chatDetails,.challenge-admin #requestDetails{margin-top:12px;border-top:1px solid #cbbeac;padding-top:9px}.challenge-admin #chatDetails label{margin-top:10px}.challenge-admin #chatDetails button{margin-top:8px}
+.challenge-admin #requestText{margin-top:8px}.challenge-admin #adminStatus{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.challenge-admin #adminStatus[data-tone=error]{color:#9b4538}.challenge-admin #adminStatus[data-tone=success]{color:#376740}.challenge-admin #publishedStatus{font-size:13px;color:#6c6b5d;margin:8px 0}
+.challenge-preview{width:min(calc(100% - 24px),650px);max-height:85dvh;overflow:auto;padding:17px;background:#fffaf0;color:#332b3b;border:2px solid #bda47a;box-shadow:0 8px 24px #1a142a66}
+.challenge-preview::backdrop{background:#1b162bb0}.challenge-preview h3{font-size:21px;overflow-wrap:anywhere}.challenge-preview article{border-top:1px solid #cbbda8;margin-top:12px;padding-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}.challenge-preview ol{margin:8px 0 0;padding-left:25px}.challenge-preview .preview-correct{color:#346140;font-weight:900}.challenge-preview article p{font-size:14px;line-height:1.6}
+@media(max-width:540px){.challenge-admin .challenge-settings,.challenge-edit-choices{grid-template-columns:1fr}.challenge-publish-actions{grid-template-columns:1fr}.challenge-admin .teacher-section-head h2{font-size:18px}.challenge-q-fields{padding:10px}}

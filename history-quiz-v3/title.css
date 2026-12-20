@@ -120,3 +120,9 @@
 .edition-tile.has-world h3{text-shadow:1px 2px 0 #18242b,0 0 5px #18242b}
 .edition-tile.has-world .edition-tile-copy>span{text-shadow:1px 1px #18242b,0 0 4px #18242b}
 @media(max-width:640px){.world-tile-scene{width:72%;opacity:.85}.edition-tile.has-world:before{background:linear-gradient(90deg,#141b253a,#141b2529 66%,transparent)}}
+
+/* Teacher challenge is a special independent stage, not a fifth study-card collection. */
+.edition-tile.theme-teacher-challenge{background:#513d5b;border-color:#d6b97a;box-shadow:0 5px #32263e}
+.edition-tile.theme-teacher-challenge:hover{background:#644b70;border-color:#ffe3a3}
+.edition-tile.theme-teacher-challenge .edition-tile-copy>span{color:#e9d7b9}
+.edition-tile.theme-teacher-challenge .edition-go{background:#e7c987;color:#513d5b;border-color:#f2dcb2;box-shadow:0 3px #362941}

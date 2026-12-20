@@ -17,29 +17,36 @@
   if(!Number.isInteger(raw?.revision)||raw.revision<1)errors.push("更新番号が不正です。");
   const arr=Array.isArray(raw?.questions)?raw.questions:[];
   if(arr.length<1||arr.length>MAX_QUESTIONS)errors.push("問題数は1〜"+MAX_QUESTIONS+"問にしてください。");
+  const groupRows=raw?.groups===undefined?[]:raw.groups;
+  const groups=[],groupIds=new Set();
+  if(!Array.isArray(groupRows)||groupRows.length>MAX_QUESTIONS)errors.push("大問の設定が不正です。");
+  else for(const g of groupRows){if(!idOk(g?.id)||groupIds.has(g.id)||typeof g.passage!=="string"||g.passage.trim().length>MAX_PASSAGE){errors.push("大問の共通文が不正です。");continue}groupIds.add(g.id);groups.push({id:g.id,passage:g.passage.trim()})}
+  const visited=new Set();let lastGroup="";
+  for(const [i,q] of arr.entries()){const id=q?.groupId||"";if(q?.groupId!==undefined&&(!idOk(id)||!groupIds.has(id)))errors.push((i+1)+"問目：大問の参照が不正です。");if(id&&id!==lastGroup){if(visited.has(id))errors.push((i+1)+"問目：同じ大問の小問は連続させてください。");visited.add(id)}lastGroup=id}
+  if(groups.some(g=>!visited.has(g.id)))errors.push("小問のない大問があります。");
   const questions=arr.map((q,i)=>{
    const n=i+1,err=s=>errors.push(n+"問目："+s),type=typeOf(q),question=text(q?.question,500),explanation=trim(q?.explanation);
    if(!Object.hasOwn(TYPES,type))err("問題形式が不正です。");
    if(!question)err("問題文を500文字以内で入力してください。");
    if(explanation.length>500)err("解説は500文字以内にしてください。");
-   const base={question:question||"",explanation};
+   const base={question:question||"",explanation},group=q?.groupId?{groupId:q.groupId}:{};
    if(type==="truefalse"){
     if(![0,1].includes(q.correct))err("正しい・誤りのどちらかを正解に指定してください。");
-    return {type,question:base.question,correct:q.correct,explanation};
+    return {type,question:base.question,correct:q.correct,explanation,...group};
    }
    const values=Array.isArray(q?.choices)?q.choices.map(trim):[],kept=values.map((value,index)=>({value,index})).filter(x=>x.value);
    if(values.length>MAX_CHOICES||kept.length<2||kept.some(x=>x.value.length>200))err((type==="order"?"並べる項目":"選択肢")+"を2〜6個、各200文字以内で入力してください。");
    if(new Set(kept.map(x=>x.value)).size!==kept.length)err("同じ項目が重複しています。");
    const choices=kept.map(x=>x.value);
-   if(Number.isInteger(q.choiceCount)&&(q.choiceCount!==values.length||q.choiceCount!==choices.length))err("指定した数の項目をすべて入力してください。");
-   if(type==="order")return {type,question:base.question,choices,explanation};
+   if(Number.isInteger(q?.choiceCount)&&(q.choiceCount!==values.length||q.choiceCount!==choices.length))err("指定した数の項目をすべて入力してください。");
+   if(type==="order")return {type,question:base.question,choices,explanation,...group};
    const correct=kept.findIndex(x=>x.index===q?.correct);
    if(!Number.isInteger(q?.correct)||correct<0)err("正解の選択肢を指定してください。");
-   if(type==="passage"){const passage=text(q.passage,MAX_PASSAGE);if(!passage)err("文章・史料を"+MAX_PASSAGE+"文字以内で入力してください。");return {type,question:base.question,passage:passage||"",choices,correct,explanation}}
+   if(type==="passage"){const passage=text(q.passage,MAX_PASSAGE);if(!passage)err("文章・史料を"+MAX_PASSAGE+"文字以内で入力してください。");return {type,question:base.question,passage:passage||"",choices,correct,explanation,...group}}
    // Preserve the legacy representation for normal selection questions.
-   return {question:base.question,choices,correct,explanation};
+   return {question:base.question,choices,correct,explanation,...group};
   });
-  return {ok:errors.length===0,errors,deck:{id:raw?.id,revision:raw?.revision,teacher:teacher||"",title,enabled:raw?.enabled,questions}};
+  return {ok:errors.length===0,errors,deck:{id:raw?.id,revision:raw?.revision,teacher:teacher||"",title,enabled:raw?.enabled,questions,...(groups.length?{groups}:{})}};
  }
  function catalog(raw){
   if(raw?.version!==1||!Array.isArray(raw.challenges))throw Error("公開データの形式が不正です。");
@@ -54,15 +61,26 @@
   if(type==="order")return q.choices.map((value,rank)=>({value,rank}));
   return q.choices.map((value,i)=>({value,correct:i===q.correct}));
  }
+ function sourceQuestions(deck){
+  const groups=new Map((deck.groups||[]).map(g=>[g.id,g.passage])),counts=new Map(),positions=new Map();
+  for(const q of deck.questions)if(q.groupId)counts.set(q.groupId,(counts.get(q.groupId)||0)+1);
+  return deck.questions.map(q=>{if(!q.groupId)return q;const n=(positions.get(q.groupId)||0)+1;positions.set(q.groupId,n);return {...q,groupIndex:n,groupTotal:counts.get(q.groupId),commonPassage:groups.get(q.groupId)||""}})
+ }
+ function groupMeta(q){return q.groupId?{groupId:q.groupId,groupIndex:q.groupIndex,groupTotal:q.groupTotal,commonPassage:q.commonPassage}:{}}
  function roundQuestion(q,random=Math.random){
   const type=typeOf(q),base={question:q.question,explanation:q.explanation};
   let options=questionOptions(q);if(type!=="truefalse")options=shuffle(options,random);
   if(type==="order"&&options.every((o,i)=>o.rank===i))options.push(options.shift());
-  return {...(type!=="choice"?{type}:{}),...base,...(type==="passage"?{passage:q.passage}:{}),options};
+  return {...(type!=="choice"?{type}:{}),...base,...(type==="passage"?{passage:q.passage}:{}),...groupMeta(q),options};
  }
- function round(deck,random=Math.random){return shuffle(deck.questions,random).map(q=>roundQuestion(q,random))}
+ function round(deck,random=Math.random){
+  const blocks=[];for(const q of sourceQuestions(deck)){const prev=blocks.at(-1);if(q.groupId&&prev?.[0].groupId===q.groupId)prev.push(q);else blocks.push([q])}
+  return shuffle(blocks,random).flatMap(block=>block.map(q=>roundQuestion(q,random)))
+ }
+ function validGroupRound(round){for(let i=0;i<round.length;i++){const q=round[i];if(!q.groupId)continue;if(q.groupIndex!==1||!Number.isInteger(q.groupTotal)||q.groupTotal<1||i+q.groupTotal>round.length)return false;for(let j=0;j<q.groupTotal;j++){const r=round[i+j];if(r.groupId!==q.groupId||r.groupIndex!==j+1||r.groupTotal!==q.groupTotal)return false}i+=q.groupTotal-1}return true}
+
  function matchRound(source,r){
-  if(typeOf(source)!==typeOf(r)||source.question!==r.question||source.explanation!==r.explanation||(source.passage||"")!==(r.passage||"")||!Array.isArray(r.options))return false;
+  if(JSON.stringify(groupMeta(source))!==JSON.stringify(groupMeta(r))||typeOf(source)!==typeOf(r)||source.question!==r.question||source.explanation!==r.explanation||(source.passage||"")!==(r.passage||"")||!Array.isArray(r.options))return false;
   const options=questionOptions(source);
   return options.length===r.options.length&&new Set(r.options.map(o=>o?.value)).size===options.length&&r.options.every(o=>options.some(e=>o?.value===e.value&&(typeOf(source)==="order"?o.rank===e.rank:o.correct===e.correct)));
  }
@@ -88,5 +106,5 @@
    return {question:a[0],choices:[a[1],a[2]||"",a[3]||"",a[4]||""],correct:0,explanation:a[5]||""};
   })
  }
- return {MAX_QUESTIONS,MAX_CHOICES,MAX_PASSAGE,TYPES,typeOf,esc,teacherName,validate,catalog,shuffle,round,matchRound,validOrder,answer,correctText,answerText,grade,fromTSV};
+ return {MAX_QUESTIONS,MAX_CHOICES,MAX_PASSAGE,TYPES,typeOf,esc,teacherName,validate,catalog,shuffle,sourceQuestions,round,validGroupRound,matchRound,validOrder,answer,correctText,answerText,grade,fromTSV};
 });

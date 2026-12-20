@@ -40,7 +40,7 @@
     decks.length?'<div class="challenge-list">'+decks.map(d=>'<button class="challenge-tile" data-start="'+esc(d.id)+'"><span><strong>'+esc(label(d))+'</strong>'+(d.title?'<small>'+esc(d.title)+'</small>':'')+'<small>'+d.questions.length+'問</small></span><b aria-hidden="true">挑戦する ›</b></button>').join("")+'</div>':'<div class="challenge-empty"><h3>現在公開中の挑戦はありません</h3><p>先生からの次の挑戦を待とう。</p></div>');
   art($("#challenge-art"))
  }
- function passage(q){return C.typeOf(q)==="passage"?'<div class="challenge-passage"><div>文章・史料</div><p>'+esc(q.passage)+'</p></div>':""}
+ function passage(q){const box=(label,value)=>'<div class="challenge-passage"><div>'+label+'</div><p>'+esc(value)+'</p></div>';return (q.groupId&&q.commonPassage?box("大問の共通文・史料",q.commonPassage):"")+(C.typeOf(q)==="passage"?box("文章・史料",q.passage):"")}
  function orderUI(q,a){
   const selected=a?.selected||run.pending||[],done=!!a;
   if(done)return '<div class="challenge-order-slots" aria-label="解答順">'+selected.map((id,i)=>'<div class="filled"><b>'+(i+1)+'</b><span>'+esc(q.options[id].value)+'</span></div>').join("")+'</div><div class="challenge-order-correct"><strong>正しい順序</strong><p>'+esc(C.correctText(q))+'</p></div>';
@@ -51,7 +51,7 @@
   const percent=correct/round.length*100;
   const options=type==="order"?orderUI(q,answer):'<div class="challenge-options'+(type==="truefalse"?" challenge-tf-options":"")+'">'+q.options.map((o,i)=>'<button class="challenge-option'+(answer?(o.correct?" correct":i===answer.selected?" wrong":""):"")+'" data-choice="'+i+'" '+(answer?"disabled":"")+'><span class="challenge-letter">'+(type==="truefalse"?(i===0?"○":"×"):String.fromCharCode(65+i))+'</span><span>'+esc(o.value)+'</span>'+(answer&&o.correct?'<span class="challenge-mark" aria-label="正解">○</span>':answer&&i===answer.selected?'<span class="challenge-mark" aria-label="不正解">×</span>':'')+'</button>').join("")+'</div>';
   app.innerHTML='<section class="challenge-arena"><div class="challenge-arena-art"><canvas id="challenge-art" width="48" height="48" aria-hidden="true"></canvas></div><div class="challenge-arena-info"><p>'+esc(label(deck))+'</p><strong>第 '+(index+1)+' / '+round.length+' 問</strong><div class="challenge-hp" role="progressbar" aria-label="正解数" aria-valuenow="'+correct+'" aria-valuemin="0" aria-valuemax="'+round.length+'"><i style="width:'+percent+'%"></i></div><small>正解 '+correct+' / '+round.length+'</small></div></section>'+
-   '<section class="challenge-question"><div class="challenge-format">'+esc(type==="choice"?q.options.length+"択問題":C.TYPES[type])+'</div>'+passage(q)+'<h2>'+esc(q.question)+'</h2>'+options+
+   '<section class="challenge-question"><div class="challenge-format">'+esc((q.groupId?"小問 "+q.groupIndex+" / "+q.groupTotal+"　｜　":"")+(type==="choice"?q.options.length+"択問題":C.TYPES[type]))+'</div>'+passage(q)+'<h2>'+esc(q.question)+'</h2>'+options+
    (answer?'<div class="challenge-feedback '+(answer.correct?"yes":"no")+'" role="status"><strong>'+(answer.correct?"正解":"不正解")+'</strong>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div><button class="challenge-primary" data-action="next">'+(index===round.length-1?"結果を見る":"次の問題")+' ›</button>':'')+'</section><button class="challenge-quit" data-action="quit">挑戦を中断する</button>';
   art($("#challenge-art"),answer&&!answer.correct?"lose":"idle");save()
  }
@@ -67,9 +67,9 @@
    const deck=decks.find(d=>d.id===s.deck?.id&&JSON.stringify(d)===JSON.stringify(s.deck));
    if(!deck||!Array.isArray(s.round)||s.round.length!==deck.questions.length||!Array.isArray(s.answers)||!Number.isInteger(s.index)||s.index<0||s.index>=s.round.length){clear();return false}
    // Check stored question identities, option order, result integrity and bounds.
-   const remaining=deck.questions.slice(),round=[];
+   const remaining=C.sourceQuestions(deck).slice(),round=[];
    for(const q of s.round){const i=remaining.findIndex(x=>C.matchRound(x,q));if(i<0){clear();return false}remaining.splice(i,1);round.push(q)}
-   if(s.answers.length>s.index+1||s.answers.length<s.index||s.answers.some((a,i)=>{const checked=C.answer(round[i],a?.selected);return !checked||checked.correct!==a.correct})){clear();return false}
+   if(!C.validGroupRound(round)||s.answers.length>s.index+1||s.answers.length<s.index||s.answers.some((a,i)=>{const checked=C.answer(round[i],a?.selected);return !checked||checked.correct!==a.correct})){clear();return false}
    const pending=s.pending||[];
    if(pending.length&&(!C.validOrder(round[s.index],pending,false)||C.typeOf(round[s.index])!=="order"||s.answers[s.index])){clear();return false}
    run={deck,round,answers:s.answers,index:s.index,pending:Array.isArray(pending)?pending:[]};

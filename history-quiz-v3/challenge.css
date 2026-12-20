@@ -113,3 +113,13 @@
 .challenge-order-instruction p{margin:0}.challenge-order-instruction strong{font-size:12px;color:#765571;white-space:nowrap}
 .challenge-order-options .order-picked{opacity:1;background:#e7dcec;border-color:#a68bb1;color:#3d3046;box-shadow:none}
 .challenge-order-options .order-picked .challenge-letter{color:#fff;background:#765571;border-color:#765571}
+/* Shared passage groups in the authoring view. */
+.challenge-group-edit{border:1px solid #b4a0b8;background:#f6f0f6;border-radius:5px;padding:13px;margin:12px 0}
+.challenge-group-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:#684e70}
+.challenge-group-heading strong{font-size:17px;font-weight:900}.challenge-group-heading span{font-size:12px}
+.challenge-group-passage{display:grid;gap:6px;margin-bottom:12px}
+.challenge-group-rows .challenge-question-edit{margin:7px 0;background:#fffdfb}
+.challenge-group-add{width:100%;margin-top:9px;border-color:#ad98b2;color:#684e70}
+.challenge-add-group{width:100%;margin-top:9px;color:#684e70;border-color:#ad98b2;background:#faf6fa}
+.challenge-question-actions{flex-wrap:wrap}
+@media(max-width:540px){.challenge-group-edit{padding:9px}.challenge-question-actions button{font-size:12px;padding-inline:9px}}

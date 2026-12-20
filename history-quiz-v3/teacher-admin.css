@@ -1,0 +1,45 @@
+.unified-admin{--admin-accent:#2c6750;--admin-muted:#e8f1eb}
+.unified-admin[data-mode=challenge]{--admin-accent:#765571;--admin-muted:#f1eaf1}
+.unified-admin .teacher-header{border-bottom-color:#b29666}
+.admin-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.admin-tabs button{display:grid;gap:6px;text-align:left;padding:15px 17px;color:#38413e;background:#fff;border:1px solid #cbd2ce;border-radius:6px;min-width:0;min-height:80px;font-family:inherit}
+.admin-tabs button strong{font-size:19px;line-height:1.35;overflow-wrap:anywhere}
+.admin-tabs button small{font-size:12px;line-height:1.5;color:#64716a;font-weight:700}
+.admin-tabs button[aria-pressed=true]{border:2px solid var(--admin-accent);background:var(--admin-muted);padding:14px 16px;color:var(--admin-accent)}
+.admin-pane{display:flex;flex-direction:column;gap:14px;min-width:0}
+.admin-edition{display:grid;grid-template-columns:auto minmax(180px,1fr) auto;align-items:center;gap:12px}
+.admin-edition label{font-size:14px;font-weight:900}
+.admin-edition p{font-size:13px;color:#627068}
+.unified-admin .challenge-admin .teacher-panel{margin:0}
+.unified-admin #challengeEdit{display:flex;flex-direction:column;gap:14px}
+.unified-admin .challenge-actions{padding:12px 16px}
+.unified-admin .challenge-actions .teacher-management{border:0;margin:0;padding:0}
+.unified-admin .challenge-actions .teacher-management summary{margin:0}
+.unified-admin .challenge-actions .teacher-management[open] summary{margin-bottom:10px}
+.unified-admin #challengePanel .teacher-section-head{margin-bottom:10px}
+.unified-admin #challengePanel .teacher-toggle{background:#f6f2f6;padding:11px;gap:8px;border-radius:4px}
+.admin-empty{text-align:center;color:#65716b;font-size:14px;padding:12px 10px}
+.admin-reset summary{cursor:pointer;font-size:13px;color:#65716b}.admin-reset[open] summary{margin-bottom:10px}
+.admin-publish{border-top:3px solid var(--admin-accent)}
+.admin-publish-target{font-size:14px;color:var(--admin-accent);font-weight:900;background:var(--admin-muted);padding:10px 12px;border-radius:4px;overflow-wrap:anywhere;margin:10px 0}
+.admin-publish-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.admin-publish-buttons .teacher-primary{background:var(--admin-accent);border-color:var(--admin-accent);color:#fff}
+.admin-chat .teacher-section-head{margin-bottom:7px}
+.admin-chat>p{font-size:13px;line-height:1.6;color:#606e65}
+.admin-chat .teacher-chat{margin-top:12px}
+.admin-chat #chatStatus{overflow-wrap:anywhere}
+.admin-preview-quest-list{display:grid;gap:8px;margin:8px 0;padding:0;list-style:none}
+.admin-preview-quest-list li{padding:10px;background:#fff;border:1px solid #e0d9cd;border-radius:3px}
+.admin-preview-quest-list li p{font-size:13px;margin:4px 0}
+.admin-preview-quest-list li .preview-terms{color:#536255;font-size:12px;overflow-wrap:anywhere}
+#publishStatus{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.admin-edition{grid-template-columns:1fr;gap:6px}.admin-tabs{gap:8px}.admin-tabs button{padding:11px 10px;min-height:79px}.admin-tabs button[aria-pressed=true]{padding:10px 9px}.admin-tabs button strong{font-size:16px}.admin-tabs button small{font-size:11px}.admin-pane,.unified-admin #challengeEdit{gap:12px}.admin-publish-buttons .teacher-btn{padding-inline:5px;font-size:13px}.admin-chat .teacher-section-head h2{font-size:16px}.admin-chat .teacher-section-head a{font-size:12px;padding-inline:9px}}
+#challengeEdit[data-delete=true]>.teacher-panel:not(.challenge-actions){display:none}
+#challengeEdit[data-delete=true] #deleteNotice{margin:0}
+.admin-tabs button small{display:flex;gap:7px;flex-wrap:wrap}
+.admin-tabs button small span{white-space:nowrap}
+.admin-selector{display:grid;gap:13px}
+.admin-selector .teacher-select{padding-top:13px;border-top:1px solid #e3e7e3}
+.admin-publish-buttons{grid-template-columns:1fr 1.2fr 1fr}
+.admin-publish-buttons a{white-space:nowrap}
+@media(max-width:760px){.admin-tabs button small{display:grid;gap:1px}.admin-publish-buttons{grid-template-columns:1fr 1fr}.admin-publish-buttons a{grid-column:1/-1}.admin-selector{gap:10px}.admin-selector .teacher-select{padding-top:10px}}

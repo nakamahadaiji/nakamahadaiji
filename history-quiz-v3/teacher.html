@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>先生用｜緊急クエスト管理</title>
+<title>先生用｜暗記討伐 管理画面</title>
 <link rel="stylesheet" href="style.css?v=4.14"><link rel="stylesheet" href="teacher.css?v=3.3">
 
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon.png">
@@ -11,15 +11,20 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="暗記討伐">
+<link rel="stylesheet" href="challenge.css?v=4.26"><link rel="stylesheet" href="teacher-admin.css?v=1">
 </head>
-<body class="teacher-page">
-<header class="teacher-header"><div class="teacher-identity"><span class="brandmark">討</span><div><small>【日本史】暗記討伐</small><h1>緊急クエスト管理</h1></div></div><a href="./">生徒用サイト ↗</a></header>
+<body class="teacher-page unified-admin" data-mode="quest">
+<header class="teacher-header"><div class="teacher-identity"><span class="brandmark">討</span><div><small>【日本史】暗記討伐</small><h1>先生用 管理画面</h1></div></div><a href="./">生徒用サイト ↗</a></header>
 <main>
-<div style="margin:0 0 12px;display:flex;justify-content:flex-end"><a class="teacher-btn" href="teacher-challenge.html">先生からの挑戦 管理へ</a></div>
-<div class="teacher-intro"><div><h2>遺跡・古墳・寺院編</h2><p id="liveStatus" role="status">公開状況を確認中…</p></div><a class="teacher-btn" href="teacher-prime.html">歴代内閣総理大臣編へ</a></div>
-<section class="teacher-panel teacher-select">
+<nav class="admin-tabs" aria-label="管理する出題形式">
+<button type="button" data-mode-tab="quest" aria-pressed="true"><strong>緊急クエスト</strong><small><span>既存の語句から</span><span>期間限定・限定カード</span></small></button>
+<button type="button" data-mode-tab="challenge" aria-pressed="false"><strong>先生からの挑戦</strong><small><span>オリジナル問題</span><span>公開中はいつでも</span></small></button>
+</nav>
+<div id="questPanel" class="admin-pane">
+<section class="teacher-panel admin-selector"><div class="admin-edition"><label for="editionSelect">対象の編</label><select id="editionSelect"><option value="sites-temples">遺跡・古墳・寺院編</option><option value="prime-ministers">歴代内閣総理大臣編</option><option value="prefectures">都道府県編</option><option value="eras">時代区分編</option></select><p id="liveStatus" role="status">公開状況を確認中…</p></div>
+<div class="teacher-select">
 <label for="questSelect">編集するクエスト</label><div class="teacher-tools"><select id="questSelect"></select><button id="newQuest" class="teacher-btn">＋ 新規作成</button></div>
-</section>
+</div></section>
 <div id="editArea" hidden>
 <div class="teacher-layout">
 <section class="teacher-panel teacher-settings">
@@ -31,7 +36,7 @@
 <small class="field-note">日時は日本時間</small>
 <label class="teacher-toggle"><input type="checkbox" id="enabled"><span>開催を有効にする</span></label>
 </div>
-<details class="teacher-management"><summary>その他の設定</summary><label>管理ID<input id="qid" maxlength="60" readonly></label><button id="deleteQuest" class="teacher-danger">このクエストを削除</button></details>
+<details class="teacher-management"><summary>その他の設定</summary><label>管理ID<input id="qid" maxlength="60" readonly></label><button id="deleteQuest" class="teacher-danger">このクエストを削除する</button></details>
 </section>
 <section class="teacher-panel teacher-question">
 <div class="teacher-section-head"><h2>出題する語句</h2><strong id="selectedCount">0問選択中</strong></div>
@@ -41,15 +46,36 @@
 </section>
 </div>
 </div>
-<section class="teacher-panel teacher-publish">
+<p id="questEmpty" class="admin-empty" hidden>「新規作成」から開催するクエストを登録できます。</p>
+<details id="questReset" class="teacher-panel admin-reset" hidden><summary>未公開の変更を取り消す</summary><button type="button" id="discardQuest" class="teacher-btn">この編の下書きを取り消す</button></details>
+</div>
+<div id="challengePanel" class="admin-pane challenge-admin" hidden>
+<section class="teacher-panel"><div class="teacher-section-head"><h2>挑戦を選ぶ</h2></div><p id="publishedStatus" role="status">公開状況を確認中…</p><div class="teacher-tools"><select id="deckSelect" aria-label="編集する挑戦"><option>読み込み中…</option></select><button id="newDeck" class="teacher-btn" type="button">＋ 新規作成</button></div></section>
+<div id="challengeEdit" hidden>
+<section class="teacher-panel"><div class="teacher-section-head"><h2>基本設定</h2><span id="draftStatus" class="teacher-state">下書き</span></div>
+<div class="challenge-settings"><label>先生名<input id="teacherName" maxlength="40" placeholder="例：前岡"></label><label>テーマ（任意）<input id="challengeTheme" maxlength="80" placeholder="例：近現代史"></label></div>
+<label class="teacher-toggle"><input type="checkbox" id="challengeEnabled"><span>公開一覧に表示する</span></label>
+<p id="displayName" class="challenge-display-name"></p></section>
+<section class="teacher-panel"><div class="teacher-section-head"><h2>オリジナル問題</h2><span id="questionCount" class="teacher-state"></span></div>
+<details class="challenge-bulk"><summary>表からまとめて入力</summary><p>Excel・スプレッドシートから下記の列順で貼り付けできます。誤答2・3と解説は任意です。</p><div class="challenge-tsv-cols">問題文　｜　正解　｜　誤答1　｜　誤答2　｜　誤答3　｜　解説</div><textarea id="bulkInput" rows="5" placeholder="1行につき1問（タブ区切り）"></textarea><button id="bulkApply" class="teacher-btn" type="button">問題に変換</button></details>
+<div id="questionEditor"></div><button id="addQuestion" type="button" class="teacher-btn challenge-add">＋ 問題を追加</button></section>
+<p id="deleteNotice" class="admin-publish-target" hidden>この挑戦は削除予定です。内容を確認して公開依頼をコピーするか、下書きを取り消してください。</p><section class="teacher-panel challenge-actions"><details class="teacher-management"><summary>削除・下書きの取り消し</summary><button type="button" id="discardDraft" class="teacher-btn">下書きを取り消す</button><button type="button" id="deleteDeck" class="teacher-danger">この挑戦を削除する</button></details></section>
+</div><p id="challengeEmpty" class="admin-empty" hidden>「新規作成」から先生の問題を登録できます。</p>
+</div>
+<section class="teacher-panel teacher-publish admin-publish">
 <div class="teacher-section-head"><h2>公開する</h2><span class="teacher-publish-note">ChatGPTに依頼</span></div>
-<p>依頼文をコピーし、このチャットに貼り付けて送信してください。</p>
-<div class="teacher-publish-actions"><button class="teacher-btn teacher-primary" id="copyJson">依頼文をコピー</button><a class="teacher-btn" id="openChat" target="_blank" rel="noopener noreferrer">このチャットを開く ↗</a></div>
-<p class="teacher-status" id="status" role="status">ChatGPTで更新・公開するまで、生徒の画面は変わりません。</p>
-<details class="teacher-chat" id="chatDetails"><summary id="chatSummary">チャットURLを登録</summary><label for="chatUrl">このチャットのURL</label><div class="teacher-chat-row"><input type="url" id="chatUrl" placeholder="https://chatgpt.com/c/…" autocomplete="off" spellcheck="false"><button class="teacher-btn" id="saveChat">保存</button></div><small>ブラウザーのアドレス欄からコピーしてください。この端末にのみ保存します。</small><p class="teacher-status" id="chatStatus" role="status"></p></details>
-<details class="teacher-json" id="jsonDetails"><summary>依頼内容を確認</summary><button class="teacher-text-btn" id="generate">最新の編集内容を表示</button><textarea id="json" readonly aria-label="公開依頼文" spellcheck="false"></textarea></details>
+<p id="publishTarget" class="admin-publish-target"></p>
+<div class="admin-publish-buttons"><button class="teacher-btn" id="publishPreview" type="button" disabled>内容を確認</button><button class="teacher-btn teacher-primary" id="publishCopy" type="button" disabled>公開依頼をコピー</button><a class="teacher-btn" id="openChat" target="_blank" rel="noopener noreferrer" role="link" tabindex="0">このチャットを開く ↗</a></div>
+<p class="teacher-status" id="publishStatus" role="status">公開状況を確認中…</p>
+<details class="teacher-json" id="requestDetails"><summary>公開依頼文を表示</summary><textarea id="requestText" readonly aria-label="公開依頼文" spellcheck="false"></textarea></details>
+<details class="teacher-chat" id="chatDetails"><summary id="chatSummary">チャットURLを登録</summary><label for="chatUrl">このチャットのURL</label><div class="teacher-chat-row"><input type="url" id="chatUrl" placeholder="https://chatgpt.com/c/…" autocomplete="off" spellcheck="false"><button class="teacher-btn" id="saveChat" type="button">保存</button></div><p class="teacher-status" id="chatStatus" role="status"></p></details>
 </section>
 </main>
-<script src="data.js"></script><script src="teacher.js?v=4.0"></script>
-</body>
-</html>
+<dialog id="adminPreview" class="challenge-preview"><div class="teacher-section-head"><h2>公開内容の確認</h2><button type="button" id="closePreview" class="teacher-btn">閉じる</button></div><div id="previewContent"></div></dialog>
+<script>window.ANKI_ASSET_BASE="";window.TEACHER_DATA={};</script>
+<script src="data.js"></script><script>window.TEACHER_DATA["sites-temples"]=window.PRINT_DATA;</script>
+<script src="prime-data.js?v=4.4"></script><script>window.TEACHER_DATA["prime-ministers"]=window.PRINT_DATA;</script>
+<script src="prefectures-data.js?v=4.6"></script><script>window.TEACHER_DATA["prefectures"]=window.PRINT_DATA;</script>
+<script src="eras-data.js?v=4.6"></script><script>window.TEACHER_DATA["eras"]=window.PRINT_DATA;</script>
+<script src="challenge-data.js?v=4.26"></script><script src="teacher-admin.js?v=1"></script><script src="teacher-quests-admin.js?v=1"></script><script src="teacher-challenge-admin.js?v=1"></script>
+</body></html>

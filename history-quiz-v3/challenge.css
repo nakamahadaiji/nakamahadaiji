@@ -67,3 +67,49 @@
 .challenge-preview{width:min(calc(100% - 24px),650px);max-height:85dvh;overflow:auto;padding:17px;background:#fffaf0;color:#332b3b;border:2px solid #bda47a;box-shadow:0 8px 24px #1a142a66}
 .challenge-preview::backdrop{background:#1b162bb0}.challenge-preview h3{font-size:21px;overflow-wrap:anywhere}.challenge-preview article{border-top:1px solid #cbbda8;margin-top:12px;padding-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}.challenge-preview ol{margin:8px 0 0;padding-left:25px}.challenge-preview .preview-correct{color:#346140;font-weight:900}.challenge-preview article p{font-size:14px;line-height:1.6}
 @media(max-width:540px){.challenge-admin .challenge-settings,.challenge-edit-choices{grid-template-columns:1fr}.challenge-publish-actions{grid-template-columns:1fr}.challenge-admin .teacher-section-head h2{font-size:18px}.challenge-q-fields{padding:10px}}
+/* Mixed question formats, student play and teacher entry. */
+.challenge-format{display:inline-block;color:#69516d;font-size:12px;font-weight:900;border-bottom:2px solid #b9a6bf;margin:0 0 11px;padding-bottom:3px}
+.challenge-passage{background:#fffdf6;color:#413948;border:1px solid #d0c2a6;padding:13px 14px;margin:0 0 15px;border-radius:3px}
+.challenge-passage>div{font-size:12px;color:#806b56;font-weight:900;margin-bottom:6px}
+.challenge-passage p{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700;font-size:clamp(15px,3.8vw,18px);line-height:1.85;margin:0}
+.challenge-order-guide{font-size:13px;color:#665768;margin:0 0 9px}
+.challenge-order-slots{display:grid;gap:6px;margin-bottom:15px}
+.challenge-order-slots>div{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;background:#ece7dc;border:1px dashed #b1a98c;border-radius:3px;color:#827a6f;font-size:14px;min-height:40px;overflow-wrap:anywhere}
+.challenge-order-slots>div.filled{background:#e8e0ed;border:1px solid #ad9cba;color:#3d3046}
+.challenge-order-slots b{min-width:22px;text-align:center;color:#725479}
+.challenge-order-options .challenge-option{min-height:49px;padding:9px 12px!important;font-size:clamp(15px,4vw,19px)}
+.challenge-order-options .order-picked{opacity:.44;box-shadow:none}
+.challenge-order-actions{display:grid;grid-template-columns:.85fr 1.15fr;gap:8px;margin-top:13px}
+.challenge-order-actions button{width:100%;margin:0}
+.challenge-order-actions button:disabled{opacity:.45}
+.challenge-order-correct{background:#e5eee1;color:#376140;padding:11px 12px;border:1px solid #9ab397;margin-top:10px;border-radius:3px;font-size:14px;overflow-wrap:anywhere}
+.challenge-order-correct p{margin-top:5px;line-height:1.5}
+.challenge-tf-options{grid-template-columns:1fr 1fr}
+.challenge-tf-options .challenge-option{justify-content:center;gap:8px}.challenge-tf-options .challenge-option>span:nth-child(2){flex:0 1 auto}
+.challenge-question-format{font-size:11px;color:#765571;background:#fff9f1;padding:3px 5px;border-radius:3px;white-space:nowrap}
+.challenge-input-meta{display:flex;gap:12px;align-items:end}.challenge-input-meta label{flex:none;min-width:100px}.challenge-input-meta p{font-size:12px;color:#655d65;margin-bottom:8px;line-height:1.5}
+.challenge-typed-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.challenge-typed-choice{display:grid;grid-template-columns:24px 1fr;gap:6px;align-items:end;min-width:0}
+.challenge-admin .challenge-typed-choice:has(input[type=radio]:checked){background:#eaf1e6;border-radius:4px;box-shadow:0 0 0 3px #eaf1e6}
+.challenge-admin .challenge-correct-control{display:flex;align-items:center;justify-content:center;height:42px}
+.challenge-admin input[type=radio]{width:19px;height:19px;min-height:0;margin:0;accent-color:#2c6750;flex:none;cursor:pointer}
+.challenge-item-number{font-size:14px;color:#795a7a;background:#e8deea;border-radius:3px;padding:3px 7px}
+.challenge-choice-field>span{font-size:12px;color:#665b67}
+.challenge-tf-edit{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.challenge-tf-edit>span{font-weight:900;font-size:14px}
+.challenge-admin .challenge-tf-edit label{display:flex;align-items:center;gap:8px;border:1px solid #bdb1b9;padding:11px 12px;background:white;border-radius:4px;cursor:pointer}
+.challenge-admin .challenge-tf-edit label:has(input:checked){background:#eaf1e6;border-color:#64896b}
+.challenge-question-actions{display:flex;justify-content:flex-end;gap:8px}
+.challenge-question-actions .teacher-danger{margin:0;min-height:42px}
+.challenge-add-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.challenge-add-row .challenge-add{margin:0}
+.challenge-copy-passage{justify-self:start}
+.challenge-paste-help{margin:8px 0}
+.challenge-paste-help .challenge-tsv-cols{line-height:1.75;overflow-wrap:anywhere}
+.challenge-preview article>small{display:block;margin-bottom:5px;color:#765571}
+.challenge-preview article>strong{display:block}
+@media(max-width:540px){.challenge-typed-choices{grid-template-columns:1fr}.challenge-question-format{font-size:10px}.challenge-tf-options .challenge-option{font-size:16px;padding:9px!important}.challenge-input-meta{gap:8px}.challenge-input-meta label{min-width:90px}}
+.challenge-order-instruction{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+.challenge-order-instruction p{margin:0}.challenge-order-instruction strong{font-size:12px;color:#765571;white-space:nowrap}
+.challenge-order-options .order-picked{opacity:1;background:#e7dcec;border-color:#a68bb1;color:#3d3046;box-shadow:none}
+.challenge-order-options .order-picked .challenge-letter{color:#fff;background:#765571;border-color:#765571}

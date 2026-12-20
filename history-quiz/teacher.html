@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../history-quiz-v3/icons/apple-touch-icon.png">
 <link rel="manifest" href="../history-quiz-v3/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="暗記討伐">
-<link rel="stylesheet" href="../history-quiz-v3/challenge.css?v=4.26"><link rel="stylesheet" href="../history-quiz-v3/teacher-admin.css?v=1">
+<link rel="stylesheet" href="../history-quiz-v3/challenge.css?v=4.27"><link rel="stylesheet" href="../history-quiz-v3/teacher-admin.css?v=1">
 </head>
 <body class="teacher-page unified-admin" data-mode="quest">
 <header class="teacher-header"><div class="teacher-identity"><span class="brandmark">討</span><div><small>【日本史】暗記討伐</small><h1>先生用 管理画面</h1></div></div><a href="./">生徒用サイト ↗</a></header>
@@ -57,8 +57,9 @@
 <label class="teacher-toggle"><input type="checkbox" id="challengeEnabled"><span>公開一覧に表示する</span></label>
 <p id="displayName" class="challenge-display-name"></p></section>
 <section class="teacher-panel"><div class="teacher-section-head"><h2>オリジナル問題</h2><span id="questionCount" class="teacher-state"></span></div>
-<details class="challenge-bulk"><summary>表からまとめて入力</summary><p>Excel・スプレッドシートから下記の列順で貼り付けできます。誤答2・3と解説は任意です。</p><div class="challenge-tsv-cols">問題文　｜　正解　｜　誤答1　｜　誤答2　｜　誤答3　｜　解説</div><textarea id="bulkInput" rows="5" placeholder="1行につき1問（タブ区切り）"></textarea><button id="bulkApply" class="teacher-btn" type="button">問題に変換</button></details>
-<div id="questionEditor"></div><button id="addQuestion" type="button" class="teacher-btn challenge-add">＋ 問題を追加</button></section>
+<details class="challenge-bulk"><summary>表からまとめて入力</summary><p>Excel・スプレッドシートから1行1問で貼り付け。形式を混ぜて登録できます。</p>
+<details class="challenge-paste-help"><summary>入力例・列の並び</summary><div class="challenge-tsv-cols"><strong>選択問題</strong><br>4択　｜　問題文　｜　正解　｜　誤答1　｜　誤答2　｜　誤答3　｜　解説<br><strong>文章問題</strong><br>文章4択　｜　本文　｜　設問　｜　正解　｜　誤答1　｜　誤答2　｜　誤答3　｜　解説<br><strong>並び替え</strong><br>並び替え4　｜　設問　｜　項目1　｜　項目2　｜　項目3　｜　項目4　｜　解説<br><strong>正誤問題</strong><br>正誤　｜　問題文　｜　○または×　｜　解説<br>数字は項目数（2〜6）。解説は省略できます。従来の列順でも入力できます。</div></details><textarea id="bulkInput" rows="5" placeholder="1行につき1問（タブ区切り）"></textarea><button id="bulkApply" class="teacher-btn" type="button">問題に変換</button></details>
+<div id="questionEditor"></div><div class="challenge-add-row"><select id="addQuestionType" aria-label="追加する問題形式"><option value="choice">選択問題</option><option value="passage">文章問題</option><option value="order">並び替え</option><option value="truefalse">正誤問題</option></select><button id="addQuestion" type="button" class="teacher-btn challenge-add">＋ 問題を追加</button></div></section>
 <p id="deleteNotice" class="admin-publish-target" hidden>この挑戦は削除予定です。内容を確認して公開依頼をコピーするか、下書きを取り消してください。</p><section class="teacher-panel challenge-actions"><details class="teacher-management"><summary>削除・下書きの取り消し</summary><button type="button" id="discardDraft" class="teacher-btn">下書きを取り消す</button><button type="button" id="deleteDeck" class="teacher-danger">この挑戦を削除する</button></details></section>
 </div><p id="challengeEmpty" class="admin-empty" hidden>「新規作成」から先生の問題を登録できます。</p>
 </div>
@@ -77,5 +78,5 @@
 <script src="../history-quiz-v3/prime-data.js?v=4.4"></script><script>window.TEACHER_DATA["prime-ministers"]=window.PRINT_DATA;</script>
 <script src="../history-quiz-v3/prefectures-data.js?v=4.6"></script><script>window.TEACHER_DATA["prefectures"]=window.PRINT_DATA;</script>
 <script src="../history-quiz-v3/eras-data.js?v=4.6"></script><script>window.TEACHER_DATA["eras"]=window.PRINT_DATA;</script>
-<script src="../history-quiz-v3/challenge-data.js?v=4.26"></script><script src="../history-quiz-v3/teacher-admin.js?v=1"></script><script src="../history-quiz-v3/teacher-quests-admin.js?v=1"></script><script src="../history-quiz-v3/teacher-challenge-admin.js?v=1"></script>
+<script src="../history-quiz-v3/challenge-data.js?v=4.27"></script><script src="../history-quiz-v3/teacher-admin.js?v=1"></script><script src="../history-quiz-v3/teacher-quests-admin.js?v=1"></script><script src="../history-quiz-v3/teacher-challenge-admin.js?v=2"></script>
 </body></html>

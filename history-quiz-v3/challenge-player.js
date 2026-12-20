@@ -5,7 +5,7 @@
  let decks=[],run=null,phase="loading",fetching=null,loaded=false,failed=false,notice="";
  const blocked=()=>window.AnkiMaintenance?.blocked()===true;
  const label=d=>C.teacherName(d.teacher)+"からの挑戦";
- function save(){try{if(run)sessionStorage.setItem(KEY,JSON.stringify({deck:run.deck,round:run.round,answers:run.answers,index:run.index,phase}));else sessionStorage.removeItem(KEY);return true}catch{return "unsaved"}}
+ function save(){try{if(run)sessionStorage.setItem(KEY,JSON.stringify({deck:run.deck,round:run.round,answers:run.answers,index:run.index,pending:run.pending||[],phase}));else sessionStorage.removeItem(KEY);return true}catch{return "unsaved"}}
  function clear(){run=null;save()}
  function art(canvas,mode="idle"){
   if(!canvas)return;
@@ -40,18 +40,25 @@
     decks.length?'<div class="challenge-list">'+decks.map(d=>'<button class="challenge-tile" data-start="'+esc(d.id)+'"><span><strong>'+esc(label(d))+'</strong>'+(d.title?'<small>'+esc(d.title)+'</small>':'')+'<small>'+d.questions.length+'問</small></span><b aria-hidden="true">挑戦する ›</b></button>').join("")+'</div>':'<div class="challenge-empty"><h3>現在公開中の挑戦はありません</h3><p>先生からの次の挑戦を待とう。</p></div>');
   art($("#challenge-art"))
  }
+ function passage(q){return C.typeOf(q)==="passage"?'<div class="challenge-passage"><div>文章・史料</div><p>'+esc(q.passage)+'</p></div>':""}
+ function orderUI(q,a){
+  const selected=a?.selected||run.pending||[],done=!!a;
+  if(done)return '<div class="challenge-order-slots" aria-label="解答順">'+selected.map((id,i)=>'<div class="filled"><b>'+(i+1)+'</b><span>'+esc(q.options[id].value)+'</span></div>').join("")+'</div><div class="challenge-order-correct"><strong>正しい順序</strong><p>'+esc(C.correctText(q))+'</p></div>';
+  return '<div class="challenge-order-instruction"><p class="challenge-order-guide">正しい順にタップ</p><strong>'+selected.length+' / '+q.options.length+' 選択済み</strong></div><div class="challenge-options challenge-order-options">'+q.options.map((o,i)=>{const rank=selected.indexOf(i);return '<button class="challenge-option'+(rank>=0?" order-picked":"")+'" data-order="'+i+'" '+(rank>=0?"disabled":"")+'><span class="challenge-letter">'+(rank>=0?rank+1:"—")+'</span><span>'+esc(o.value)+'</span></button>'}).join("")+'</div><div class="challenge-order-actions"><button class="challenge-secondary" data-action="undo" '+(!selected.length?"disabled":"")+'>1つ戻す</button><button class="challenge-primary" data-action="confirm-order" '+(selected.length!==q.options.length?"disabled":"")+'>解答を確定</button></div>'
+ }
  function showBattle(){
-  phase="battle";const {deck,round,index,answers}=run,q=round[index],answer=answers[index],correct=answers.filter(a=>a.correct).length;
+  phase="battle";const {deck,round,index,answers}=run,q=round[index],answer=answers[index],correct=answers.filter(a=>a.correct).length,type=C.typeOf(q);
   const percent=correct/round.length*100;
+  const options=type==="order"?orderUI(q,answer):'<div class="challenge-options'+(type==="truefalse"?" challenge-tf-options":"")+'">'+q.options.map((o,i)=>'<button class="challenge-option'+(answer?(o.correct?" correct":i===answer.selected?" wrong":""):"")+'" data-choice="'+i+'" '+(answer?"disabled":"")+'><span class="challenge-letter">'+(type==="truefalse"?(i===0?"○":"×"):String.fromCharCode(65+i))+'</span><span>'+esc(o.value)+'</span>'+(answer&&o.correct?'<span class="challenge-mark" aria-label="正解">○</span>':answer&&i===answer.selected?'<span class="challenge-mark" aria-label="不正解">×</span>':'')+'</button>').join("")+'</div>';
   app.innerHTML='<section class="challenge-arena"><div class="challenge-arena-art"><canvas id="challenge-art" width="48" height="48" aria-hidden="true"></canvas></div><div class="challenge-arena-info"><p>'+esc(label(deck))+'</p><strong>第 '+(index+1)+' / '+round.length+' 問</strong><div class="challenge-hp" role="progressbar" aria-label="正解数" aria-valuenow="'+correct+'" aria-valuemin="0" aria-valuemax="'+round.length+'"><i style="width:'+percent+'%"></i></div><small>正解 '+correct+' / '+round.length+'</small></div></section>'+
-   '<section class="challenge-question"><h2>'+esc(q.question)+'</h2><div class="challenge-options">'+q.options.map((o,i)=>'<button class="challenge-option'+(answer?(o.correct?" correct":i===answer.selected?" wrong":""):"")+'" data-choice="'+i+'" '+(answer?"disabled":"")+'><span class="challenge-letter">'+String.fromCharCode(65+i)+'</span><span>'+esc(o.value)+'</span>'+(answer&&o.correct?'<span class="challenge-mark" aria-label="正解">○</span>':answer&&i===answer.selected?'<span class="challenge-mark" aria-label="不正解">×</span>':'')+'</button>').join("")+'</div>'+
+   '<section class="challenge-question"><div class="challenge-format">'+esc(type==="choice"?q.options.length+"択問題":C.TYPES[type])+'</div>'+passage(q)+'<h2>'+esc(q.question)+'</h2>'+options+
    (answer?'<div class="challenge-feedback '+(answer.correct?"yes":"no")+'" role="status"><strong>'+(answer.correct?"正解":"不正解")+'</strong>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div><button class="challenge-primary" data-action="next">'+(index===round.length-1?"結果を見る":"次の問題")+' ›</button>':'')+'</section><button class="challenge-quit" data-action="quit">挑戦を中断する</button>';
   art($("#challenge-art"),answer&&!answer.correct?"lose":"idle");save()
  }
  function showResult(){
   phase="result";const {deck,round,answers}=run,r=C.grade(answers,round.length),wrong=round.map((q,i)=>({q,a:answers[i]})).filter(x=>!x.a?.correct);
   app.innerHTML='<section class="challenge-result '+(r.clear?"victory":"")+'"><p>'+esc(label(deck))+'</p>'+(deck.title?'<small>'+esc(deck.title)+'</small>':'')+'<canvas id="challenge-art" width="48" height="48" aria-hidden="true"></canvas><h2>'+(r.perfect?"完全勝利！":r.clear?"挑戦クリア！":"再挑戦しよう")+'</h2><div class="challenge-result-score"><strong>'+r.correct+'</strong><span> / '+r.total+' 問正解</span></div><p class="challenge-rate">'+r.percent+'%</p><div class="challenge-result-actions"><button class="challenge-primary" data-action="retry">再挑戦</button><button class="challenge-secondary" data-action="list">挑戦一覧へ</button></div></section>'+
-   (wrong.length?'<details class="challenge-review"><summary>間違えた問題を確認する（'+wrong.length+'問）</summary>'+wrong.map(({q,a})=>'<article><strong>'+esc(q.question)+'</strong><p>正解：'+esc(q.options.find(o=>o.correct)?.value)+'</p>'+(a?'<p class="challenge-wrong-answer">あなたの解答：'+esc(q.options[a.selected]?.value)+'</p>':'')+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</article>').join("")+'</details>':'');
+   (wrong.length?'<details class="challenge-review"><summary>間違えた問題を確認する（'+wrong.length+'問）</summary>'+wrong.map(({q,a})=>'<article><strong>'+esc(q.question)+'</strong>'+passage(q)+'<p>正解：'+esc(C.correctText(q))+'</p>'+(a?'<p class="challenge-wrong-answer">あなたの解答：'+esc(C.answerText(q,a))+'</p>':'')+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</article>').join("")+'</details>':'');
   art($("#challenge-art"),r.clear?"win":"lose");save()
  }
  function restore(){
@@ -61,9 +68,11 @@
    if(!deck||!Array.isArray(s.round)||s.round.length!==deck.questions.length||!Array.isArray(s.answers)||!Number.isInteger(s.index)||s.index<0||s.index>=s.round.length){clear();return false}
    // Check stored question identities, option order, result integrity and bounds.
    const remaining=deck.questions.slice(),round=[];
-   for(const q of s.round){const i=remaining.findIndex(x=>x.question===q.question&&x.explanation===q.explanation&&Array.isArray(q.options)&&q.options.length===x.choices.length&&q.options.every(o=>x.choices.includes(o.value)&&o.correct===(x.choices[x.correct]===o.value))&&new Set(q.options.map(o=>o.value)).size===x.choices.length);if(i<0){clear();return false}remaining.splice(i,1);round.push(q)}
-   if(s.answers.length>s.index+1||s.answers.length<s.index||s.answers.some((a,i)=>!Number.isInteger(a.selected)||!round[i]?.options[a.selected]||a.correct!==round[i].options[a.selected].correct)){clear();return false}
-   run={deck,round,answers:s.answers,index:s.index};
+   for(const q of s.round){const i=remaining.findIndex(x=>C.matchRound(x,q));if(i<0){clear();return false}remaining.splice(i,1);round.push(q)}
+   if(s.answers.length>s.index+1||s.answers.length<s.index||s.answers.some((a,i)=>{const checked=C.answer(round[i],a?.selected);return !checked||checked.correct!==a.correct})){clear();return false}
+   const pending=s.pending||[];
+   if(pending.length&&(!C.validOrder(round[s.index],pending,false)||C.typeOf(round[s.index])!=="order"||s.answers[s.index])){clear();return false}
+   run={deck,round,answers:s.answers,index:s.index,pending:Array.isArray(pending)?pending:[]};
    if(s.phase==="result"&&s.answers.length===round.length)showResult();else showBattle();
    return true
   }catch{clear();return false}
@@ -75,17 +84,23 @@
   if(blocked()||phase!==before)return;
   const deck=decks.find(d=>d.id===id);
   if(!deck){clear();notice="この挑戦は公開を終了しました。";showList();return}
-  run={deck,round:C.round(deck),answers:[],index:0};showBattle();window.scrollTo({top:0,behavior:"instant"})
+  run={deck,round:C.round(deck),answers:[],index:0,pending:[]};showBattle();window.scrollTo({top:0,behavior:"instant"})
  }
  app.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b||b.disabled||blocked())return;
   if(b.dataset.start){await start(b.dataset.start);return}
   if(b.dataset.choice!==undefined&&phase==="battle"&&run&&!run.answers[run.index]){
-   const n=Number(b.dataset.choice),q=run.round[run.index];if(!Number.isInteger(n)||!q.options[n])return;
-   run.answers.push({selected:n,correct:q.options[n].correct});showBattle();return
+   const n=Number(b.dataset.choice),q=run.round[run.index];if(C.typeOf(q)==="order")return;const a=C.answer(q,n);if(!a)return;
+   run.answers.push(a);showBattle();return
+  }
+  if(phase==="battle"&&run&&!run.answers[run.index]&&C.typeOf(run.round[run.index])==="order"){
+   const q=run.round[run.index],selected=run.pending||[];
+   if(b.dataset.order!==undefined){const i=Number(b.dataset.order);if(!selected.includes(i)&&q.options[i]){run.pending=[...selected,i];showBattle()}return}
+   if(b.dataset.action==="undo"){run.pending=selected.slice(0,-1);showBattle();return}
+   if(b.dataset.action==="confirm-order"){const a=C.answer(q,selected);if(a){run.answers.push(a);run.pending=[];showBattle()}return}
   }
   switch(b.dataset.action){
-   case "next":if(phase==="battle"&&run?.answers[run.index]){if(run.index===run.round.length-1)showResult();else{run.index++;showBattle();window.scrollTo({top:0,behavior:"instant"})}}break;
+   case "next":if(phase==="battle"&&run?.answers[run.index]){if(run.index===run.round.length-1)showResult();else{run.index++;run.pending=[];showBattle();window.scrollTo({top:0,behavior:"instant"})}}break;
    case "retry":if(phase==="result"&&run)await start(run.deck.id);break;
    case "quit":if(phase==="battle"&&confirm("この挑戦を中断しますか？")){clear();showList()}break;
    case "list":clear();showList();await refresh();if(phase==="list")showList();break;

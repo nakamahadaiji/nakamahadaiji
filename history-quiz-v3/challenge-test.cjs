@@ -14,3 +14,22 @@ assert(rounds.size>1);assert.equal(positions.size,4);
 assert(C.grade(Array.from({length:8},()=>({correct:true})),10).clear);assert(!C.grade(Array.from({length:7},()=>({correct:true})),10).clear);assert(C.grade(Array.from({length:10},()=>({correct:true})),10).perfect);
 assert.equal(C.fromTSV("問題文\t正解\t誤答1\t誤答2\t誤答3\t解説\nQ\tA\tB\tC\tD\tE")[0].explanation,"E");assert.throws(()=>C.fromTSV("Q\tA"));assert.equal(C.esc('<img onerror="x">'),'&lt;img onerror=&quot;x&quot;&gt;');
 console.log('PASS teacher challenge: validation, 100 randomized rounds, correct-index mapping, grade, TSV, escaping, duplicate-ID filtering.');
+const mixed={...base,questions:[
+ {type:'choice',question:'6択',choices:['A','B','C','D','E','F'],correct:4,explanation:''},
+ {type:'passage',question:'史料の設問',passage:'文章\n資料',choices:['甲','乙','丙'],correct:1,explanation:''},
+ {type:'order',question:'時系列',choices:['1','2','3','4'],explanation:''},
+ {type:'truefalse',question:'正誤',correct:1,explanation:''}
+]};
+const validated=C.validate(mixed);assert(validated.ok);
+for(let i=0;i<100;i++){
+ const round=C.round(validated.deck);
+ for(const r of round){
+  const q=validated.deck.questions.find(x=>x.question===r.question);
+  assert(C.matchRound(q,r));const t=C.typeOf(r);
+  if(t==='order'){assert(!r.options.every((o,i)=>o.rank===i));const ids=r.options.map((o,i)=>({rank:o.rank,i})).sort((a,b)=>a.rank-b.rank).map(o=>o.i);assert(C.answer(r,ids).correct);assert(!C.answer(r,ids.slice().reverse()).correct);assert.equal(C.answer(r,[0,0,1,2]),null);assert.equal(C.answer(r,ids.slice(1)),null);assert.equal(C.correctText(r),'1 → 2 → 3 → 4');assert(!C.matchRound(q,{...r,options:r.options.map(o=>({...o,rank:0}))}));}
+  else {const id=r.options.findIndex(o=>o.correct);assert(C.answer(r,id).correct);assert(!C.answer(r,(id+1)%r.options.length).correct);if(t==='truefalse')assert.equal(r.options[0].value,'正しい');}
+ }
+}
+for(const bad of [{type:'passage',question:'Q',passage:'',choices:['A','B'],correct:0},{type:'truefalse',question:'Q',correct:2},{type:'order',question:'Q',choices:['A','A']},{type:'choice',question:'Q',choices:['A','','B'],correct:0,choiceCount:3},{type:'bogus',question:'Q',choices:['A','B'],correct:0}])assert(!C.validate({...base,questions:[bad]}).ok);
+const rows=C.fromTSV('6択\tQ\tA\tB\tC\tD\tE\tF\t解説\n文章3択\t本文\tQ\tA\tB\tC\n並び替え3\tQ\tA\tB\tC\t解説\n正誤\tQ\t×\t解説');assert.equal(rows.length,4);assert(C.validate({...base,questions:rows}).ok);assert.equal(rows[3].correct,1);assert.equal(rows[2].explanation,'解説');
+console.log('PASS mixed formats, up to 6 choices, passage, order permutation and grading, true/false, mixed TSV, invalid format rejection, legacy compatibility');

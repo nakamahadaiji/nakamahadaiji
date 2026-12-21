@@ -459,3 +459,11 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
   #chronicle-print-sheet .chronicle-print-answer-line{width:90%;border-bottom:1px solid #000;height:8mm}
   #chronicle-print-sheet .chronicle-print-key{break-before:page;page-break-before:always}
 }
+
+
+/* Chronological order: tap-based, without dragging on a small screen. */
+.chronicle-order-instruction{font-size:.86rem;margin:0 0 6px;color:#5b6475}
+.chronicle-order-selected{min-height:56px;margin:0;padding:8px 12px 8px 34px;border:1px solid #b9c0cd;border-radius:8px;line-height:1.65;font-size:.9rem}
+.chronicle-order-selected:empty::before{content:"選んだ出来事がここに並びます";display:block;margin-left:-20px;color:#737c8a}
+.chronicle-order-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chronicle-order button:disabled{opacity:.45;cursor:default}

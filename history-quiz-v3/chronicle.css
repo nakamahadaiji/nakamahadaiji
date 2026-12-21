@@ -343,3 +343,39 @@
  .chronicle-utility{padding-top:2px}
 }
 @media(max-width:350px){.chronicle-era-tile{min-height:63px}.chronicle-era-meta b{width:15px}}
+
+/* 4.35: coordinated pixel inventory emblems, compact readable battle plaques. */
+.chronicle-battle-options{gap:10px}
+.chronicle-battle-option{grid-template-columns:46px minmax(0,1fr) auto;min-height:100px;gap:12px;padding:14px 13px}
+.chronicle-battle-icon{
+ display:grid;place-items:center;width:44px;height:44px;padding:3px;
+ background:#1c292fdf;border:1px solid #c0a771;border-bottom:2px solid #756344;
+ border-radius:3px;box-shadow:0 2px #19202780;align-self:center
+}
+.chronicle-battle-icon canvas{display:block;width:32px;height:32px;image-rendering:pixelated}
+.chronicle-battle-copy{min-width:0}
+.chronicle-battle-copy h4{margin:0;font-size:18px;line-height:1.4;color:#fff2d8;font-weight:900}
+.chronicle-battle-copy p{margin:6px 0 0;font-size:12px;line-height:1.55;color:#e1d7c5;overflow-wrap:anywhere}
+.chronicle-battle-option>span.chronicle-battle-status{align-self:center;padding:3px 6px;background:#1d252dcc;border:1px solid #c4ae8a55;border-radius:3px;font-size:11px;line-height:1.5;color:#f3e3bb;text-shadow:none}
+.chronicle-battle-option:after{background:linear-gradient(90deg,var(--stage-bg) 0%,color-mix(in srgb,var(--stage-bg) 90%,transparent) 39%,color-mix(in srgb,var(--stage-bg) 71%,transparent) 68%,#20233154 100%)}
+.chronicle-battle-option .chronicle-stage-art{opacity:.8}
+.chronicle-era-group h4{line-height:1.45}
+.chronicle-era-tile strong{line-height:1.39;letter-spacing:.015em}
+.chronicle-era-meta b{flex:none;line-height:1}
+.chronicle-search-toggle,.chronicle-back-list{min-height:44px}
+.chronicle-utility .chronicle-preview-link{min-height:44px;align-items:center}
+.chronicle-tabs button:focus-visible,.chronicle-search-toggle:focus-visible,.chronicle-back-list:focus-visible,.chronicle-utility .chronicle-preview-link:focus-visible{outline:2px solid #ffdc91;outline-offset:2px}
+@media(max-width:640px){
+ .chronicle-battle-option{grid-template-columns:39px minmax(0,1fr) auto;gap:9px;padding:13px 10px;min-height:94px}
+ .chronicle-battle-icon{width:39px;height:39px}
+ .chronicle-battle-icon canvas{width:29px;height:29px}
+ .chronicle-battle-copy h4{font-size:17px}
+ .chronicle-battle-copy p{font-size:12px;line-height:1.5;margin-top:5px}
+ .chronicle-battle-option>span.chronicle-battle-status{font-size:10px;padding:3px 5px}
+}
+@media(max-width:350px){
+ .chronicle-battle-option{grid-template-columns:36px minmax(0,1fr) auto;gap:7px;padding:12px 8px}
+ .chronicle-battle-icon{width:36px;height:36px}
+ .chronicle-battle-icon canvas{width:27px;height:27px}
+ .chronicle-battle-copy h4{font-size:16px}
+}

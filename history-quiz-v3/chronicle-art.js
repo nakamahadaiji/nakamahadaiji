@@ -53,6 +53,34 @@ window.ChronicleArt=(()=>{
    case "total":castle(86,43);P(gold,[[101,7],[103,11],[107,13],[103,15],[101,19],[99,15],[95,13],[99,11]]);break;
   }
  }
- function paint(root=document){for(const c of root.querySelectorAll("canvas[data-chronicle-art]"))draw(c,c.dataset.chronicleArt)}
- return {draw,paint};
+ // Small inventory-style icons share the same pixel scale and warm highlights.
+ function icon(canvas,id){
+  const c=canvas.getContext("2d");if(!c)return;
+  c.imageSmoothingEnabled=false;c.clearRect(0,0,canvas.width,canvas.height);
+  const ink="#182329",gold="#dcb674",light="#fff0c2",paper="#e5d5ad",shade="#a99a76",red="#ac5148";
+  const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+  if(id==="review"){
+   // Open book: two paper leaves, dark leather binding and a gold-edged bookmark.
+   R(2,7,24,15,ink);R(3,5,10,16,gold);R(15,5,10,16,gold);
+   R(12,7,4,15,gold);R(4,6,8,13,paper);R(16,6,8,13,paper);
+   R(4,6,8,2,light);R(16,6,8,2,light);R(12,8,2,13,shade);R(14,8,2,13,light);
+   R(5,10,5,1,shade);R(5,13,6,1,shade);R(5,16,5,1,shade);
+   R(17,10,5,1,shade);R(17,13,5,1,shade);R(17,16,5,1,shade);
+   R(20,5,3,10,red);R(20,14,1,2,red);R(22,14,1,2,red);R(4,21,20,1,"#785938");
+  }else if(id==="total"){
+   // An original shield and diagonal sword; both are simple game emblems.
+   R(5,4,14,2,ink);R(3,6,18,11,ink);R(4,17,16,3,ink);R(6,20,12,2,ink);R(9,22,6,2,ink);
+   R(5,6,14,11,gold);R(6,17,12,2,gold);R(8,19,8,2,gold);R(11,21,2,2,gold);
+   R(7,7,10,10,"#6c596f");R(8,17,8,2,"#6c596f");R(10,19,4,2,"#6c596f");R(7,7,10,1,light);
+   R(11,9,2,10,"#b6a28a");R(9,12,6,2,"#b6a28a");
+   for(let i=0;i<11;i++)R(13+i,15-i,4,4,ink);
+   for(let i=0;i<10;i++)R(14+i,15-i,2,2,"#dce2d8");R(24,4,2,3,light);
+   R(12,15,5,2,gold);R(14,14,2,5,gold);R(11,19,3,3,"#a37b52");R(10,21,2,2,ink);
+  }
+ }
+ function paint(root=document){
+  for(const c of root.querySelectorAll("canvas[data-chronicle-art]"))draw(c,c.dataset.chronicleArt);
+  for(const c of root.querySelectorAll("canvas[data-chronicle-icon]"))icon(c,c.dataset.chronicleIcon);
+ }
+ return {draw,icon,paint};
 })();

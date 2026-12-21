@@ -18,6 +18,7 @@
   return active==="prints"?'<button class="chronicle-print" type="button" data-print="'+s.number+'" aria-label="'+esc(label)+'"><span class="chronicle-print-name"><strong>'+esc(title)+'</strong><small>'+no+'</small></span><span class="chronicle-arrow" aria-hidden="true">›</span></button>':'<button class="chronicle-card" type="button" data-print="'+s.number+'" aria-label="'+esc("カード "+label)+'"><span class="chronicle-card-number">'+no+'</span><span class="chronicle-card-art" aria-hidden="true">?</span><span class="chronicle-card-stars" aria-hidden="true">☆☆☆☆☆</span><span class="chronicle-card-label">'+esc(s.title||"公開予定")+'</span></button>';
  };
  const artwork=id=>'<canvas class="chronicle-stage-art" width="112" height="48" data-chronicle-art="'+esc(id)+'" aria-hidden="true"></canvas>';
+ const battleIcon=id=>'<div class="chronicle-battle-icon" aria-hidden="true"><canvas width="28" height="28" data-chronicle-icon="'+esc(id)+'" aria-hidden="true"></canvas></div>';
  const paint=()=>window.ChronicleArt?.paint(content);
  function eraCount(e){return slots.filter(s=>s.era===e.id).length}
  function eraTiles(){
@@ -28,7 +29,7 @@
   if(q){
    const n=searchNumber(q);
    const shown=slots.filter(s=>n===s.number||(s.title&&normalize(s.title).includes(q))||(s.era&&normalize(eraFor(s.era)?.title).includes(q)));
-   area.innerHTML='<div class="chronicle-results"><span>検索結果 '+shown.length+'件</span></div>'+listHtml(shown,'該当するプリントはありません。');
+   area.innerHTML='<div class="chronicle-results"><span>検索結果 '+shown.length+'件</span></div>'+listHtml(shown,cards?'該当するカードはありません。':'該当するプリントはありません。');
    return;
   }
   if(listMode==="era"){
@@ -53,15 +54,15 @@
   for(const button of tabs.querySelectorAll("[data-tab]"))button.setAttribute("aria-pressed",String(button.dataset.tab===active));
   if(active==="battle"){
    content.innerHTML='<section class="chronicle-panel chronicle-battle-panel"><div class="chronicle-battle-options">'+
-    '<section class="chronicle-battle-option" data-stage="review">'+artwork("review")+'<div class="chronicle-battle-icon" aria-hidden="true">↻</div><div><h4>復習バトル</h4><p>苦手な問題・個人別復習プリント</p></div><span>準備中</span></section>'+
-    '<section class="chronicle-battle-option" data-stage="total">'+artwork("total")+'<div class="chronicle-battle-icon" aria-hidden="true">討</div><div><h4>総合討伐</h4><p>時代別・文化史・範囲指定・mix・鬼</p></div><span>準備中</span></section></div></section>';
+    '<section class="chronicle-battle-option" data-stage="review">'+artwork("review")+battleIcon("review")+'<div class="chronicle-battle-copy"><h4>復習バトル</h4><p>苦手な問題・個人別復習プリント</p></div><span class="chronicle-battle-status">準備中</span></section>'+
+    '<section class="chronicle-battle-option" data-stage="total">'+artwork("total")+battleIcon("total")+'<div class="chronicle-battle-copy"><h4>総合討伐</h4><p>時代別・文化史・範囲指定・mix・鬼</p></div><span class="chronicle-battle-status">準備中</span></section></div></section>';
    paint();return;
   }
   const cards=active==="cards",detail=!!selectedEra,secondary=detail||listMode==="number";
   content.innerHTML='<section class="chronicle-panel chronicle-list-panel">'+
    '<div class="chronicle-section-head">'+(secondary?'<button class="chronicle-back-list" type="button" data-action="eras">‹ 時代一覧</button>':'<h3>'+(cards?"カードを探す":"時代を選ぶ")+'</h3>')+
    (!secondary?'<button class="chronicle-search-toggle" type="button" data-action="search" aria-expanded="'+searchOpen+'" aria-controls="chronicle-filter"><i aria-hidden="true"></i>'+(searchOpen?"閉じる":"検索")+'</button>':listMode==="number"?'<span>全96枚</span>':'')+'</div>'+
-   '<div id="chronicle-filter" class="chronicle-search-drawer"'+(searchOpen&&!detail?'':' hidden')+'><div class="chronicle-filter"><input id="chronicle-search" class="chronicle-search" type="search" autocomplete="off" maxlength="60" placeholder="プリント名・番号で検索" aria-label="プリント名・番号で検索" value="'+esc(query)+'"></div>'+
+   '<div id="chronicle-filter" class="chronicle-search-drawer"'+(searchOpen&&!detail?'':' hidden')+'><div class="chronicle-filter"><input id="chronicle-search" class="chronicle-search" type="search" autocomplete="off" maxlength="60" placeholder="'+(cards?"カード名・番号で検索":"プリント名・番号で検索")+'" aria-label="'+(cards?"カード名・番号で検索":"プリント名・番号で検索")+'" value="'+esc(query)+'"></div>'+
    (listMode==="era"?'<button type="button" class="chronicle-number-link" data-list="number">番号一覧（全96枚） ›</button>':'')+'</div>'+
    '<div id="chronicle-list"></div>'+
    (!cards&&!secondary&&!query?'<div class="chronicle-utility"><button type="button" class="chronicle-preview-link" data-action="preview">予習の見本 <span aria-hidden="true">›</span></button></div>':'')+'</section>';
@@ -103,7 +104,7 @@
  }
  tabs.addEventListener("click",e=>{
   const t=e.target.closest("[data-tab]");if(!t||gate()||t.dataset.tab===active)return;
-  active=t.dataset.tab;resetList();history.replaceState(history.state,"",location.pathname+location.search+(active==="cards"?"#cards":active==="battle"?"#battle":""));render();
+  active=t.dataset.tab;resetList();scrollTo(0,0);history.replaceState(history.state,"",location.pathname+location.search+(active==="cards"?"#cards":active==="battle"?"#battle":""));render();
  });
  content.addEventListener("click",e=>{
   if(gate())return;
@@ -114,7 +115,7 @@
   else if(action==="eras"){resetList();render();content.querySelector('[data-era]')?.focus({preventScroll:true})}
   else if(action==="search"){searchOpen=!searchOpen;query="";render();(searchOpen?$("#chronicle-search"):content.querySelector('[data-action="search"]'))?.focus({preventScroll:true})}
   else if(l){listMode=l.dataset.list;selectedEra=null;query="";searchOpen=true;render();$("#chronicle-range")?.focus({preventScroll:true})}
-  else if(era){selectedEra=era.dataset.era;query="";searchOpen=false;render();content.querySelector('[data-action="eras"]')?.focus({preventScroll:true})}
+  else if(era){selectedEra=era.dataset.era;query="";searchOpen=false;render();scrollTo(0,0);content.querySelector('[data-action="eras"]')?.focus({preventScroll:true})}
   else if(p)openDetail(Number(p.dataset.print));
  });
  body.addEventListener("click",e=>{if(e.target.closest('[data-mode="preview"]'))switchPreview(true)});

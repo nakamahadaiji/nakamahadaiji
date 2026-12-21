@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const D=require("./chronicle-lessons.js"),R=require("./chronicle-rules.js"),P=require("./chronicle-progress.js"),C=require("./chronicle-catalog.js");
 assert.equal(D.lessons.length,20);assert.equal(C.slots.length,96);assert.equal(C.slots.filter(s=>s.state==="draft").length,20);
-const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,532);assert.equal(Object.keys(D.byId).length,all.length);
+const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,823);assert.equal(Object.keys(D.byId).length,all.length);
 for(const l of D.lessons){
  const deck=R.deck(l);assert.equal(deck.length,l.questions.length);assert.equal(new Set(deck).size,l.questions.length);
  for(const q of l.questions){
@@ -23,4 +23,40 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-console.log("PASS: 20 lessons, 532 prompts, all difficulties, 48 alternate prompts, stars, storage migration, review");
+assert.equal(Object.keys(R.truth).length,22);
+assert.equal(Object.keys(R.order).length,15);
+for(const [id,t] of Object.entries(R.truth)){
+ const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
+ for(const r of [0.1,0.9]){
+  const v=R.question(q,"normal",()=>r);assert.equal(v.type,"truth");assert.equal(v.id,id);assert.equal(v.answer,q.answer);
+  assert.equal(v.prompt.includes(r<.5?t.yes:t.no),true);
+  assert.ok(R.evaluate(v,r<.5?"正しい":"誤り"));assert.ok(!R.evaluate(v,r<.5?"誤り":"正しい"));
+ }
+ assert.notEqual(R.question(q,"easy").type,"truth");
+}
+for(const [id,o] of Object.entries(R.order)){
+ const q=D.byId[id];assert.ok(q);assert.equal(new Set(o.items).size,o.items.length);assert.equal(o.items.length,o.dates.length);
+ const v=R.question(q,"hard",()=>.1);assert.equal(v.type,"order");assert.equal(v.id,id);
+ assert.deepEqual([...v.items].sort(),[...o.items].sort());assert.ok(R.evaluate(v,o.items));
+ assert.ok(!R.evaluate(v,[...o.items].reverse()));assert.ok(!R.evaluate(v,o.items.slice(1)));assert.ok(!R.evaluate(v,Array(o.items.length).fill(o.items[0])));assert.equal(R.answerText(v),o.items.join(" → "));
+}
+for(const l of D.lessons){
+ for(const diff of ["easy","normal","hard"]){
+  const deck=R.resumeSession(null,l,diff);
+  assert.equal(deck.ids.length,l.questions.length);assert.equal(new Set(deck.ids).size,l.questions.length);
+  assert.ok(deck.ids.every(id=>R.question(D.byId[id],diff).id===id));
+ }
+}
+// A correct cloze answer must not clear a weakness in chronological order.
+const specialId="p03-021";
+p.record(3,specialId,false,1000,"order");
+p.record(3,specialId,true,2000,"cloze");p.record(3,specialId,true,3000,"cloze");
+let weak=R.review(D,P.create(storage),3000).find(r=>r.id===specialId);
+assert.ok(weak);assert.equal(R.weakFormat(weak),"order");assert.equal(R.reviewQuestion(weak).type,"order");assert.match(R.weakExplanation(weak),/57年/);
+p.record(3,specialId,true,4000,"order");assert.ok(R.review(D,p,4000).some(r=>r.id===specialId));
+p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.id===specialId));
+const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
+weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
+assert.equal(R.reviewQuestion(weak).type,"truth");
+console.log("PASS: 20 lessons, 823 prompts, 22 true/false, 15 order, all difficulties, 48 alternate prompts, stars, storage migration, review");
+

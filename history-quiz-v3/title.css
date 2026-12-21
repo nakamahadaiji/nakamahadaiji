@@ -148,3 +148,16 @@
  .theme-chronicle .edition-go{padding:7px 9px}
 }
 @media(max-width:350px){.chronicle-tile-book{display:none}.theme-chronicle .edition-tile-copy h3{font-size:27px}}
+
+/* 4.42: account-free local save controls; keep the title layout unchanged. */
+.title-cloud{flex-direction:column;align-items:center;gap:3px}
+.title-save,.title-about{width:min(100%,460px);color:#d5cebf;text-align:center;font-size:12px;font-weight:500}
+.title-save summary,.title-about summary{cursor:pointer;min-height:36px;line-height:36px;text-decoration:underline;text-underline-offset:3px;list-style-position:inside}
+.title-about{margin:3px auto 0;color:#b8b0a2}
+.title-info{padding:10px 13px;text-align:left;border:1px solid #655d51;border-radius:5px;background:#232532;color:#e1dacf;line-height:1.7;font-size:12px}
+.title-info p{margin:0 0 9px;overflow-wrap:anywhere}
+.title-info p:last-child{margin-bottom:0}
+.title-info hr{border:0;border-top:1px solid #514d4a;margin:10px 0}
+.title-info a{color:#e4c793}
+.save-actions{display:flex;gap:8px;flex-wrap:wrap}
+.title-cloud .title-save .secondary{min-height:44px}

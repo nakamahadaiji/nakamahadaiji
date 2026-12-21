@@ -47,10 +47,11 @@ const titlePage=document.body.dataset.page==="title";
 let activeStoreKey=storeKey;
 const previewOnly=location.pathname.endsWith("/card-preview.html");
 let stats=previewOnly||titlePage?V2.defaultStats():V2.readStats(activeStoreKey);
-let deviceSaved=true,lastSaveKey=activeStoreKey,lastSaveValue=null;
+let deviceSaved=!window.AnkiSave?.recoveryError,lastSaveKey=activeStoreKey,lastSaveValue=null;
 try{lastSaveValue=localStorage.getItem(activeStoreKey)}catch{deviceSaved=false}
 const save=()=>{
  try{
+  if(window.AnkiSave?.recoveryError)throw Error("transfer recovery pending");
   // A different tab may have saved a newer card-spend or grade. Merge it instead of replacing it.
   const current=localStorage.getItem(activeStoreKey);
   if(lastSaveKey===activeStoreKey&&current&&current!==lastSaveValue)stats=V2.merge(stats,JSON.parse(current));
@@ -82,7 +83,7 @@ function checkpointMaintenance(){
  }catch{return "unsaved"}
 }
 async function resumeMaintenanceBattle(){
- if(titlePage||maintenanceBlocked()||restoringMaintenance||cloudAccountPending())return;
+ if(titlePage||maintenanceBlocked()||restoringMaintenance)return;
  let saved;
  try{saved=JSON.parse(sessionStorage.getItem(pauseKey)||"null")}catch{return}
  if(!saved||saved.profileKey!==activeStoreKey)return;
@@ -757,10 +758,8 @@ function nextQuestion(){
  if(g.challenge)saveChallenge();
  render();
 }
-function cloudAccountPending(){try{return !!window.ankiCloud?.loadingProfile||sessionStorage.getItem("anki-tobatsu-v3:cloud-session")==="1"&&!window.ankiCloud?.ready}catch{return false}}
 function startGame(review=false,challenge=!review&&diff==="oni"){
  if(maintenanceBlocked()||restoringMaintenance)return;
- if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
  if(NO_ONI){challenge=false;if(diff==="oni")diff="hard"}
  if(challenge)diff="oni";
  if(challenge&&stats.challengeRun){
@@ -820,15 +819,12 @@ async function useCard(){
  g.cardBusy=true;battle();
  let ok=false;
  try{
-  if(window.ankiCloud?.user){ok=await window.ankiCloud.spendCard?.(k,()=>game===g&&view==="battle")===true}
-  else{
-   try{const saved=JSON.parse(localStorage.getItem(activeStoreKey)||"null");if(saved)stats=V2.merge(stats,saved)}catch{}
-   ok=V2.spendCard(stats,k);
-  }
+  try{const saved=JSON.parse(localStorage.getItem(activeStoreKey)||"null");if(saved)stats=V2.merge(stats,saved)}catch{}
+  ok=V2.spendCard(stats,k);
  }catch{}
  if(game!==g)return false;
  g.cardBusy=false;
- if(!ok){if(g.quest){V2.cancelQuest();return false}g.cardSelection=null;g.cardError=window.ankiCloud?.user?"カードの残数または通信状態を確認してください。":"カードがありません。";battle();window.AnkiMaintenance?.settled();return false}
+ if(!ok){if(g.quest){V2.cancelQuest();return false}g.cardSelection=null;g.cardError="カードがありません。";battle();window.AnkiMaintenance?.settled();return false}
  g.cardChoice=null;g.cardSelection=null;g.cardError="";
  if(kind==="continue"){
   g.lives=1;g.continues=(g.continues||0)+1;save();V2.queueCloud();if(maintenanceBlocked())battle();else advance()

@@ -80,13 +80,13 @@ const V2=(()=>{
  }
  function readStats(key,edition=ACTIVE){try{
   const raw=localStorage.getItem(key);
-  if(raw){const d=sanitize(JSON.parse(raw),edition);try{localStorage.setItem(key,JSON.stringify(d))}catch{}return d}
+  if(raw){const d=sanitize(JSON.parse(raw),edition);try{if(!window.AnkiSave?.recoveryError)localStorage.setItem(key,JSON.stringify(d))}catch{}return d}
   // Copy V2 once into the corresponding V3 chapter. Never modify a previous version.
   if(key===edition.storageKey){
    const legacy=edition.legacyKey?localStorage.getItem(edition.legacyKey):null;
    const earlier=!legacy&&edition.legacyV1Key?localStorage.getItem(edition.legacyV1Key):null;
    const d=sanitize(JSON.parse(legacy||earlier||"null"),edition);
-   try{localStorage.setItem(key,JSON.stringify(d))}catch{}return d;
+   try{if(!window.AnkiSave?.recoveryError)localStorage.setItem(key,JSON.stringify(d))}catch{}return d;
   }
  }catch{}return defaultStats()}
  function merge(local,remote,edition=ACTIVE){
@@ -129,7 +129,7 @@ const V2=(()=>{
   if(evolved&&evolved.id!==previous?.id)g.evolution=evolved;
   queueCloud();
  }
- function queueCloud(){window.ankiCloud?.queue?.()}
+ function queueCloud(){/* Legacy call sites: local save only. */}
  function resultAwards(){
   const g=game;if(!g?.savedV2)return;
   const root=app.querySelector(".receipt-actions")||app.querySelector(".summary");
@@ -140,20 +140,16 @@ const V2=(()=>{
    wrap.classList.add("evolution-award");
    wrap.innerHTML='<div class="evolution-message">'+(!g.review?'<canvas class="evolution-pixel" width="64" height="64" aria-hidden="true"></canvas>':'')+'<div><span class="award-label">'+(e.secret?"秘められた姿が覚醒":"進化達成")+'</span><strong>'+esc(e.title+" "+e.character.name)+'</strong>'+rarityMarkup(e)+'</div></div><button class="secondary" data-view="collection">カードを見る</button>';
    if(!g.review)Review.draw(wrap.querySelector(".evolution-pixel"),e.tier,e.character);
-  }else wrap.innerHTML=(g.awards?.length?'<span class="award-label">新しいカード獲得</span><strong>'+g.awards.map(esc).join(" ／ ")+'</strong>':(g.cardDrop===false?'<span>今回はカード獲得なし</span>':(typeof deviceSaved!=="undefined"&&!deviceSaved&&!window.ankiCloud?.user?'<span>端末に保存できませんでした</span>':'<span>成績を保存しました</span>')))+'<button class="secondary" data-view="collection">カードを見る</button>';
+  }else wrap.innerHTML=(g.awards?.length?'<span class="award-label">新しいカード獲得</span><strong>'+g.awards.map(esc).join(" ／ ")+'</strong>':(g.cardDrop===false?'<span>今回はカード獲得なし</span>':(typeof deviceSaved!=="undefined"&&!deviceSaved?'<span>端末に保存できませんでした</span>':'<span>成績を保存しました</span>')))+'<button class="secondary" data-view="collection">カードを見る</button>';
   const count=!ACTIVE.noPrint?window.Worksheet?.fromResult(g).length||0:0;
   if(count){const button=document.createElement("button");button.className="personal-print-action result-print";button.dataset.worksheet="result";button.innerHTML="<span><strong>個人別復習プリント</strong><small>今回間違えた "+count+"問</small></span><span aria-hidden=\"true\">›</span>";root.appendChild(button)}
   root.appendChild(wrap);
-  if(window.ankiCloud?.user||typeof deviceSaved!=="undefined"&&!deviceSaved){
-   const status=document.createElement("small");status.className="result-save-status";status.dataset.cloudSaveStatus="";
-   status.setAttribute?.("role","status");status.textContent=window.ankiCloud?.user?window.ankiCloud.status:"端末に保存できませんでした。";root.appendChild(status);
+  if(typeof deviceSaved!=="undefined"&&!deviceSaved){
+   const status=document.createElement("small");status.className="result-save-status";
+   status.setAttribute?.("role","status");status.textContent="端末に保存できませんでした。";root.appendChild(status);
   }
  }
- const cloudPanel=()=>{
-  const c=window.ankiCloud;if(!c?.enabled)return '<div class="sync-controls" data-cloud-panel><small class="save-note">'+(typeof deviceSaved!=="undefined"&&!deviceSaved?"端末に保存できませんでした。":"この端末に保存中")+'</small></div>';
-  const disabled=!c.ready||c.busy?' disabled':'';
-  return '<div class="sync-controls" data-cloud-panel><small class="save-note" role="status">'+esc(!c.user&&typeof deviceSaved!=="undefined"&&!deviceSaved?"端末に保存できませんでした。":c.status||"この端末に保存中")+'</small>'+(!c.user?'<button class="secondary" data-cloud="login"'+disabled+'>Googleで連携</button>':'<button class="secondary" data-cloud="sync"'+(c.syncing?' disabled':'')+disabled+'>同期</button><button class="secondary" data-cloud="logout"'+disabled+'>ログアウト</button>')+'</div>';
- };
+ const cloudPanel=()=>'<div class="sync-controls"><small class="save-note" role="status">'+(typeof deviceSaved!=="undefined"&&!deviceSaved?"端末に保存できませんでした。":"この端末に保存中")+'</small></div>';
  function history(){
   const rows=stats.history;
   app.innerHTML=studyTabs('history')+'<section class="pagebox v2-page"><div class="pagehead"><div><h2>成績記録</h2><p>最新 '+rows.length+' / 30 件</p></div>'+cloudPanel()+'</div><div class="history-best"><span>通常バトル最高得点 <strong>'+stats.best.toLocaleString("ja-JP")+' 点</strong></span>'+(!ACTIVE.noOni?'<span>鬼 最高得点 <strong>'+stats.challengeBest.toLocaleString("ja-JP")+' 点</strong></span>':'')+'</div><div class="history-list">'+(rows.length?rows.map(r=>'<article class="history-row"><div class="history-info"><span class="hist-edition">'+esc(r.edition)+'</span><strong>'+esc(r.title)+'</strong><small>'+esc(date(r.at))+'　'+(r.full?(r.win?"クリア":"終了"):"中断")+(r.mode==="oni"?"　ヒント "+(r.hintUses||0)+"回":r.continues?"　コンティニュー "+r.continues+"回":"")+'</small></div><div class="hist-correct"><strong>'+r.correct+'<small> / '+r.total+'問</small></strong><span>'+esc(rate(r))+'%</span></div><div class="hist-score"><small>得点</small><strong>'+Number(r.score).toLocaleString("ja-JP")+'</strong></div>'+(!ACTIVE.noPrint&&window.Worksheet?.fromHistory(r).length?'<button class="history-print" data-worksheet="history" data-history-id="'+esc(r.id)+'">復習プリント</button>':'')+'</article>').join(""):'<div class="empty"><strong>まだ成績記録がありません</strong>バトルを終了すると記録されます。</div>')+'</div></section>';
@@ -211,7 +207,7 @@ const V2=(()=>{
   app.innerHTML='<section class="pagebox v2-page collection-page"><div class="pagehead"><div><h2>称号コレクション</h2><p>'+esc(EDITION)+'</p></div><div class="collection-counter"><strong>'+g.got+' / '+g.catalog.length+'</strong><span>枚獲得</span></div></div>'+cardGroups(g,drawings)+'</section>';
   drawings.forEach(([d,n,concealed,edition])=>drawCard(d,n,concealed,edition));
  }
- function allGroups(){return [...window.ANKI_EDITIONS].sort((a,b)=>Number(!!b.basic)-Number(!!a.basic)).map(e=>catalogFor(e,readStats(e.storageKey+(window.ankiCloud?.user?.uid?":"+window.ankiCloud.user.uid:""),e)))}
+ function allGroups(){return [...window.ANKI_EDITIONS].sort((a,b)=>Number(!!b.basic)-Number(!!a.basic)).map(e=>catalogFor(e,readStats(e.storageKey,e)))}
  // Original pixel-art backdrop for the game's opening screen.
  function titleLandscape(canvas){
   if(!canvas)return;
@@ -240,7 +236,7 @@ const V2=(()=>{
  }
  function titleHome(){
   const groups=allGroups(),got=groups.reduce((n,g)=>n+g.got,0),total=groups.reduce((n,g)=>n+g.catalog.length,0);
-  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="'+esc(challengeEnemyFor(window.ANKI_EDITIONS[0]).title+" "+challengeEnemyFor(window.ANKI_EDITIONS[0]).name)+'"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+chronicleLink()+groups.map(g=>'<a class="edition-tile theme-'+esc(g.edition.theme)+'" data-world-edition="'+esc(g.edition.id)+'" href="'+esc(window.AnkiMaintenance?.studentUrl(g.edition.path)||g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>'+(g.edition.noOni?'初心者の森：全'+g.edition.total+'項目':'鬼：全'+g.edition.total+'問')+'　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'<a class="edition-tile theme-teacher-challenge" href="'+esc(window.AnkiMaintenance?.studentUrl("challenge.html")||"challenge.html")+'"><div class="edition-tile-copy"><h3>先生からの挑戦</h3><span>先生のオリジナル問題</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a></div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button><div class="title-cloud">'+cloudPanel()+'</div><p class="title-playtime">推奨プレイ時間10分</p></div>';
+  app.innerHTML='<div class="title-wrap"><header class="title-hero"><canvas class="title-landscape" id="title-landscape" width="288" height="140" aria-hidden="true"></canvas><div class="title-hero-copy"><span class="title-mark" aria-hidden="true">討</span><h1><span>【日本史】</span>暗記討伐</h1><p>覚えた知識で、魔王に挑め。</p></div><div class="title-characters"><div class="title-sunburst" aria-hidden="true"></div><canvas class="title-minion" id="title-minion" width="32" height="32" aria-hidden="true"></canvas><canvas id="title-boss" width="48" height="48" aria-label="'+esc(challengeEnemyFor(window.ANKI_EDITIONS[0]).title+" "+challengeEnemyFor(window.ANKI_EDITIONS[0]).name)+'"></canvas><canvas class="title-dragon" id="title-dragon" width="32" height="32" aria-hidden="true"></canvas></div></header><section class="edition-select"><h2>編を選ぶ</h2><div class="edition-grid">'+chronicleLink()+groups.map(g=>'<a class="edition-tile theme-'+esc(g.edition.theme)+'" data-world-edition="'+esc(g.edition.id)+'" href="'+esc(window.AnkiMaintenance?.studentUrl(g.edition.path)||g.edition.path)+'"><div class="edition-tile-copy"><h3>'+esc(g.edition.title)+'</h3><span>'+(g.edition.noOni?'初心者の森：全'+g.edition.total+'項目':'鬼：全'+g.edition.total+'問')+'　　称号 '+g.got+'/'+g.catalog.length+'</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a>').join("")+'<a class="edition-tile theme-teacher-challenge" href="'+esc(window.AnkiMaintenance?.studentUrl("challenge.html")||"challenge.html")+'"><div class="edition-tile-copy"><h3>先生からの挑戦</h3><span>先生のオリジナル問題</span></div><span class="edition-go">挑戦する <b aria-hidden="true">›</b></span></a></div></section><button class="all-titles-button" data-view="allcards"><span class="title-card-symbol" aria-hidden="true"><i>討</i></span><span class="title-card-copy"><strong>すべての称号</strong><small>獲得 '+got+' / '+total+' 枚</small><span class="title-progress" aria-hidden="true"><i style="width:'+(total?100*got/total:0)+'%"></i></span></span><span class="title-card-go" aria-hidden="true">›</span></button><div class="title-cloud">'+cloudPanel()+(window.AnkiSave?.markup()||"")+'</div><p class="title-playtime">推奨プレイ時間10分</p>'+(window.AnkiSave?.about||"")+'</div>';
   titleLandscape($("#title-landscape"));drawEnemy(0,"easy",$("#title-minion"));drawEnemy(2,"hard",$("#title-dragon"));drawEnemy(2,"challenge",$("#title-boss"));window.WorldScene?.paintTiles(groups);
  }
  function allCollection(){
@@ -262,7 +258,6 @@ const V2=(()=>{
  // Retired quest mode: a legacy paused battle cannot be restarted.
  function cancelQuest(){game=null;view="home";render();}
  function click(b){
-  if(b.dataset.cloud){window.ankiCloud?.[b.dataset.cloud]?.();return true}
   return false;
  }
  // Show the definition only for the duration of a pointer or keyboard press.

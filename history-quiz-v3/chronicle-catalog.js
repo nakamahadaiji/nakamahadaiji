@@ -35,7 +35,13 @@
  const sampleSheet={title:"旧石器時代",sections:[{title:"旧石器時代の遺跡",paragraphs:[
   ["群馬県にある",{answer:"岩宿遺跡"},"は、日本に旧石器時代が存在したことを示す遺跡である。"],
   ["長野県の野尻湖底遺跡では、",{answer:"ナウマンゾウ"},"の化石と",{answer:"打製石器"},"が発見された。"]
- ]}]};
+ ],figures:[{
+   after:1,file:"araya-stone-tools.jpg",width:960,height:932,
+   title:"打製石器の例",caption:"新潟県・荒屋遺跡出土（参考写真）",
+   alt:"荒屋遺跡から出土した石器が展示されている写真",
+   creator:"Ismoon",sourceTitle:"Wikimedia Commons",source:"https://commons.wikimedia.org/wiki/File:Araya_arch._site._Tools.Tokyo_National_Museum.jpg",
+   license:"CC BY-SA 4.0",changes:"縮小版・その他変更なし"
+  }]}]};
  const api={groups,eras,slots:Object.freeze(slots),printNo,MAX,sampleSheet};
  if(typeof module==="object"&&module.exports)module.exports=api;
  else window.ChronicleCatalog=api;

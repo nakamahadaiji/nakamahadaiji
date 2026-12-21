@@ -3,6 +3,7 @@
 (()=>{
  const $=s=>document.querySelector(s),content=$("#chronicle-content"),dialog=$("#chronicle-dialog"),body=$("#chronicle-dialog-body"),hero=$(".chronicle-hero"),tabs=$(".chronicle-tabs");
  const releaseText="2027年4月公開予定",{slots,groups,eras,printNo,sampleSheet}=window.ChronicleCatalog;
+ const imageBase=new URL("chronicle-images/",document.currentScript.src);
  const spans=[[1,24],[25,48],[49,72],[73,96]];
  let active=location.hash==="#cards"?"cards":location.hash==="#battle"?"battle":"prints",preview=location.hash==="#preview",listMode="era",selectedEra=null,range=0,query="",searchOpen=false;
  const gate=()=>window.AnkiMaintenance?.blocked();
@@ -80,16 +81,32 @@
  /* The example is original wording based only on the earlier teacher-supplied notes.
     The example is not a registered handout and has no progress, score or card effect. */
  const blank=(id,answer)=>'<button type="button" class="chronicle-blank" data-blank="'+id+'" aria-pressed="false" aria-label="空欄'+id+'、答えを表示"><span class="chronicle-blank-answer" aria-hidden="true">'+esc(answer)+'</span></button>';
+ // Only reviewed, locally hosted images with attribution and explicit licenses.
+ const imageLicenses=Object.freeze({"CC0 1.0":"https://creativecommons.org/publicdomain/zero/1.0/","Public Domain Mark 1.0":"https://creativecommons.org/publicdomain/mark/1.0/","CC BY 4.0":"https://creativecommons.org/licenses/by/4.0/","CC BY-SA 4.0":"https://creativecommons.org/licenses/by-sa/4.0/"});
+ function figureHtml(f){
+  if(!f||!Object.hasOwn(imageLicenses,f.license)||!/^\w[\w.-]*\.(?:jpe?g|png|webp|avif)$/i.test(f.file||"")||!f.title||!f.alt||!f.creator||!f.sourceTitle||!f.changes||!Number.isInteger(f.width)||!Number.isInteger(f.height)||f.width<1||f.height<1)return "";
+  let source;try{source=new URL(f.source);if(source.protocol!=="https:"||source.username||source.password)return ""}catch{return ""}
+  const src=new URL(f.file,imageBase).href;
+  return '<figure class="chronicle-figure"><a class="chronicle-figure-image" href="'+esc(src)+'" target="_blank" rel="noopener" aria-label="'+esc(f.title+'を拡大（別タブ）')+'"><img src="'+esc(src)+'" width="'+f.width+'" height="'+f.height+'" alt="'+esc(f.alt)+'" loading="lazy" decoding="async"><span class="chronicle-figure-zoom" aria-hidden="true">拡大</span></a>'+
+   '<figcaption><strong>'+esc(f.title)+'</strong>'+(f.caption?'<span>'+esc(f.caption)+'</span>':'')+'<small>写真：'+esc(f.creator)+' ／ <a href="'+esc(source.href)+'" target="_blank" rel="noopener">'+esc(f.sourceTitle)+'</a> ／ <a href="'+imageLicenses[f.license]+'" target="_blank" rel="noopener">'+esc(f.license)+'</a> ／ '+esc(f.changes)+'</small></figcaption></figure>';
+ }
  function sheetHtml(sheet){
   let id=0;
   return '<article class="chronicle-paper"><header><h3>'+esc(sheet.title)+'</h3><button type="button" class="chronicle-reveal-all" data-action="reveal-all">すべて表示</button></header>'+
-   sheet.sections.map(section=>'<section><h4>'+esc(section.title)+'</h4>'+section.paragraphs.map(parts=>'<p>'+parts.map(part=>typeof part==="string"?esc(part):blank(++id,part.answer)).join("")+'</p>').join("")+'</section>').join("")+
+   sheet.sections.map(section=>{
+    const figures=Array.isArray(section.figures)?section.figures:[];
+    return '<section><h4>'+esc(section.title)+'</h4>'+section.paragraphs.map((parts,i)=>'<p>'+parts.map(part=>typeof part==="string"?esc(part):blank(++id,part.answer)).join("")+'</p>'+figures.filter(f=>f?.after===i).map(figureHtml).join("")).join("")+'</section>';
+   }).join("")+
    '<footer>操作確認用の例文です。通史編のプリント本編ではありません。</footer></article>';
  }
  function renderPreview(){
   content.innerHTML='<section class="chronicle-preview"><div class="chronicle-preview-top"><button type="button" class="chronicle-text-button" data-action="back">‹ 学習へ</button></div>'+
    '<header class="chronicle-preview-heading"><h2>予習の見本</h2></header><p class="chronicle-preview-note">空欄をタップして答えを表示・非表示。</p>'+
    sheetHtml(sampleSheet)+'</section>';
+  for(const img of content.querySelectorAll(".chronicle-figure img")){
+   const remove=()=>img.closest("figure")?.remove();
+   img.addEventListener("error",remove,{once:true});if(img.complete&&!img.naturalWidth)remove();
+  }
  }
  function setBlank(button,reveal){
   const answer=button.querySelector(".chronicle-blank-answer");

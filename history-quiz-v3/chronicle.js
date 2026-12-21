@@ -56,7 +56,7 @@
   for(const button of tabs.querySelectorAll("[data-tab]"))button.setAttribute("aria-pressed",String(button.dataset.tab===active));
   if(active==="battle"){
    content.innerHTML='<section class="chronicle-panel chronicle-battle-panel"><div class="chronicle-battle-options">'+
-    '<button type="button" class="chronicle-battle-option" data-stage="review" data-action="review-study">'+artwork("review")+battleIcon("review")+'<div class="chronicle-battle-copy"><h4>復習バトル</h4><p>苦手な問題・個人別復習プリント</p></div><span class="chronicle-battle-status">'+(window.ChronicleStudy?.reviewCount()||0)+'問</span></button>'+
+    '<button type="button" class="chronicle-battle-option" data-stage="review" data-action="review-study">'+artwork("review")+battleIcon("review")+'<div class="chronicle-battle-copy"><h4>復習バトル</h4><p>苦手な問題・時間を空けた復習</p></div><span class="chronicle-battle-status">'+(window.ChronicleStudy?.reviewCount()||0)+'問</span></button>'+
     '<section class="chronicle-battle-option" data-stage="total">'+artwork("total")+battleIcon("total")+'<div class="chronicle-battle-copy"><h4>総合討伐</h4><p>時代別・文化史・範囲指定・mix・鬼</p></div><span class="chronicle-battle-status">準備中</span></section></div></section>';
    paint();return;
   }

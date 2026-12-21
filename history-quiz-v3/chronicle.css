@@ -439,3 +439,6 @@
 .chronicle-dev-card strong{font-size:27px;writing-mode:vertical-rl;justify-self:center;max-height:150px}
 .chronicle-card-art{word-break:break-word}
 button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inherit;cursor:pointer}
+
+.chronicle-dialog .chronicle-study-preview .chronicle-paper p{color:#312b24;font-size:16px;line-height:2.05}
+.chronicle-card[data-print] .chronicle-card-art{font-size:clamp(13px,3.5vw,22px);padding:2px;line-height:1.2;text-align:center}

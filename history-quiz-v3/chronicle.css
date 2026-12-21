@@ -403,3 +403,11 @@
 .chronicle-figure-credit summary{cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:4px 0}
 .chronicle-figure-credit summary:focus-visible{outline:2px solid #925e30}
 @media(max-width:500px){.chronicle-preview .chronicle-paper p{font-size:16px;line-height:2.05}.chronicle-preview .chronicle-paper h4{font-size:16px}.chronicle-figure figcaption strong{font-size:13px}.chronicle-figure figcaption{font-size:11px}}
+
+/* 4.39: regular-weight reading text, bold key terms; bypass the bundled bold-only face. */
+.chronicle-preview .chronicle-paper p,.chronicle-preview .chronicle-figure figcaption,.chronicle-preview .chronicle-figure-credit{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-weight:400}
+.chronicle-preview .chronicle-paper p .chronicle-blank{font-family:inherit;font-weight:700}
+.chronicle-preview .chronicle-paper header h3{font-weight:900}
+.chronicle-preview .chronicle-paper h4{font-weight:900}
+.chronicle-preview .chronicle-figure figcaption strong{font-weight:700}
+.chronicle-preview .chronicle-figure figcaption small{font-weight:400}

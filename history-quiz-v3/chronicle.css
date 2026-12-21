@@ -411,3 +411,7 @@
 .chronicle-preview .chronicle-paper h4{font-weight:900}
 .chronicle-preview .chronicle-figure figcaption strong{font-weight:700}
 .chronicle-preview .chronicle-figure figcaption small{font-weight:400}
+
+/* 4.40: lighter reading text, distinct heading hierarchy */
+.chronicle-preview .chronicle-paper p,.chronicle-preview .chronicle-figure figcaption,.chronicle-preview .chronicle-figure-credit,.chronicle-preview .chronicle-figure figcaption small{font-weight:300}
+.chronicle-preview .chronicle-paper h4{font-weight:700}

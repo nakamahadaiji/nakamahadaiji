@@ -1,5 +1,5 @@
 "use strict";
-/* Development 0.2.1 — dialog-only extension of the existing chronicle page. */
+/* Development 0.2.2 — dialog-only extension of the existing chronicle page. */
 (()=>{
  const data=window.ChronicleLessons,R=window.ChronicleRules,dialog=document.querySelector("#chronicle-dialog"),body=document.querySelector("#chronicle-dialog-body");
  if(!data||!R||!dialog||!body)return;
@@ -7,7 +7,7 @@
  const progress=window.ChronicleProgress.create(storage),all=data.lessons.flatMap(l=>l.questions),SESSION="anki-chronicle-sessions-v1",SEEN="anki-chronicle-preview-v1";
  const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const no=n=>"No."+String(n).padStart(2,"0"),labels={easy:"易しい",normal:"ふつう",hard:"難しい",review:"復習"};
- let lesson,mode="",session=null,feedback=null,segment=0;
+ let lesson,mode="",session=null,feedback=null,segment=0,currentQuestion=null,selectedOrder=[],retryRows=new Map();
  function read(key){try{return JSON.parse(storage.getItem(key)||"{}")||{}}catch{return {}}}
  function save(key,val){try{storage.setItem(key,JSON.stringify(val))}catch{}}
  function seen(){const a=read(SEEN)[lesson.number];return new Set(Array.isArray(a)?a:[])}
@@ -27,7 +27,7 @@
  }
  function reveal(b,on,credit=true){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",on?a.textContent+"、答えを隠す":"答えを表示");if(on&&credit)mark(b.dataset.id)}
  function previewCount(){const ids=seen(),n=lesson.questions.filter(q=>ids.has(q.id)).length;const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=n+" / "+lesson.questions.length+" 個別タップ済み"+(n===lesson.questions.length?"・予習完了":"")}
- function difficulty(){mode="difficulty";show(head(no(lesson.number)+" バトル")+'<p>全'+lesson.questions.length+'問・10問ずつ進められます。</p><div class="chronicle-study-actions">'+["easy","normal","hard"].map(d=>btn("start",labels[d]+'　'+({easy:"3択",normal:"4択",hard:"入力"}[d]),'data-diff="'+d+'"')).join("")+'</div>'+btn("menu","戻る"))}
+ function difficulty(){mode="difficulty";show(head(no(lesson.number)+" バトル")+'<p>全'+lesson.questions.length+'問・10問ずつ進められます。</p><div class="chronicle-study-actions">'+["easy","normal","hard"].map(d=>btn("start",labels[d]+'　'+({easy:"3択",normal:"4択・正誤",hard:"入力・並び替え"}[d]),'data-diff="'+d+'"')).join("")+'</div>'+btn("menu","戻る"))}
  function sessionKey(n,d){return n+":"+d}
  function persist(){if(mode!=="battle")return;const state=read(SESSION);if(session.index>=session.ids.length)delete state[sessionKey(lesson.number,session.diff)];else state[sessionKey(lesson.number,session.diff)]=session;save(SESSION,state)}
  function start(d){
@@ -38,7 +38,7 @@
  function queue(n){return R.review(data,progress).filter(r=>!n||r.question.number===n)}
  function review(n){
   mode="review";session=null;const rows=queue(n);lesson=n?data.byNumber[n]:null;
-  show(head("復習")+(rows.length?'<p>復習対象 '+rows.length+'問</p>'+btn("retry","復習バトルを開始")+btn("print","復習プリント")+'<ul class="chronicle-review-list">'+rows.map(r=>'<li><small>'+no(r.question.number)+' ・ '+esc(r.question.section)+(r.wrong?' ・ 誤答 '+r.wrong+'回':' ・ 時間を空けた復習')+'</small><strong>'+esc(r.question.answer)+'</strong><p>'+esc(r.question.context)+'</p></li>').join("")+'</ul>':'<p>今すぐ復習する問題はありません。バトルで解いた問題は、日を空けて再出題されます。</p>')+(n?btn("menu","学習メニューへ"):""));
+  show(head("復習")+(rows.length?'<p>復習対象 '+rows.length+'問</p>'+btn("retry","復習バトルを開始")+btn("print","復習プリント")+'<ul class="chronicle-review-list">'+rows.map(r=>'<li><small>'+no(r.question.number)+' ・ '+esc(r.question.section)+(r.wrong?' ・ 誤答 '+r.wrong+'回':' ・ 時間を空けた復習')+'</small><strong>'+esc((R.weakFormat(r)==='order'?'並び替え：':R.weakFormat(r)==='truth'?'正誤：':'')+r.question.answer)+'</strong><p>'+esc(R.weakExplanation(r))+'</p></li>').join("")+'</ul>':'<p>今すぐ復習する問題はありません。バトルで解いた問題は、日を空けて再出題されます。</p>')+(n?btn("menu","学習メニューへ"):""));
   return true
  }
  // Generate a local question sheet and separate answer key. No student name or upload.
@@ -46,12 +46,13 @@
   const rows=queue(lesson?.number);
   if(!rows.length)return;
   const ordered=[...rows].sort((a,b)=>a.question.number-b.question.number||a.id.localeCompare(b.id));
+  const printRows=ordered.map(r=>({r,q:R.reviewQuestion(r)}));
   const label=lesson?no(lesson.number)+" "+lesson.title:"通史編";
   const root=document.createElement("section");
   root.id="chronicle-print-sheet";root.setAttribute("aria-hidden","true");
   root.innerHTML='<h1>'+esc(label)+' 復習プリント</h1><p>'+ordered.length+'問</p><h2>問題</h2><ol>'+
-   ordered.map(r=>'<li><small>'+no(r.question.number)+'・'+esc(r.question.section)+'</small><p>'+esc(r.question.prompt)+'</p><div class="chronicle-print-answer-line"></div></li>').join("")+'</ol><section class="chronicle-print-key"><h2>解答</h2><ol>'+
-   ordered.map(r=>'<li><small>'+no(r.question.number)+'</small> <strong>'+esc(r.question.answer)+'</strong><p>'+esc(r.question.context)+'</p></li>').join("")+'</ol></section>';
+   printRows.map(({r,q})=>'<li><small>'+no(r.question.number)+'</small><p>'+esc(q.prompt)+'</p>'+(q.type==="order"?'<p>'+esc(q.items.join(" ／ "))+'</p>':q.type==="truth"?'<p>正しい ／ 誤り</p>':"")+'<div class="chronicle-print-answer-line"></div></li>').join("")+'</ol><section class="chronicle-print-key"><h2>解答</h2><ol>'+
+   printRows.map(({r,q})=>'<li><small>'+no(r.question.number)+'・'+esc(r.question.section)+'</small> <strong>'+esc(R.answerText(q))+'</strong><p>'+esc(q.explanation||r.question.context)+'</p></li>').join("")+'</ol></section>';
   document.querySelector("#chronicle-print-sheet")?.remove();
   // Close modal temporarily: Safari may exclude nodes outside an open modal from the print document.
   const wasOpen=dialog.open;if(wasOpen)dialog.close();
@@ -61,19 +62,29 @@
   window.addEventListener("afterprint",cleanup,{once:true});
   try{window.print()}catch{cleanup()}
  }
- function retry(){const ids=queue(lesson?.number).map(r=>r.id);if(!ids.length)return;session={diff:"review",ids,index:0,right:0};mode="retry";segment=0;feedback=null;question()}
+ function retry(){const rows=queue(lesson?.number);retryRows=new Map(rows.map(r=>[r.id,r]));const ids=rows.map(r=>r.id);if(!ids.length)return;session={diff:"review",ids,index:0,right:0};mode="retry";segment=0;feedback=null;question()}
+ function orderControls(){
+  const q=currentQuestion;
+  return '<div class="chronicle-order"><p class="chronicle-order-instruction">古い順にタップ</p><ol aria-live="polite" class="chronicle-order-selected">'+selectedOrder.map(i=>'<li>'+esc(q.items[i])+'</li>').join("")+'</ol><div class="chronicle-study-actions">'+q.items.map((item,i)=>btn("order-pick",item,'data-index="'+i+'" '+(selectedOrder.includes(i)?"disabled":""))).join("")+'</div><div class="chronicle-order-footer">'+btn("order-undo","1つ戻す",selectedOrder.length?"":"disabled")+btn("order-submit","解答",selectedOrder.length===q.items.length?"":"disabled")+'</div></div>';
+ }
+ function refreshOrder(){
+  const root=body.querySelector("#chronicle-order-controls");if(root)root.innerHTML=orderControls();
+ }
  function question(){
-  const q=R.question(data.byId[session.ids[session.index]],session.diff),opts=session.diff==="easy"?R.choices(q,all,3):session.diff==="normal"?R.choices(q,all,4):null;
-  feedback=null;show(head(labels[session.diff])+'<div class="chronicle-study-meter"><span>'+no(q.number)+' ・ '+esc(q.section)+'</span><span>'+(session.index+1)+' / '+session.ids.length+'</span></div><progress value="'+session.index+'" max="'+session.ids.length+'"></progress><p class="chronicle-question">'+esc(q.prompt)+'</p>'+
-   (opts?'<div class="chronicle-study-actions">'+opts.map(o=>btn("answer",o,'data-value="'+esc(o)+'"')).join("")+'</div>':'<form id="chronicle-answer-form"><label for="chronicle-answer">空欄に入る語句</label><input id="chronicle-answer" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" required><button type="submit" class="chronicle-study-button">解答</button></form>')+
-   '<div id="chronicle-feedback" aria-live="polite"></div>');
+  const id=session.ids[session.index],q=mode==="retry"&&retryRows.has(id)?R.reviewQuestion(retryRows.get(id)):R.question(data.byId[id],session.diff);
+  currentQuestion=q;selectedOrder=[];feedback=null;
+  const opts=q.type==="truth"?["正しい","誤り"]:q.type==="order"?null:session.diff==="easy"?R.choices(q,all,3):session.diff==="normal"?R.choices(q,all,4):null;
+  const controls=q.type==="order"?'<div id="chronicle-order-controls">'+orderControls()+'</div>':opts?'<div class="chronicle-study-actions">'+opts.map(o=>btn("answer",o,'data-value="'+esc(o)+'"')).join("")+'</div>':'<form id="chronicle-answer-form"><label for="chronicle-answer">空欄に入る語句</label><input id="chronicle-answer" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" required><button type="submit" class="chronicle-study-button">解答</button></form>';
+  show(head(labels[session.diff])+'<div class="chronicle-study-meter"><span>'+no(q.number)+'</span><span>'+(session.index+1)+' / '+session.ids.length+'</span></div><progress value="'+session.index+'" max="'+session.ids.length+'"></progress><p class="chronicle-question">'+esc(q.prompt)+'</p>'+controls+'<div id="chronicle-feedback" aria-live="polite"></div>');
  }
  function answer(value){
-  if(feedback||!session||!["battle","retry"].includes(mode)||!R.normalize(value))return;
-  const q=data.byId[session.ids[session.index]],ok=R.correct(q,value);progress.record(q.number,q.id,ok);session.right+=Number(ok);session.index++;segment++;
+  if(feedback||!session||!currentQuestion||!["battle","retry"].includes(mode)||currentQuestion.id!==session.ids[session.index])return;
+  const q=currentQuestion;
+  if(q.type==="order"?(!Array.isArray(value)||value.length!==q.expected.length||new Set(value).size!==value.length):!R.normalize(value))return;
+  const ok=R.evaluate(q,value);progress.record(q.number,q.id,ok,Date.now(),q.type||"cloze");session.right+=Number(ok);session.index++;segment++;
   if(mode==="battle"&&session.index===session.ids.length&&R.passed(session.right,session.ids.length))progress.clear(lesson.number,session.diff);
-  persist();feedback={ok};body.querySelectorAll('[data-study="answer"],#chronicle-answer-form input,#chronicle-answer-form button').forEach(b=>b.disabled=true);
-  document.querySelector("#chronicle-feedback").innerHTML='<strong class="'+(ok?"correct":"incorrect")+'">'+(ok?"正解":"不正解")+'</strong><p>答え：'+esc(q.answer)+'</p>'+(!ok?'<p>'+esc(q.context)+'</p>':'')+btn("next",session.index===session.ids.length?"結果へ":segment>=10?"区切りへ":"次の問題");
+  persist();feedback={ok};body.querySelectorAll('[data-study="answer"],#chronicle-answer-form input,#chronicle-answer-form button,#chronicle-order-controls button').forEach(b=>b.disabled=true);
+  document.querySelector("#chronicle-feedback").innerHTML='<strong class="'+(ok?"correct":"incorrect")+'">'+(ok?"正解":"不正解")+'</strong><p>答え：'+esc(R.answerText(q))+'</p>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':!ok?'<p>'+esc(q.context)+'</p>':'')+btn("next",session.index===session.ids.length?"結果へ":segment>=10?"区切りへ":"次の問題");
  }
  function result(){
   const total=session.ids.length,right=session.right,done=session.index>=total,isBattle=mode==="battle",passed=done&&R.passed(right,total);
@@ -95,6 +106,9 @@
    case "print":printReview();break;
    case "start":start(b.dataset.diff);break;
    case "answer":answer(b.dataset.value);break;
+   case "order-pick":{const i=Number(b.dataset.index);if(!feedback&&currentQuestion?.type==="order"&&Number.isInteger(i)&&i>=0&&i<currentQuestion.items.length&&!selectedOrder.includes(i)){selectedOrder.push(i);refreshOrder()}break}
+   case "order-undo":if(!feedback&&currentQuestion?.type==="order"&&selectedOrder.length){selectedOrder.pop();refreshOrder()}break;
+   case "order-submit":if(!feedback&&currentQuestion?.type==="order"&&selectedOrder.length===currentQuestion.items.length)answer(selectedOrder.map(i=>currentQuestion.items[i]));break;
    case "next":if(feedback){if(session.index===session.ids.length||segment>=10)result();else question()}break;
    case "continue":segment=0;question();break;
    case "leave":dialog.close();break;
@@ -102,3 +116,4 @@
  });
  window.ChronicleStudy={open:(n,cards)=>cards?card(n):menu(n),review,stars:n=>progress.stars(n),reviewCount:()=>queue().length};
 })();
+

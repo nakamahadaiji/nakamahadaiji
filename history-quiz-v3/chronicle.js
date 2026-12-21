@@ -101,7 +101,7 @@
  }
  function renderPreview(){
   content.innerHTML='<section class="chronicle-preview"><div class="chronicle-preview-top"><button type="button" class="chronicle-text-button" data-action="back">‹ 学習へ</button></div>'+
-   '<p class="chronicle-preview-note">空欄をタップして答えを表示・非表示。</p>'+
+   '<header class="chronicle-preview-heading"><h2>予習の見本</h2></header><p class="chronicle-preview-note">空欄をタップして答えを表示・非表示。</p>'+
    sheetHtml(sampleSheet)+'</section>';
   for(const img of content.querySelectorAll(".chronicle-figure img")){
    const remove=()=>img.closest("figure")?.remove();

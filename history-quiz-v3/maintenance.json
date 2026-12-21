@@ -1,6 +1,6 @@
 {
-  "active": true,
+  "active": false,
   "release": "4.37",
-  "estimatedMinutes": 4,
+  "estimatedMinutes": 0,
   "estimatedEnd": null
 }

@@ -22,6 +22,7 @@
    {id:"postwar",title:"戦後・現代",prints:[]}
   ]}
  ];
+ for(const l of (typeof window!=="undefined"?window.ChronicleLessons.lessons:require("./chronicle-lessons.js").lessons)){const era=groups.flatMap(g=>g.eras).find(e=>e.id===l.era);era.prints.push({number:l.number,title:l.title,card:l.card});}
  const MAX=96,printNo=n=>String(n).padStart(2,"0"),byNumber=new Map(),eras=groups.flatMap(g=>g.eras);
  for(const e of eras) for(const p of e.prints){
   if(!Number.isInteger(p.number)||p.number<1||p.number>MAX||byNumber.has(p.number)||typeof p.title!=="string"||!p.title.trim())throw new Error("Invalid chronicle handout: "+p.number);
@@ -29,7 +30,7 @@
  }
  const slots=Array.from({length:MAX},(_,i)=>{
   const number=i+1,p=byNumber.get(number);
-  return Object.freeze({...p,id:"print-"+printNo(number),number,title:p?.title??null,era:p?.era??null,cardId:"chronicle-"+printNo(number),state:"planned"});
+  return Object.freeze({...p,id:"print-"+printNo(number),number,title:p?.title??null,era:p?.era??null,cardId:"chronicle-"+printNo(number),state:p?"draft":"planned"});
  });
  // Sheet content uses text segments and answer segments, not trusted HTML.
  const sampleSheet={title:"旧石器時代",sections:[{title:"旧石器時代の遺跡",paragraphs:[

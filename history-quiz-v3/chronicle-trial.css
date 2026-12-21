@@ -467,3 +467,56 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
 .chronicle-order-selected:empty::before{content:"選んだ出来事がここに並びます";display:block;margin-left:-20px;color:#737c8a}
 .chronicle-order-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chronicle-order button:disabled{opacity:.45;cursor:default}
+
+/* 通史編 0.2.3: 予習専用の横幅・文字組み。バトル等のダイアログは変更しない。 */
+#chronicle-dialog:has(.chronicle-study-preview){
+ width:min(720px,calc(100% - 12px));
+ max-width:calc(100% - 12px);
+ max-height:calc(100% - 16px);
+ padding:12px;
+ box-sizing:border-box;
+}
+#chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2{
+ font-size:21px;line-height:1.35;margin:2px 0 8px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper{
+ padding:12px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header{
+ gap:6px;padding-bottom:6px;margin-bottom:9px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3{
+ font-size:19px;line-height:1.35;min-width:0;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-reveal-all{
+ padding:6px 8px;flex:none;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper section+section{
+ margin-top:12px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4{
+ font-size:15px;line-height:1.45;padding:4px 7px;margin-bottom:6px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p{
+ font-size:15px;line-height:1.8;margin:0 0 6px;font-weight:300;
+ letter-spacing:0;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p:last-child{
+ margin-bottom:0;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank{
+ min-width:3em;min-height:25px;line-height:1.5;padding:1px 4px 0;margin:0 1px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper footer{
+ margin-top:10px;padding-top:8px;
+}
+@media(max-width:600px){
+ #chronicle-dialog:has(.chronicle-study-preview){padding:7px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper{padding:9px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper header h3{font-size:18px}
+}
+@media(max-width:350px){
+ #chronicle-dialog:has(.chronicle-study-preview){padding:5px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper{padding:7px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper p{font-size:14px}
+}

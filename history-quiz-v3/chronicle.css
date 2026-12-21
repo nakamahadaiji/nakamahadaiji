@@ -415,3 +415,27 @@
 /* 4.40: lighter reading text, distinct heading hierarchy */
 .chronicle-preview .chronicle-paper p,.chronicle-preview .chronicle-figure figcaption,.chronicle-preview .chronicle-figure-credit,.chronicle-preview .chronicle-figure figcaption small{font-weight:300}
 .chronicle-preview .chronicle-paper h4{font-weight:700}
+
+/* Chronicle development 0.2.0 — study dialog only. */
+.chronicle-study-actions{display:grid;gap:8px;margin:14px 0}
+.chronicle-study-button{width:100%;min-height:44px;margin:4px 0;padding:10px 12px;background:#3b4452;color:#fff5e0;border:1px solid #a89672;border-bottom:3px solid #242733;border-radius:3px;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.chronicle-study-button:disabled{opacity:.65}
+.chronicle-study-button:focus-visible{outline:2px solid #e3a643;outline-offset:2px}
+.chronicle-study-preview .chronicle-paper{padding:12px;color:#312b24}
+.chronicle-study-preview .chronicle-paper p{font-weight:300}
+.chronicle-study-meter{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+#chronicle-dialog progress{width:100%;height:8px;accent-color:#ad8b45}
+.chronicle-question{font:400 17px/1.85 system-ui,sans-serif;margin:18px 0}
+#chronicle-answer-form{display:grid;gap:6px}
+#chronicle-answer{font-size:16px;width:100%;min-height:44px;padding:7px;border:1px solid #9e9076;border-radius:3px;color:#29241c;background:#fffdf7}
+#chronicle-feedback{margin:12px 0}
+#chronicle-feedback .correct{color:#78df9b}#chronicle-feedback .incorrect{color:#ffb2a2}
+.chronicle-review-list{list-style:none;margin:12px 0;padding:0}
+.chronicle-review-list li{border-top:1px solid #8e816d66;padding:10px 0;display:grid;gap:3px}
+.chronicle-review-list p{font:400 14px/1.7 system-ui,sans-serif;margin:0}
+.chronicle-review-list small{font-size:12px}
+.chronicle-study-stars,.chronicle-result{font-size:20px;color:#f2d08b}
+.chronicle-dev-card{aspect-ratio:3/4;max-width:220px;margin:10px auto;padding:16px;display:grid;align-content:space-between;text-align:center;background:#3b4549;color:#ffe9af;border:double 5px #bda167;box-shadow:inset 0 0 0 2px #222e34}
+.chronicle-dev-card strong{font-size:27px;writing-mode:vertical-rl;justify-self:center;max-height:150px}
+.chronicle-card-art{word-break:break-word}
+button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inherit;cursor:pointer}

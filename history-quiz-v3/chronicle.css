@@ -165,3 +165,93 @@
  .chronicle-paper h4{font-size:17px}
 }
 @media(max-width:350px){.chronicle-era-meta{font-size:0}.chronicle-era-meta b{font-size:18px}.chronicle-era-tile strong{font-size:13px}.chronicle-preview-link small{font-size:9px}.chronicle-paper{padding:14px 11px}}
+
+/* 4.33: a compact chapter header, three stable destinations, and one primary list. */
+.chronicle-page #chronicle-app{width:min(790px,calc(100% - 30px));margin:13px auto 24px}
+.chronicle-header{padding:10px max(14px,calc((100vw - 790px)/2))}
+.chronicle-hero{min-height:122px;box-shadow:0 2px #0b0e18;border-width:1px 1px 3px}
+.chronicle-intro{padding:17px 24px;max-width:85%}
+.chronicle-intro h2{font-size:40px;margin:0 0 9px;line-height:1.15}
+.chronicle-hero-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:12px;color:#f0dfba}
+.chronicle-hero-meta .chronicle-status{font-size:11px;padding:2px 6px;border-color:#a88d5f70;background:#1f2533b0;letter-spacing:0}
+.chronicle-emblem{width:70px;height:70px;right:7%;top:50%}
+.chronicle-book{width:51px;height:39px;padding:3px;border-width:2px}
+.chronicle-book span{background:repeating-linear-gradient(0deg,#e8d5a6 0 4px,#927c56 4px 5px,#e8d5a6 5px 7px);border-width:1px}
+.chronicle-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:13px 0 0;border-bottom:1px solid #5b5347}
+.chronicle-tabs button{min-height:48px;background:none;border:0;border-bottom:3px solid transparent;font-size:16px;box-shadow:none;color:#bdb6a6}
+.chronicle-tabs button[aria-pressed=true]{background:transparent;border:0;border-bottom:3px solid #e4bc75;color:#ffe0a0}
+.chronicle-tabs button:hover{color:#ffe0a0;background:#30313b}
+.chronicle-panel{margin-top:0;border:0;background:none;padding:17px 4px 4px}
+.chronicle-section-head{align-items:center;margin-bottom:8px;min-height:42px}
+.chronicle-section-head h3,.chronicle-panel-heading{font-size:19px;border:0;padding:0;color:#f6e9d0}
+.chronicle-search-toggle{display:flex;align-items:center;gap:8px;font:inherit;font-size:13px;font-weight:900;background:none;color:#d9c9a9;border:0;min-height:42px;padding:8px 4px 8px 14px}
+.chronicle-search-toggle i{display:block;width:13px;height:13px;border:2px solid currentColor;border-radius:50%;position:relative;margin-right:3px}
+.chronicle-search-toggle i:after{content:"";position:absolute;width:6px;height:2px;bottom:-3px;right:-5px;transform:rotate(45deg);background:currentColor;border-radius:1px}
+.chronicle-search-drawer{padding:9px 10px 6px;background:#242633;border:1px solid #514c43;margin-bottom:13px}
+.chronicle-search-drawer .chronicle-filter{margin-bottom:6px}
+.chronicle-number-link,.chronicle-back-list{font:inherit;font-size:13px;font-weight:900;color:#e7c785;background:none;border:0;padding:10px 4px;min-height:42px}
+.chronicle-back-list{font-size:14px;padding-left:0}
+.chronicle-search-drawer .chronicle-number-link{width:100%;text-align:right}
+.chronicle-era-group{margin:12px 0 0}
+.chronicle-era-group h4{font-size:12px;padding:0 0 6px;border-bottom:1px solid #6e5d40;color:#d2b477;margin-bottom:0}
+.chronicle-era-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#222431}
+.chronicle-era-tile{min-height:51px;align-items:center;padding:10px 12px;background:none;border:0;border-bottom:1px solid #3f414b;box-shadow:none}
+.chronicle-era-tile:not(:nth-child(3n)){border-right:1px solid #3f414b}
+.chronicle-era-tile strong{font-size:15px;line-height:1.35}
+.chronicle-era-tile small{display:none}
+.chronicle-era-meta b{font-size:17px;font-weight:700}
+.chronicle-era-tile:hover{background:#33313a;border-color:#3f414b}
+.chronicle-utility{display:flex;justify-content:flex-end;align-items:center;padding-top:4px;margin-top:6px}
+.chronicle-preview-link{display:flex;justify-content:space-between;gap:11px;width:auto;margin:0;padding:10px 3px;min-height:42px;color:#e8c98b;background:none;border:0;font-size:13px;font-weight:900;box-shadow:none}
+.chronicle-preview-link span{font-size:20px}
+.chronicle-preview-link:hover{background:#2c2c37}
+.chronicle-dialog-preview{width:100%;border-bottom:1px solid #5a544a;margin-top:12px}
+.chronicle-era-detail-head{margin:1px 0 12px}
+.chronicle-era-detail-head h4{font-size:23px;color:#f6e9d0}
+.chronicle-era-pending{padding:34px 12px;background:#222431;border:0}
+.chronicle-era-pending strong{font-size:15px;color:#c8b78f}
+.chronicle-battle-options{margin-top:13px}
+.chronicle-battle-option{display:grid;grid-template-columns:43px minmax(0,1fr) auto;gap:12px;align-items:center;padding:18px 11px;background:#242633;border-bottom:1px solid #4c4a49}
+.chronicle-battle-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid #86724d;font-size:23px;color:#ebcf90;background:#31303c}
+.chronicle-battle-option h4{font-size:17px;color:#f1e4ca;line-height:1.4}
+.chronicle-battle-option p{font-size:12px;line-height:1.5;color:#c1b8a6;margin-top:3px}
+.chronicle-battle-option>span{font-size:11px;color:#c1b8a6;white-space:nowrap}
+.chronicle-preview-top{margin-bottom:10px}
+.chronicle-preview-heading h2{font-size:25px}
+.chronicle-preview-note{margin-bottom:13px}
+@media(max-width:640px){
+ .chronicle-page #chronicle-app{width:calc(100% - 24px);margin:10px auto 18px}
+ .chronicle-header{padding:8px 12px}
+ .chronicle-hero{min-height:102px}
+ .chronicle-intro{padding:13px 15px;max-width:87%}
+ .chronicle-intro h2{font-size:33px;margin-bottom:8px}
+ .chronicle-hero-meta{gap:6px;font-size:11px}
+ .chronicle-hero-meta .chronicle-status{font-size:10px;padding:2px 4px}
+ .chronicle-emblem{width:52px;height:52px;right:6%;top:50%}
+ .chronicle-book{width:39px;height:29px}
+ .chronicle-tabs{margin-top:9px}
+ .chronicle-tabs button{min-height:45px;font-size:15px}
+ .chronicle-panel{padding:11px 1px 4px}
+ .chronicle-section-head{margin-bottom:3px}
+ .chronicle-section-head h3,.chronicle-panel-heading{font-size:18px}
+ .chronicle-era-group{margin-top:10px}
+ .chronicle-era-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chronicle-era-tile{min-height:49px;padding:8px 9px}
+ .chronicle-era-tile:not(:nth-child(3n)){border-right:0}
+ .chronicle-era-tile:nth-child(odd){border-right:1px solid #3f414b}
+ .chronicle-era-tile strong{font-size:14px}
+ .chronicle-era-tile:last-child:nth-child(odd){grid-column:1/-1;border-right:0}
+ .chronicle-era-meta b{font-size:18px}
+ .chronicle-utility{margin-top:4px}
+ .chronicle-battle-option{padding:16px 8px;gap:9px;grid-template-columns:37px minmax(0,1fr) auto}
+ .chronicle-battle-icon{width:35px;height:35px;font-size:21px}
+ .chronicle-battle-option h4{font-size:16px}
+ .chronicle-battle-option p{font-size:11px}
+ .chronicle-preview-note{font-size:13px}
+}
+@media(max-width:350px){
+ .chronicle-intro{max-width:90%;padding-left:12px}
+ .chronicle-emblem{right:4%;width:46px;height:46px}
+ .chronicle-book{width:33px;height:25px}
+ .chronicle-era-tile strong{font-size:13px}
+}

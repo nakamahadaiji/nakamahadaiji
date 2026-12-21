@@ -11,45 +11,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="暗記討伐">
-<link rel="stylesheet" href="challenge.css?v=4.30"><link rel="stylesheet" href="teacher-admin.css?v=3">
+<link rel="stylesheet" href="challenge.css?v=4.30"><link rel="stylesheet" href="teacher-admin.css?v=4">
 </head>
-<body class="teacher-page unified-admin" data-mode="quest">
+<body class="teacher-page unified-admin" data-mode="challenge">
 <header class="teacher-header"><div class="teacher-identity"><span class="brandmark">討</span><div><small>【日本史】暗記討伐</small><h1>先生用 管理画面</h1></div></div><a href="./">生徒用サイト ↗</a></header>
 <main>
-<nav class="admin-tabs" aria-label="管理する出題形式">
-<button type="button" data-mode-tab="quest" aria-pressed="true"><strong>緊急クエスト</strong><small><span>既存の語句から</span><span>期間限定・限定カード</span></small></button>
-<button type="button" data-mode-tab="challenge" aria-pressed="false"><strong>先生からの挑戦</strong><small><span>オリジナル問題</span><span>公開中はいつでも</span></small></button>
-</nav>
-<div id="questPanel" class="admin-pane">
-<section class="teacher-panel admin-selector"><div class="admin-edition"><label for="editionSelect">対象の編</label><select id="editionSelect"><option value="sites-temples">遺跡・古墳・寺院編</option><option value="prime-ministers">歴代内閣総理大臣編</option><option value="prefectures">都道府県編</option><option value="eras">時代区分編</option></select><p id="liveStatus" role="status">公開状況を確認中…</p></div>
-<div class="teacher-select">
-<label for="questSelect">編集するクエスト</label><div class="teacher-tools"><select id="questSelect"></select><button id="newQuest" class="teacher-btn">＋ 新規作成</button></div>
-</div></section>
-<div id="editArea" hidden>
-<div class="teacher-layout">
-<section class="teacher-panel teacher-settings">
-<div class="teacher-section-head"><h2>開催設定</h2><span id="questState" class="teacher-state"></span></div>
-<div class="teacher-fields">
-<label for="title">クエスト名<input id="title" maxlength="60" placeholder="例：冬の特別討伐"></label>
-<label for="start">開始日時<input type="datetime-local" id="start"></label>
-<label for="end">終了日時<input type="datetime-local" id="end"></label>
-<small class="field-note">日時は日本時間</small>
-<label class="teacher-toggle"><input type="checkbox" id="enabled"><span>開催を有効にする</span></label>
-</div>
-<details class="teacher-management"><summary>その他の設定</summary><label>管理ID<input id="qid" maxlength="60" readonly></label><button id="deleteQuest" class="teacher-danger">このクエストを削除する</button></details>
-</section>
-<section class="teacher-panel teacher-question">
-<div class="teacher-section-head"><h2>出題する語句</h2><strong id="selectedCount">0問選択中</strong></div>
-<div class="teacher-search"><input id="filter" aria-label="語句を検索" placeholder="名称・特徴で検索"><select id="kind" aria-label="出題範囲"><option value="">すべて</option><option value="遺跡・古墳">遺跡・古墳</option><option value="寺院">寺院</option></select></div>
-<div class="teacher-list-tools"><button class="teacher-text-btn" id="all">表示中を全選択</button><button class="teacher-text-btn" id="none">選択をすべて解除</button></div>
-<div class="teacher-list" id="list"></div>
-</section>
-</div>
-</div>
-<p id="questEmpty" class="admin-empty" hidden>「新規作成」から開催するクエストを登録できます。</p>
-<details id="questReset" class="teacher-panel admin-reset" hidden><summary>未公開の変更を取り消す</summary><button type="button" id="discardQuest" class="teacher-btn">この編の下書きを取り消す</button></details>
-</div>
-<div id="challengePanel" class="admin-pane challenge-admin" hidden>
+<h2 class="admin-page-title">先生からの挑戦</h2>
+<div id="challengePanel" class="admin-pane challenge-admin">
 <section class="teacher-panel"><div class="teacher-section-head"><h2>挑戦を選ぶ</h2></div><p id="publishedStatus" role="status">公開状況を確認中…</p><div class="teacher-challenge-picker"><select id="deckSelect" aria-label="編集する挑戦"><option>読み込み中…</option></select><div class="teacher-creation-buttons"><button id="newExamDeck" class="teacher-btn teacher-primary" type="button">＋ 大問形式で作成</button><button id="newDeck" class="teacher-btn" type="button">＋ 通常形式で作成</button></div></div></section>
 <div id="challengeEdit" hidden>
 <section class="teacher-panel"><div class="teacher-section-head"><h2>基本設定</h2><span id="draftStatus" class="teacher-state">下書き</span></div>
@@ -73,10 +41,6 @@
 </section>
 </main>
 <dialog id="adminPreview" class="challenge-preview"><div class="teacher-section-head"><h2>公開内容の確認</h2><button type="button" id="closePreview" class="teacher-btn">閉じる</button></div><div id="previewContent"></div></dialog>
-<script>window.ANKI_ASSET_BASE="";window.TEACHER_DATA={};</script>
-<script src="data.js"></script><script>window.TEACHER_DATA["sites-temples"]=window.PRINT_DATA;</script>
-<script src="prime-data.js?v=4.4"></script><script>window.TEACHER_DATA["prime-ministers"]=window.PRINT_DATA;</script>
-<script src="prefectures-data.js?v=4.6"></script><script>window.TEACHER_DATA["prefectures"]=window.PRINT_DATA;</script>
-<script src="eras-data.js?v=4.6"></script><script>window.TEACHER_DATA["eras"]=window.PRINT_DATA;</script>
-<script src="challenge-data.js?v=4.30"></script><script src="teacher-admin.js?v=2"></script><script src="teacher-quests-admin.js?v=1"></script><script src="teacher-challenge-admin.js?v=5"></script>
+<script>window.ANKI_ASSET_BASE="";</script>
+<script src="challenge-data.js?v=4.30"></script><script src="teacher-admin.js?v=3"></script><script src="teacher-challenge-admin.js?v=5"></script>
 </body></html>

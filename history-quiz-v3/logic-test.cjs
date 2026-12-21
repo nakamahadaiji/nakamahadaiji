@@ -17,8 +17,8 @@ assert.ok(get('#app').innerHTML.includes("史跡守護王 前岡先生"));
 run('view="prints";render()');assert.ok(get('#app').innerHTML.includes("materials/temples.pdf"));assert.ok(get('#app').innerHTML.includes("materials/sites-and-tombs.pdf"));assert.ok(get('#app').innerHTML.includes("覚えること"));
 run('view="history";render()');assert.ok(get('#app').innerHTML.includes('class="study-tabs"'));assert.ok(get('#app').innerHTML.includes("成績記録"));
 run('view="library";render()');assert.ok(get('#app').innerHTML.includes('<h2>覚えること</h2>'));
-run('view="home";render()');assert.ok(get('#app').innerHTML.includes("quest-entry"));assert.ok(!get('#app').innerHTML.includes("materials/"));
-console.log("PASS: game, retention, card enemy names, study navigation, PDF placement and quest placement");
+run('view="home";render()');assert.ok(!get('#app').innerHTML.includes("quest-entry"));assert.ok(!get('#app').innerHTML.includes("materials/"));
+console.log("PASS: game, retention, card enemy names, study navigation, PDF placement and retired quest entry");
 // Original dialogue decks: no recurrence until the bag is exhausted, including across reloads.
 // Result grade determines the line, and rendering / PNG export never reroll its value.
 assert.equal(run('Object.values(BOSS_DIALOGUE).flat().length'),300);
@@ -67,4 +67,6 @@ run(`{
  }finally{document.createElement=previous}
 }`);
 console.log("PASS: original guardian artwork, six distinct result poses, unchanged prime illustration.");
-(async()=>{const now=Date.now();ctx.fetch=async()=>({ok:true,json:async()=>({quests:[{id:"test",title:"test quest",enabled:true,start:new Date(now-60000).toISOString(),end:new Date(now+600000).toISOString(),ids:[1,6,12]}]})});run('view="quests"');await run('V2.startQuest("test")');if(run('view')==="quests")await run('V2.startQuest("test")');assert.equal(run('game.quest.total'),3);run('for(let i=0;i<3;i++){answer(game.q.opts.findIndex(a=>a.correct));advance()}');assert.equal(run('view'),'result');assert.ok(run('stats.cards["quest:test"]'));console.log("PASS: temporary quest, questions, result, limited card")})().catch(e=>{console.error(e);process.exitCode=1});
+assert.equal(run('typeof V2.startQuest'),"undefined");
+
+console.log("PASS retired quest mode");

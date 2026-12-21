@@ -73,3 +73,7 @@
 .request-download{display:block;margin:10px 0;text-align:center;text-decoration:none}
 .challenge-admin .challenge-question-summary{font-size:13px;line-height:1.4}
 .challenge-admin .challenge-q-fields{gap:12px}.challenge-admin textarea{line-height:1.7}
+
+/* Only original teacher challenges remain in the current management UI. */
+.admin-page-title{font-size:23px;color:#3e294d;margin:0 0 14px;padding:4px 0 5px 10px;border-left:4px solid #8a659f;line-height:1.5}
+@media(max-width:640px){.admin-page-title{font-size:20px;margin-bottom:10px}}

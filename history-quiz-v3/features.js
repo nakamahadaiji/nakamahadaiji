@@ -95,14 +95,13 @@ const V2=(()=>{
   Object.entries(b.records).forEach(([k,v])=>{const old=out.records[k];if(!old)out.records[k]=v;else out.records[k]={right:Math.max(old.right||0,v.right||0),wrong:Math.max(old.wrong||0,v.wrong||0),mastered:(v.updatedAt||0)>(old.updatedAt||0)?!!v.mastered:!!old.mastered,updatedAt:Math.max(v.updatedAt||0,old.updatedAt||0),lastMiss:(v.lastMiss?.at||0)>(old.lastMiss?.at||0)?v.lastMiss:old.lastMiss}});
   return expandStandardCards(out,edition);
  }
- const cardDef=(r)=>({id:"quest:"+r.questId,title:"緊急討伐・"+r.title,rank:"金",mode:"quest",level:"限定",condition:"クエスト80%以上",enemy:2});
  function recordFinish(g){
-  if(g.attempts<=0||g.savedV2)return;g.savedV2=true;
-  const full=g.quest?g.attempts===g.quest.total:g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.win||g.lives===0;
-  const r={id:id(),at:Date.now(),mode:g.quest?"quest":g.challenge?"oni":g.review?"review":g.diff,title:g.quest?g.quest.title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:g.quest?.id||"",edition:EDITION,hintUses:g.hintUses||0,continues:g.continues||0,wrongQuestions:(g.results||[]).filter(x=>!x.correct).map(x=>({id:x.id,t:x.t,diff:g.diff,...(x.spec?{spec:x.spec}:{})}))};
+  if(g.quest||g.attempts<=0||g.savedV2)return;g.savedV2=true;
+  const full=g.challenge?g.attempts===challengeTotal:g.review?g.attempts===g.reviewTotal:g.win||g.lives===0;
+  const r={id:id(),at:Date.now(),mode:g.challenge?"oni":g.review?"review":g.diff,title:g.challenge?"鬼":g.review?"復習":DIFF[g.diff].label,range:g.range,score:g.score,correct:g.correct,total:g.attempts,win:!!g.win,full:!!full,questId:"",edition:EDITION,hintUses:g.hintUses||0,continues:g.continues||0,wrongQuestions:(g.results||[]).filter(x=>!x.correct).map(x=>({id:x.id,t:x.t,diff:g.diff,...(x.spec?{spec:x.spec}:{})}))};
   stats.history=uniqHistory([r,...stats.history]);g.awards=[];
   const previous=Review.current(stats,ACTIVE);
-  const earned=g.quest?(g.win&&full?[cardDef(r)]:[]):g.review?[]:earnedStandard(r);
+  const earned=g.review?[]:earnedStandard(r);
   const direct=stockIds.includes(r.mode)&&r.win&&r.full;
   if(direct){
    const w=stats.cardWallet[r.mode],first=!w.cleared;
@@ -133,7 +132,7 @@ const V2=(()=>{
  function queueCloud(){window.ankiCloud?.queue?.()}
  function resultAwards(){
   const g=game;if(!g?.savedV2)return;
-  const root=app.querySelector(".receipt-actions")||app.querySelector(".summary")||app.querySelector(".quest-result");
+  const root=app.querySelector(".receipt-actions")||app.querySelector(".summary");
   if(!root)return;
   const wrap=document.createElement("div");wrap.className="result-awards";
   const e=g.evolution;
@@ -260,62 +259,9 @@ const V2=(()=>{
   app.innerHTML='<div class="card-demo"><h2>星5カードの見本</h2>'+renderCard(d,r,0,true)+'</div>';
   drawCard(d,0);
  }
- let available=[],loaded=false,questError=false;
- const active=q=>q&&q.enabled===true&&Number.isFinite(Date.parse(q.start))&&Number.isFinite(Date.parse(q.end))&&Date.now()>=Date.parse(q.start)&&Date.now()<Date.parse(q.end);
- function normalizeQuests(raw){
-  return (Array.isArray(raw?.quests)?raw.quests:[]).filter(q=>q&&typeof q.id==="string"&&/^[a-zA-Z0-9_-]{1,60}$/.test(q.id)&&typeof q.title==="string"&&q.title.trim()&&q.title.length<=60&&active(q)).map(q=>{
-   const valid=[...new Set(Array.isArray(q.ids)?q.ids:[])].filter(id=>DATA.some(d=>d.id===id));
-   const seen=new Set();const ids=valid.filter(id=>{const name=DATA.find(d=>d.id===id).name;if(seen.has(name))return false;seen.add(name);return true});
-   return {id:q.id,title:q.title,enabled:true,start:q.start,end:q.end,ids,total:ids.length};
-  }).filter(q=>q.total>0);
- }
- let fetching=null;
- async function refreshQuests(){
-  if(fetching)return fetching;
-  fetching=(async()=>{try{
-   const response=await fetch((window.ANKI_ASSET_BASE||"")+(ACTIVE.questFile||"quests.json")+"?check="+Math.floor(Date.now()/15000),{cache:"no-store"});if(!response.ok)throw Error("quest");const raw=await response.json();
-   available=normalizeQuests(raw);loaded=true;questError=false;
-  }catch{questError=true}
-  finally{fetching=null}
-  if(view==="quests")quests();
-  if(view==="home")homeExtras();
-  if(!maintenanceBlocked()&&game?.quest&&!game.finished&&!game.cardBusy&&!questError&&!questStillOpen(game.quest))cancelQuest();
-  return !questError})();
-  return fetching;
- }
- function questStillOpen(q){return Date.now()<Date.parse(q.end)&&available.some(a=>a.id===q.id&&a.start===q.start&&a.end===q.end&&a.title===q.title&&a.ids.join(",")===q.ids.join(","))}
- function homeExtras(){
-  const button=app.querySelector(".quest-home");if(!button)return;
-  const activeList=available.filter(active);
-  const state=questError?"開催情報を取得できません":!loaded?"開催情報を確認中":activeList.length?activeList.length+"件 開催中":"開催中のクエストなし";
-  const label=button.querySelector(".quest-state");
-  if(label&&label.textContent!==state)label.textContent=state;
-  button.classList.toggle("quest-open",activeList.length>0&&!questError);
- }
- function quests(){
-  const list=available.filter(active);
-  app.innerHTML='<section class="pagebox v2-page"><div class="pagehead"><div><h2>緊急クエスト</h2><p>'+(!loaded&&!questError?"確認中":list.length+" 件開催中")+'</p></div><button class="secondary" data-quest-refresh="1">更新</button></div>'+(questError?'<p class="quest-warning">最新の開催情報を取得できません。通信状況を確認してください。</p>':'')+(list.length?'<div class="quest-list">'+list.map(q=>'<article class="quest-item"><div class="quest-banner">期間限定</div><h3>'+esc(q.title)+'</h3><p>'+q.total+'問 ／ 80%以上で限定カード獲得</p><p class="muted">終了：'+esc(date(Date.parse(q.end)))+'</p><button class="primary" data-quest-start="'+esc(q.id)+'" '+(questError?"disabled":"")+'>挑戦する</button></article>').join("")+'</div>':'<div class="empty"><strong>'+(!loaded&&!questError?"開催情報を確認しています":"現在開催中のクエストはありません")+'</strong></div>')+'</section>';
- }
- async function startQuest(qid){
-  if(maintenanceBlocked()||restoringMaintenance)return;
-  if(cloudAccountPending()){alert("保存データを確認中です。少し待ってから挑戦してください。");return}
-  const before=view;if(!await refreshQuests()||view!==before||cloudAccountPending()||maintenanceBlocked()||restoringMaintenance)return;
-  const q=available.find(q=>q.id===qid&&active(q));if(!q){if(view==="quests")quests();return}
-  const formats=[];const deck=shuffle(q.ids).map(id=>{if(!formats.length)formats.push(...shuffle(TYPE_KEYS));return {id,t:nextFormat(DATA.find(d=>d.id===id),formats.shift(),"hard")}});
-  game={source:DATA,deck,typeDeck:[],diff:"hard",range:"all",review:false,challenge:false,quest:{...q},stage:2,hp:q.total,maxLives:3,lives:3,continues:0,hintUses:0,score:0,streak:0,correct:0,attempts:0,qNumber:0,finished:false,results:[],hint:false};
-  view="battle";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="home"));nextQuestion();window.scrollTo({top:0,behavior:"instant"});
- }
- function cancelQuest(){game=null;view="quests";document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.view==="quests"));render();alert("この緊急クエストは終了または変更されました。");}
- function questArena(g){
-  return '<aside class="arena difficulty-hard" id="arena"><div class="arenahead"><span class="label">緊急クエスト</span><span class="stagecounter"><b>'+g.qNumber+'</b> / '+g.quest.total+' 問</span></div><div class="enemybox" id="enemybox"><canvas id="enemy" class="enemycanvas" width="32" height="32"></canvas></div><div class="enemytag">期間限定</div><div class="enemyname">'+esc(g.quest.title)+'</div><div class="hpblock"><div class="hp-label"><span>残り問題</span><strong>'+(g.quest.total-g.attempts)+' / '+g.quest.total+'</strong></div><div class="hp challenge-hp"><span style="width:'+((g.quest.total-g.attempts)/g.quest.total*100)+'%"></span></div></div><div class="arena-foot"><div><span class="small-stat">自分の体力</span><span class="hearts" aria-label="残り'+g.lives+'">'+Array.from({length:g.maxLives},(_,i)=>'<span class="'+(i>=g.lives?'lost':'')+'">♥</span>').join("")+'</span></div><div class="score-area"><div class="small-stat">得点<strong>'+g.score+'</strong></div><div class="small-stat">連続正解<strong>'+g.streak+'</strong></div></div></div></aside>';
- }
- function questResult(g){
-  const r=g.attempts?g.correct/g.attempts:0;
-  app.innerHTML='<section class="pagebox quest-result"><div class="pagehead"><div><h2>'+esc(g.quest.title)+'</h2><p>緊急クエスト成績</p></div></div><div class="quest-finish-art"><canvas id="quest-result-enemy" width="32" height="32"></canvas><h2>'+(g.win?"クエスト達成！":"クエスト終了")+'</h2></div><div class="metrics"><div class="metric"><span>正解数</span><b>'+g.correct+'/'+g.attempts+'</b></div><div class="metric"><span>正答率</span><b>'+Math.round(r*1000)/10+'%</b></div><div class="metric"><span>得点</span><b>'+g.score+'</b></div></div><div class="btnrow"><button class="primary" id="again">もう一度挑戦</button><button class="secondary" data-view="quests">クエストへ</button></div></section>';drawEnemy(2,"hard",$("#quest-result-enemy"));resultAwards();
- }
+ // Retired quest mode: a legacy paused battle cannot be restarted.
+ function cancelQuest(){game=null;view="home";render();}
  function click(b){
-  if(b.dataset.questRefresh){refreshQuests();return true}
-  if(b.dataset.questStart){startQuest(b.dataset.questStart);return true}
   if(b.dataset.cloud){window.ankiCloud?.[b.dataset.cloud]?.();return true}
   return false;
  }
@@ -342,6 +288,5 @@ const V2=(()=>{
  document.addEventListener("focusout",e=>{if(e.target===heldHelp)releaseHelp()});
  document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseHelp()});
  window.addEventListener?.("blur",releaseHelp);
- function init(){refreshQuests();setInterval(refreshQuests,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshQuests()})}
- return {readStats,sanitize,merge,defaultStats,stockCount,spendable,spendCard,cloudPanel,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,quests,questStillOpen,refreshQuests,cancelQuest,startQuest,questArena,questResult,homeExtras,click,init};
+ return {readStats,sanitize,merge,defaultStats,stockCount,spendable,spendCard,cloudPanel,recordFinish,previewRainbow,titleHome,allCollection,queueCloud,resultAwards,history,collection,cancelQuest,click};
 })();

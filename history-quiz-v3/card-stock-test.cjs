@@ -123,14 +123,6 @@ function runtime(edition="sites-temples"){
  assert.equal(run('stats.history[0].hintUses'),3);assert.ok(html().includes("ヒント使用 3 回"));
  assert.equal(run('V2.stockCount(stats,"hard")'),0); // replaying oni does not restore spent normal titles
  console.log("PASS paid hint 4→2, three-use limit, persisted question and count, no hinted mastery or free recovery");
- // A five-question quest has a real life limit and only one continuation.
- const now=Date.now();ctx.fetch=async()=>({ok:true,json:async()=>({quests:[{id:"test",title:"検証",enabled:true,start:new Date(now-60000).toISOString(),end:new Date(now+600000).toISOString(),ids:[1,2,6,12,16]}]})});
- run('view="quests";earn("easy",.1)');
- await run('V2.startQuest("test")');if(run('view')==="quests")await run('V2.startQuest("test")');
- run('for(let i=0;i<3;i++){answer(game.q.opts.findIndex(x=>!x.correct));advance()}');
- assert.equal(run('game.cardChoice'),"continue");assert.equal(run('game.attempts'),3);assert.equal(run('game.lives'),0);
- run('chooseCard("easy")');assert.equal(await run('useCard()'),true);assert.equal(run('game.lives'),1);
- run('answer(game.q.opts.findIndex(x=>!x.correct));advance()');
- assert.equal(run('view'),"result");assert.ok(run('!game.win'));assert.equal(run('game.attempts'),4);assert.equal(run('stats.history[0].continues'),1);
- console.log("PASS quest heart loss and continue, missed question not retried, no incomplete quest reward");
+ assert.equal(run('typeof V2.startQuest'),"undefined");
+ console.log("PASS retired quest mode; normal continuation and paid hints remain");
 })().catch(e=>{console.error(e);process.exit(1)});

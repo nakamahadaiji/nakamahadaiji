@@ -1,0 +1,84 @@
+"use strict";
+/* Development 0.2.0 — dialog-only extension of the existing chronicle page. */
+(()=>{
+ const data=window.ChronicleLessons,R=window.ChronicleRules,dialog=document.querySelector("#chronicle-dialog"),body=document.querySelector("#chronicle-dialog-body");
+ if(!data||!R||!dialog||!body)return;
+ let storage;try{storage=window.localStorage;const key="anki-chronicle-test";storage.setItem(key,"1");storage.removeItem(key)}catch{const map=new Map();storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}}
+ const progress=window.ChronicleProgress.create(storage),all=data.lessons.flatMap(l=>l.questions),SESSION="anki-chronicle-sessions-v1",SEEN="anki-chronicle-preview-v1";
+ const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const no=n=>"No."+String(n).padStart(2,"0"),labels={easy:"易しい",normal:"ふつう",hard:"難しい",review:"復習"};
+ let lesson,mode="",session=null,feedback=null,segment=0;
+ function read(key){try{return JSON.parse(storage.getItem(key)||"{}")||{}}catch{return {}}}
+ function save(key,val){try{storage.setItem(key,JSON.stringify(val))}catch{}}
+ function seen(){const a=read(SEEN)[lesson.number];return new Set(Array.isArray(a)?a:[])}
+ function mark(id){const state=read(SEEN),ids=seen();ids.add(id);state[lesson.number]=[...ids];save(SEEN,state);if(lesson.questions.every(q=>ids.has(q.id)))progress.preview(lesson.number)}
+ function btn(action,label,extra=""){return '<button type="button" class="chronicle-study-button" data-study="'+action+'" '+extra+'>'+esc(label)+'</button>'}
+ function head(title){return '<h2 id="chronicle-dialog-title">'+esc(title)+'</h2>'}
+ function show(html){body.innerHTML=html;if(!dialog.open)dialog.showModal();body.scrollIntoView({block:"start"})}
+ function menu(n){lesson=data.byNumber[n];if(!lesson)return false;mode="menu";session=null;feedback=null;
+  const stars=progress.stars(n);show(head(no(n)+" "+lesson.title)+'<p class="chronicle-study-stars">'+"★".repeat(stars)+"☆".repeat(5-stars)+'</p><div class="chronicle-study-actions">'+btn("preview","予習") +btn("difficulty","バトル")+btn("review","復習")+'</div>');return true}
+ function card(n){lesson=data.byNumber[n];if(!lesson)return false;mode="card";const stars=progress.stars(n);
+  show(head(no(n)+" "+(stars?lesson.card:"未獲得"))+'<div class="chronicle-dev-card"><small>'+esc(lesson.title)+'</small><strong>'+esc(stars?lesson.card:"？")+'</strong><span>'+"★".repeat(stars)+"☆".repeat(5-stars)+'</span></div><p>予習と「難しい」を両方クリアすると★5。</p>'+btn("menu","学習へ"));return true}
+ function preview(){
+  mode="preview";const ids=seen();
+  show(head(no(lesson.number)+" 予習")+'<div class="chronicle-preview chronicle-study-preview"><article class="chronicle-paper"><header><h3>'+esc(lesson.title)+'</h3><button type="button" class="chronicle-reveal-all" data-study="reveal">すべて表示</button></header>'+
+  lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'" aria-pressed="false" aria-label="答えを表示"><span class="chronicle-blank-answer" aria-hidden="true">'+esc(p.answer)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
+  '<footer><p id="chronicle-preview-count">'+ids.size+' / '+lesson.questions.length+' 確認済み</p>'+btn("menu","学習メニューへ")+'</footer></article></div>');
+ }
+ function reveal(b,on){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",on?a.textContent+"、答えを隠す":"答えを表示");if(on)mark(b.dataset.id)}
+ function previewCount(){const n=seen().size;const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=n+" / "+lesson.questions.length+" 確認済み"+(n===lesson.questions.length?"・予習完了":"")}
+ function difficulty(){mode="difficulty";show(head(no(lesson.number)+" バトル")+'<p>全'+lesson.questions.length+'問・10問ずつ進められます。</p><div class="chronicle-study-actions">'+["easy","normal","hard"].map(d=>btn("start",labels[d]+'　'+({easy:"3択",normal:"4択",hard:"入力"}[d]),'data-diff="'+d+'"')).join("")+'</div>'+btn("menu","戻る"))}
+ function sessionKey(n,d){return n+":"+d}
+ function persist(){if(mode!=="battle")return;const state=read(SESSION);if(session.index>=session.ids.length)delete state[sessionKey(lesson.number,session.diff)];else state[sessionKey(lesson.number,session.diff)]=session;save(SESSION,state)}
+ function start(d){
+  if(!["easy","normal","hard"].includes(d))return;
+  const stored=read(SESSION)[sessionKey(lesson.number,d)];
+  const valid=stored&&stored.diff===d&&Array.isArray(stored.ids)&&stored.ids.length===lesson.questions.length&&new Set(stored.ids).size===stored.ids.length&&stored.ids.every(id=>data.byId[id]?.number===lesson.number)&&Number.isInteger(stored.index)&&stored.index>=0&&stored.index<stored.ids.length&&Number.isInteger(stored.right)&&stored.right>=0&&stored.right<=stored.index;
+  session=valid?stored:{diff:d,ids:R.deck(lesson),index:0,right:0};mode="battle";segment=0;feedback=null;persist();question();
+ }
+ function queue(n){return R.review(data,progress).filter(r=>!n||r.question.number===n)}
+ function review(n){
+  mode="review";session=null;const rows=queue(n);lesson=n?data.byNumber[n]:null;
+  show(head("復習")+(rows.length?'<p>復習対象 '+rows.length+'問</p>'+btn("retry","復習バトルを開始")+'<ul class="chronicle-review-list">'+rows.map(r=>'<li><small>'+no(r.question.number)+' ・ '+esc(r.question.section)+(r.wrong?' ・ 誤答 '+r.wrong+'回':' ・ 時間を空けた復習')+'</small><strong>'+esc(r.question.answer)+'</strong><p>'+esc(r.question.context)+'</p></li>').join("")+'</ul>':'<p>今すぐ復習する問題はありません。バトルで解いた問題は、日を空けて再出題されます。</p>')+(n?btn("menu","学習メニューへ"):""));
+  return true
+ }
+ function retry(){const ids=R.shuffle(queue(lesson?.number).map(r=>r.id));if(!ids.length)return;session={diff:"review",ids,index:0,right:0};mode="retry";segment=0;feedback=null;question()}
+ function question(){
+  const q=data.byId[session.ids[session.index]],opts=session.diff==="easy"?R.choices(q,all,3):session.diff==="normal"?R.choices(q,all,4):null;
+  feedback=null;show(head(labels[session.diff])+'<div class="chronicle-study-meter"><span>'+no(q.number)+' ・ '+esc(q.section)+'</span><span>'+(session.index+1)+' / '+session.ids.length+'</span></div><progress value="'+session.index+'" max="'+session.ids.length+'"></progress><p class="chronicle-question">'+esc(q.prompt)+'</p>'+
+   (opts?'<div class="chronicle-study-actions">'+opts.map(o=>btn("answer",o,'data-value="'+esc(o)+'"')).join("")+'</div>':'<form id="chronicle-answer-form"><label for="chronicle-answer">空欄に入る語句</label><input id="chronicle-answer" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" required><button type="submit" class="chronicle-study-button">解答</button></form>')+
+   '<div id="chronicle-feedback" aria-live="polite"></div>');
+ }
+ function answer(value){
+  if(feedback||!session||!["battle","retry"].includes(mode)||!R.normalize(value))return;
+  const q=data.byId[session.ids[session.index]],ok=R.correct(q,value);progress.record(q.number,q.id,ok);session.right+=Number(ok);session.index++;segment++;
+  if(mode==="battle"&&session.index===session.ids.length&&R.passed(session.right,session.ids.length))progress.clear(lesson.number,session.diff);
+  persist();feedback={ok};body.querySelectorAll('[data-study="answer"],#chronicle-answer-form input,#chronicle-answer-form button').forEach(b=>b.disabled=true);
+  document.querySelector("#chronicle-feedback").innerHTML='<strong class="'+(ok?"correct":"incorrect")+'">'+(ok?"正解":"不正解")+'</strong><p>答え：'+esc(q.answer)+'</p>'+(!ok?'<p>'+esc(q.context)+'</p>':'')+btn("next",session.index===session.ids.length?"結果へ":segment>=10?"区切りへ":"次の問題");
+ }
+ function result(){
+  const total=session.ids.length,right=session.right,done=session.index>=total,isBattle=mode==="battle",passed=done&&R.passed(right,total);
+  if(!done){show(head("ここまでの結果")+'<p>'+session.index+' / '+total+'問　正解 '+right+'問</p>'+btn("continue","続ける")+btn("leave","終了"));return}
+  show(head(isBattle?(passed?"クリア":"再挑戦"):"復習結果")+'<p class="chronicle-result">'+right+' / '+total+'問　'+Math.round(100*right/total)+'%</p>'+
+    (isBattle?'<p>カード　'+"★".repeat(progress.stars(lesson.number))+"☆".repeat(5-progress.stars(lesson.number))+'</p>'+btn("menu","学習メニューへ"):btn("review","復習対象を確認")));
+ }
+ body.addEventListener("submit",e=>{if(e.target.id!=="chronicle-answer-form")return;e.preventDefault();if(!window.AnkiMaintenance?.blocked())answer(document.querySelector("#chronicle-answer").value)});
+ body.addEventListener("click",e=>{
+  const b=e.target.closest("[data-study]");if(!b||window.AnkiMaintenance?.blocked())return;
+  switch(b.dataset.study){
+   case "menu":if(lesson)menu(lesson.number);break;
+   case "preview":preview();break;
+   case "difficulty":difficulty();break;
+   case "blank":reveal(b,b.getAttribute("aria-pressed")!=="true");previewCount();break;
+   case "reveal":{const blanks=[...body.querySelectorAll('[data-study="blank"]')],on=!blanks.every(x=>x.getAttribute("aria-pressed")==="true");blanks.forEach(x=>reveal(x,on));b.textContent=on?"すべて隠す":"すべて表示";previewCount();break}
+   case "review":review(lesson?.number);break;
+   case "retry":retry();break;
+   case "start":start(b.dataset.diff);break;
+   case "answer":answer(b.dataset.value);break;
+   case "next":if(feedback){if(session.index===session.ids.length||segment>=10)result();else question()}break;
+   case "continue":segment=0;question();break;
+   case "leave":dialog.close();break;
+  }
+ });
+ window.ChronicleStudy={open:(n,cards)=>cards?card(n):menu(n),review,stars:n=>progress.stars(n),reviewCount:()=>queue().length};
+})();

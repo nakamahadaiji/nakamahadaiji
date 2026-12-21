@@ -442,3 +442,20 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
 
 .chronicle-dialog .chronicle-study-preview .chronicle-paper p{color:#312b24;font-size:16px;line-height:2.05}
 .chronicle-card[data-print] .chronicle-card-art{font-size:clamp(13px,3.5vw,22px);padding:2px;line-height:1.2;text-align:center}
+
+/* 通史編 0.2.1 — local review worksheet (paper / browser PDF). */
+#chronicle-print-sheet{display:none}
+@media print{
+  @page{size:A4;margin:16mm}
+  html body.chronicle-printing{display:block!important;background:#fff!important;color:#000!important;height:auto!important;min-height:0!important;overflow:visible!important}
+  body.chronicle-printing > *:not(#chronicle-print-sheet){display:none!important}
+  body.chronicle-printing #chronicle-print-sheet{display:block!important;position:static!important;margin:0!important;padding:0!important;width:auto!important;color:#000!important;background:#fff!important;font-family:system-ui,sans-serif;font-size:11pt;line-height:1.6;font-weight:400}
+  #chronicle-print-sheet h1{font-size:17pt;margin:0 0 4mm}
+  #chronicle-print-sheet h2{font-size:13pt;border-bottom:1px solid #000;margin:5mm 0 3mm}
+  #chronicle-print-sheet ol{display:block;list-style:decimal;padding-left:7mm;margin:0}
+  #chronicle-print-sheet li{display:list-item;break-inside:avoid;page-break-inside:avoid;margin:0 0 4mm;padding:0}
+  #chronicle-print-sheet small{font-size:9pt;color:#333}
+  #chronicle-print-sheet li p{margin:1mm 0}
+  #chronicle-print-sheet .chronicle-print-answer-line{width:90%;border-bottom:1px solid #000;height:8mm}
+  #chronicle-print-sheet .chronicle-print-key{break-before:page;page-break-before:always}
+}

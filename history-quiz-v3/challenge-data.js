@@ -2,6 +2,11 @@
 // Original teacher-authored quizzes. Legacy choice-only catalog and drafts remain valid.
 ((root,factory)=>{const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.TeacherChallenge=api})(typeof window!=="undefined"?window:globalThis,()=>{
  const MAX_QUESTIONS=15,MAX_CHOICES=6,MAX_PASSAGE=3000,trim=v=>typeof v==="string"?v.trim():"";
+ const MAX_IMAGE=260000,MAX_IMAGE_TOTAL=1500000;
+ const isInlineImage=v=>typeof v==="string"&&v.length<=MAX_IMAGE&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+ const isImage=v=>isInlineImage(v)||typeof v==="string"&&/^challenge-images\/[A-Za-z0-9_-]{1,120}\.(?:jpg|jpeg|png|webp)$/.test(v);
+ const imageSource=(v,assetBase="")=>isImage(v)?(isInlineImage(v)?v:assetBase+v):"";
+ const inlineImageSize=deck=>[...(deck?.groups||[]),...(deck?.questions||[])].reduce((n,q)=>n+(isInlineImage(q?.image)?q.image.length:0),0);
  const TYPES={choice:"選択問題",passage:"文章問題",order:"並び替え",truefalse:"正誤問題"};
  const typeOf=q=>q?.type||"choice";
  const idOk=v=>typeof v==="string"&&/^[a-zA-Z0-9_-]{1,64}$/.test(v);
@@ -18,9 +23,10 @@
   const arr=Array.isArray(raw?.questions)?raw.questions:[];
   if(arr.length<1||arr.length>MAX_QUESTIONS)errors.push("問題数は1〜"+MAX_QUESTIONS+"問にしてください。");
   const groupRows=raw?.groups===undefined?[]:raw.groups;
-  const groups=[],groupIds=new Set();
+  const groups=[],groupIds=new Set();let imageTotal=0;
+  const imageField=(v,err)=>{if(v===undefined||v==="")return {};if(!isImage(v)){err("画像の形式またはサイズが不正です。");return {}}if(isInlineImage(v))imageTotal+=v.length;return {image:v}};
   if(!Array.isArray(groupRows)||groupRows.length>MAX_QUESTIONS)errors.push("大問の設定が不正です。");
-  else for(const g of groupRows){if(!idOk(g?.id)||groupIds.has(g.id)||typeof g.passage!=="string"||g.passage.trim().length>MAX_PASSAGE){errors.push("大問の共通文が不正です。");continue}groupIds.add(g.id);groups.push({id:g.id,passage:g.passage.trim()})}
+  else for(const g of groupRows){if(!idOk(g?.id)||groupIds.has(g.id)||typeof g.passage!=="string"||g.passage.trim().length>MAX_PASSAGE){errors.push("大問の共通文が不正です。");continue}groupIds.add(g.id);groups.push({id:g.id,passage:g.passage.trim(),...imageField(g.image,e=>errors.push("大問："+e))})}
   const visited=new Set();let lastGroup="";
   for(const [i,q] of arr.entries()){const id=q?.groupId||"";if(q?.groupId!==undefined&&(!idOk(id)||!groupIds.has(id)))errors.push((i+1)+"問目：大問の参照が不正です。");if(id&&id!==lastGroup){if(visited.has(id))errors.push((i+1)+"問目：同じ大問の小問は連続させてください。");visited.add(id)}lastGroup=id}
   if(groups.some(g=>!visited.has(g.id)))errors.push("小問のない大問があります。");
@@ -29,7 +35,7 @@
    if(!Object.hasOwn(TYPES,type))err("問題形式が不正です。");
    if(!question)err("問題文を500文字以内で入力してください。");
    if(explanation.length>500)err("解説は500文字以内にしてください。");
-   const base={question:question||"",explanation},group=q?.groupId?{groupId:q.groupId}:{};
+   const base={question:question||"",explanation},group={...(q?.groupId?{groupId:q.groupId}:{}),...imageField(q?.image,err)};
    if(type==="truefalse"){
     if(![0,1].includes(q.correct))err("正しい・誤りのどちらかを正解に指定してください。");
     return {type,question:base.question,correct:q.correct,explanation,...group};
@@ -42,10 +48,11 @@
    if(type==="order")return {type,question:base.question,choices,explanation,...group};
    const correct=kept.findIndex(x=>x.index===q?.correct);
    if(!Number.isInteger(q?.correct)||correct<0)err("正解の選択肢を指定してください。");
-   if(type==="passage"){const passage=text(q.passage,MAX_PASSAGE);if(!passage)err("文章・史料を"+MAX_PASSAGE+"文字以内で入力してください。");return {type,question:base.question,passage:passage||"",choices,correct,explanation,...group}}
+   if(type==="passage"){const passage=text(q.passage,MAX_PASSAGE);if(!passage&&!group.image)err("文章・史料または画像を入力してください。");if(typeof q.passage==="string"&&q.passage.trim().length>MAX_PASSAGE)err("文章・史料は"+MAX_PASSAGE+"文字以内にしてください。");return {type,question:base.question,passage:passage||"",choices,correct,explanation,...group}}
    // Preserve the legacy representation for normal selection questions.
    return {question:base.question,choices,correct,explanation,...group};
   });
+  if(imageTotal>MAX_IMAGE_TOTAL)errors.push("画像の合計サイズが大きすぎます。画像を減らすか、より小さな画像にしてください。");
   return {ok:errors.length===0,errors,deck:{id:raw?.id,revision:raw?.revision,teacher:teacher||"",title,enabled:raw?.enabled,questions,...(groups.length?{groups}:{})}};
  }
  function catalog(raw){
@@ -62,15 +69,15 @@
   return q.choices.map((value,i)=>({value,correct:i===q.correct}));
  }
  function sourceQuestions(deck){
-  const groups=new Map((deck.groups||[]).map(g=>[g.id,g.passage])),counts=new Map(),positions=new Map();
+  const groups=new Map((deck.groups||[]).map(g=>[g.id,g])),counts=new Map(),positions=new Map();
   for(const q of deck.questions)if(q.groupId)counts.set(q.groupId,(counts.get(q.groupId)||0)+1);
-  return deck.questions.map(q=>{if(!q.groupId)return q;const n=(positions.get(q.groupId)||0)+1;positions.set(q.groupId,n);return {...q,groupIndex:n,groupTotal:counts.get(q.groupId),commonPassage:groups.get(q.groupId)||""}})
+  return deck.questions.map(q=>{if(!q.groupId)return q;const n=(positions.get(q.groupId)||0)+1;positions.set(q.groupId,n);return {...q,groupIndex:n,groupTotal:counts.get(q.groupId),commonPassage:groups.get(q.groupId)?.passage||"",...(groups.get(q.groupId)?.image?{commonImage:groups.get(q.groupId).image}:{})}})
  }
  // One common text with multiple small questions is a single exam paper.
- function isExam(deck){return !!(deck?.groups?.length===1&&deck.groups[0].passage.trim()&&deck.questions.length>1&&deck.questions.every(q=>q.groupId===deck.groups[0].id))}
- function groupMeta(q){return q.groupId?{groupId:q.groupId,groupIndex:q.groupIndex,groupTotal:q.groupTotal,commonPassage:q.commonPassage}:{}}
+ function isExam(deck){return !!(deck?.groups?.length===1&&(deck.groups[0].passage.trim()||isImage(deck.groups[0].image))&&deck.questions.length>1&&deck.questions.every(q=>q.groupId===deck.groups[0].id))}
+ function groupMeta(q){return q.groupId?{groupId:q.groupId,groupIndex:q.groupIndex,groupTotal:q.groupTotal,commonPassage:q.commonPassage,...(q.commonImage?{commonImage:q.commonImage}:{})}:{}}
  function roundQuestion(q,random=Math.random){
-  const type=typeOf(q),base={question:q.question,explanation:q.explanation};
+  const type=typeOf(q),base={question:q.question,explanation:q.explanation,...(q.image?{image:q.image}:{})};
   let options=questionOptions(q);if(type!=="truefalse")options=shuffle(options,random);
   if(type==="order"&&options.every((o,i)=>o.rank===i))options.push(options.shift());
   return {...(type!=="choice"?{type}:{}),...base,...(type==="passage"?{passage:q.passage}:{}),...groupMeta(q),options};
@@ -82,7 +89,7 @@
  function validGroupRound(round){for(let i=0;i<round.length;i++){const q=round[i];if(!q.groupId)continue;if(q.groupIndex!==1||!Number.isInteger(q.groupTotal)||q.groupTotal<1||i+q.groupTotal>round.length)return false;for(let j=0;j<q.groupTotal;j++){const r=round[i+j];if(r.groupId!==q.groupId||r.groupIndex!==j+1||r.groupTotal!==q.groupTotal)return false}i+=q.groupTotal-1}return true}
 
  function matchRound(source,r){
-  if(JSON.stringify(groupMeta(source))!==JSON.stringify(groupMeta(r))||typeOf(source)!==typeOf(r)||source.question!==r.question||source.explanation!==r.explanation||(source.passage||"")!==(r.passage||"")||!Array.isArray(r.options))return false;
+  if(JSON.stringify(groupMeta(source))!==JSON.stringify(groupMeta(r))||typeOf(source)!==typeOf(r)||source.question!==r.question||source.explanation!==r.explanation||(source.image||"")!==(r.image||"")||(source.passage||"")!==(r.passage||"")||!Array.isArray(r.options))return false;
   const options=questionOptions(source);
   return options.length===r.options.length&&new Set(r.options.map(o=>o?.value)).size===options.length&&r.options.every(o=>options.some(e=>o?.value===e.value&&(typeOf(source)==="order"?o.rank===e.rank:o.correct===e.correct)));
  }
@@ -108,5 +115,5 @@
    return {question:a[0],choices:[a[1],a[2]||"",a[3]||"",a[4]||""],correct:0,explanation:a[5]||""};
   })
  }
- return {MAX_QUESTIONS,MAX_CHOICES,MAX_PASSAGE,TYPES,typeOf,esc,teacherName,validate,catalog,shuffle,sourceQuestions,isExam,round,validGroupRound,matchRound,validOrder,answer,correctText,answerText,grade,fromTSV};
+ return {MAX_QUESTIONS,MAX_CHOICES,MAX_PASSAGE,MAX_IMAGE,MAX_IMAGE_TOTAL,isImage,isInlineImage,imageSource,inlineImageSize,TYPES,typeOf,esc,teacherName,validate,catalog,shuffle,sourceQuestions,isExam,round,validGroupRound,matchRound,validOrder,answer,correctText,answerText,grade,fromTSV};
 });

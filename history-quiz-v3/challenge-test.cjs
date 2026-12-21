@@ -44,3 +44,12 @@ const exam=C.validate({...base,groups:[{id:"one",passage:"長文"}],questions:[{
 assert(exam.ok);assert(C.isExam(exam.deck));assert(!C.isExam(g.deck));assert(!C.isExam({...exam.deck,groups:[{id:"one",passage:""}]}));
 for(let i=0;i<100;i++)assert.deepEqual(C.round(exam.deck).map(q=>q.groupIndex),[1,2]);
 console.log("PASS single-passage exam recognition, fixed small-question sequence and ordinary challenge compatibility.");
+const imgPath="challenge-images/example-123.png";
+const inline="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=";
+assert(C.isImage(imgPath));assert(C.isInlineImage(inline));assert.equal(C.imageSource(imgPath,"../history-quiz-v3/"),"../history-quiz-v3/"+imgPath);assert.equal(C.imageSource(inline,"x"),inline);
+for(const bad of ["javascript:alert(1)","https://example.com/test.jpg","../test.png","challenge-images/../../a.png","challenge-images/test.svg","data:image/svg+xml;base64,AAAA","data:image/png;base64,<>","data:image/png;base64,"+"A".repeat(C.MAX_IMAGE)])assert(!C.isImage(bad));
+const illustrated=C.validate({...exam.deck,groups:[{id:"one",passage:"",image:imgPath}],questions:exam.deck.questions.map((q,i)=>({...q,...(i===0?{image:inline}:{})}))});
+assert(illustrated.ok);assert(C.isExam(illustrated.deck));assert.equal(illustrated.deck.groups[0].image,imgPath);assert.equal(illustrated.deck.questions[0].image,inline);assert.equal(C.inlineImageSize(illustrated.deck),inline.length);
+const ir=C.round(illustrated.deck);assert(ir.every(q=>q.commonImage===imgPath));assert.equal(ir[0].image,inline);assert(C.matchRound(C.sourceQuestions(illustrated.deck)[0],ir[0]));assert(!C.matchRound(C.sourceQuestions(illustrated.deck)[0],{...ir[0],image:"challenge-images/other.png"}));assert(!C.matchRound(C.sourceQuestions(illustrated.deck)[0],{...ir[0],commonImage:"challenge-images/other.png"}));
+assert(!C.validate({...exam.deck,questions:[{...exam.deck.questions[0],image:"data:image/svg+xml;base64,AAAA"},exam.deck.questions[1]]}).ok);
+console.log("PASS uploaded images, published relative assets, image-only exam, safe URL validation, image references and restore checks.");

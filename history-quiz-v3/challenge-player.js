@@ -5,7 +5,7 @@
  let decks=[],run=null,phase="loading",fetching=null,loaded=false,failed=false,notice="";
  const blocked=()=>window.AnkiMaintenance?.blocked()===true;
  const label=d=>C.teacherName(d.teacher)+"からの挑戦";
- function save(){try{if(run)sessionStorage.setItem(KEY,JSON.stringify({deck:run.deck,round:run.round,answers:run.answers,index:run.index,pending:run.pending||[],...(C.isExam(run.deck)?{selections:run.selections}:{}),phase}));else sessionStorage.removeItem(KEY);return true}catch{return "unsaved"}}
+ function save(){try{if(run)sessionStorage.setItem(KEY,JSON.stringify({deck:run.deck,round:run.round.map(q=>{if(!C.isInlineImage(q.commonImage))return q;const {commonImage,...rest}=q;return rest}),answers:run.answers,index:run.index,pending:run.pending||[],...(C.isExam(run.deck)?{selections:run.selections}:{}),phase}));else sessionStorage.removeItem(KEY);return true}catch{return "unsaved"}}
  function clear(){run=null;save()}
  function art(canvas,mode="idle"){
   if(!canvas)return;
@@ -40,7 +40,20 @@
     decks.length?'<div class="challenge-list">'+decks.map(d=>'<button class="challenge-tile" data-start="'+esc(d.id)+'"><span><strong>'+esc(label(d))+'</strong>'+(d.title?'<small>'+esc(d.title)+'</small>':'')+'<small>'+(C.isExam(d)?'大問1題・小問':'')+d.questions.length+'問</small></span><b aria-hidden="true">挑戦する ›</b></button>').join("")+'</div>':'<div class="challenge-empty"><h3>現在公開中の挑戦はありません</h3><p>先生からの次の挑戦を待とう。</p></div>');
   art($("#challenge-art"))
  }
- function passage(q){const box=(label,value)=>'<div class="challenge-passage"><div>'+label+'</div><p>'+esc(value)+'</p></div>';return (q.groupId&&q.commonPassage?box("大問の共通文・史料",q.commonPassage):"")+(C.typeOf(q)==="passage"?box("文章・史料",q.passage):"")}
+ // Images are kept at their natural proportions; a separate modal supports zoom and pan.
+ function figure(value,label="資料画像"){
+  const src=C.imageSource(value,window.ANKI_ASSET_BASE||"");if(!src)return "";
+  return '<figure class="challenge-figure"><button type="button" class="challenge-figure-button" data-action="enlarge-image" aria-label="'+esc(label)+'を拡大"><img src="'+esc(src)+'" alt="'+esc(label)+'" decoding="async"><span class="challenge-image-failure" hidden>画像を読み込めません</span><span class="challenge-image-magnify" aria-hidden="true">拡大</span></button></figure>'
+ }
+ const imageDialog=document.createElement("dialog");imageDialog.className="challenge-image-dialog";imageDialog.id="challenge-image-dialog";
+ imageDialog.innerHTML='<header><strong>資料画像</strong><div class="image-dialog-controls"><button type="button" data-image-zoom="out" aria-label="画像を縮小">−</button><span id="image-zoom-value">100%</span><button type="button" data-image-zoom="in" aria-label="画像を拡大">＋</button><button type="button" data-image-close>閉じる</button></div></header><div class="image-dialog-stage"><img alt="拡大資料画像"><p class="challenge-image-failure" hidden>画像を読み込めません</p></div>';
+ document.body.append(imageDialog);let imageZoom=1;
+ function zoomImage(value){imageZoom=Math.max(1,Math.min(4,value));imageDialog.querySelector("img").style.width=(imageZoom*100)+"%";$("#image-zoom-value").textContent=Math.round(imageZoom*100)+"%";imageDialog.querySelector('[data-image-zoom="out"]').disabled=imageZoom<=1;imageDialog.querySelector('[data-image-zoom="in"]').disabled=imageZoom>=4}
+ function enlargeImage(button){const img=button.querySelector("img");if(!img||img.hidden)return;const target=imageDialog.querySelector("img");target.hidden=false;imageDialog.querySelector(".challenge-image-failure").hidden=true;target.src=img.getAttribute("src");target.alt=img.alt;zoomImage(1);imageDialog.showModal();const stage=imageDialog.querySelector(".image-dialog-stage");stage.scrollTop=0;stage.scrollLeft=0}
+ imageDialog.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.hasAttribute("data-image-close")){imageDialog.close();return}if(b.dataset.imageZoom)zoomImage(imageZoom+(b.dataset.imageZoom==="in"?.5:-.5))});
+ imageDialog.addEventListener("close",()=>{imageDialog.querySelector("img").removeAttribute("src")});
+ document.addEventListener("error",e=>{const img=e.target;if(img.tagName!=="IMG")return;const holder=img.closest(".challenge-figure-button,.image-dialog-stage");if(!holder)return;img.hidden=true;const fallback=holder.querySelector(".challenge-image-failure");if(fallback)fallback.hidden=false;if(holder.tagName==="BUTTON"){holder.disabled=true;holder.querySelector(".challenge-image-magnify").hidden=true}},true);
+ function passage(q){const box=(label,value)=>'<div class="challenge-passage"><div>'+label+'</div><p>'+esc(value)+'</p></div>';return (q.groupId&&q.commonPassage?box("大問の共通文・史料",q.commonPassage):"")+figure(q.commonImage,"大問の資料画像")+(C.typeOf(q)==="passage"&&q.passage?box("文章・史料",q.passage):"")}
  function orderUI(q,a){
   const selected=a?.selected||run.pending||[],done=!!a;
   if(done)return '<div class="challenge-order-slots" aria-label="解答順">'+selected.map((id,i)=>'<div class="filled"><b>'+(i+1)+'</b><span>'+esc(q.options[id].value)+'</span></div>').join("")+'</div><div class="challenge-order-correct"><strong>正しい順序</strong><p>'+esc(C.correctText(q))+'</p></div>';
@@ -51,7 +64,7 @@
   const percent=correct/round.length*100;
   const options=type==="order"?orderUI(q,answer):'<div class="challenge-options'+(type==="truefalse"?" challenge-tf-options":"")+'">'+q.options.map((o,i)=>'<button class="challenge-option'+(answer?(o.correct?" correct":i===answer.selected?" wrong":""):"")+'" data-choice="'+i+'" '+(answer?"disabled":"")+'><span class="challenge-letter">'+(type==="truefalse"?(i===0?"○":"×"):String.fromCharCode(65+i))+'</span><span>'+esc(o.value)+'</span>'+(answer&&o.correct?'<span class="challenge-mark" aria-label="正解">○</span>':answer&&i===answer.selected?'<span class="challenge-mark" aria-label="不正解">×</span>':'')+'</button>').join("")+'</div>';
   app.innerHTML='<section class="challenge-arena"><div class="challenge-arena-art"><canvas id="challenge-art" width="48" height="48" aria-hidden="true"></canvas></div><div class="challenge-arena-info"><p>'+esc(label(deck))+'</p><strong>第 '+(index+1)+' / '+round.length+' 問</strong><div class="challenge-hp" role="progressbar" aria-label="正解数" aria-valuenow="'+correct+'" aria-valuemin="0" aria-valuemax="'+round.length+'"><i style="width:'+percent+'%"></i></div><small>正解 '+correct+' / '+round.length+'</small></div></section>'+
-   '<section class="challenge-question"><div class="challenge-format">'+esc((q.groupId?"小問 "+q.groupIndex+" / "+q.groupTotal+"　｜　":"")+(type==="choice"?q.options.length+"択問題":C.TYPES[type]))+'</div>'+passage(q)+'<h2>'+esc(q.question)+'</h2>'+options+
+   '<section class="challenge-question"><div class="challenge-format">'+esc((q.groupId?"小問 "+q.groupIndex+" / "+q.groupTotal+"　｜　":"")+(type==="choice"?q.options.length+"択問題":C.TYPES[type]))+'</div>'+passage(q)+'<h2>'+esc(q.question)+'</h2>'+figure(q.image,"問題の資料画像")+options+
    (answer?'<div class="challenge-feedback '+(answer.correct?"yes":"no")+'" role="status"><strong>'+(answer.correct?"正解":"不正解")+'</strong>'+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</div><button class="challenge-primary" data-action="next">'+(index===round.length-1?"結果を見る":"次の問題")+' ›</button>':'')+'</section><button class="challenge-quit" data-action="quit">挑戦を中断する</button>';
   art($("#challenge-art"),answer&&!answer.correct?"lose":"idle");save()
  }
@@ -75,13 +88,13 @@
   save()
  }
  function showExam(){
-  phase="exam";const {deck,round}=run,body=deck.groups[0].passage;
-  app.innerHTML='<section class="exam-paper"><header class="exam-intro"><div class="exam-kicker">大問 1　｜　小問 '+round.length+'問</div><h2>'+esc(deck.title||label(deck))+'</h2><p>次の文章を読み、各小問に答えなさい。</p></header><div id="exam-passage" class="exam-passage">'+esc(body)+'</div></section>'+
-  '<nav class="exam-bar" aria-label="解答の進捗"><button data-action="exam-text">本文を確認</button><span id="exam-count"></span><button id="exam-unanswered" data-action="exam-unanswered">未解答へ</button></nav>'+
+  phase="exam";const {deck,round}=run,body=deck.groups[0].passage,shared=deck.groups[0].image;
+  app.innerHTML='<section class="exam-paper"><header class="exam-intro"><div class="exam-kicker">大問 1　｜　小問 '+round.length+'問</div><h2>'+esc(deck.title||label(deck))+'</h2><p>'+(shared?'次の資料を読み、各小問に答えなさい。':'次の文章を読み、各小問に答えなさい。')+'</p></header>'+(body?'<div id="exam-passage" class="exam-passage">'+esc(body)+'</div>':'')+figure(shared,"大問の資料画像")+'</section>'+
+  '<nav class="exam-bar" aria-label="解答の進捗"><button data-action="exam-text">'+(shared?"資料を確認":"本文を確認")+'</button><span id="exam-count"></span><button id="exam-unanswered" data-action="exam-unanswered">未解答へ</button></nav>'+
   '<div class="exam-index" aria-label="小問一覧">'+round.map((q,i)=>'<button data-exam-jump="'+i+'">'+(i+1)+'</button>').join("")+'</div>'+
-  '<section class="exam-questions">'+round.map((q,i)=>'<article class="exam-question" id="exam-q-'+i+'"><header><h3>小問 '+(i+1)+'</h3><span class="exam-status" id="exam-status-'+i+'">'+(examAnswered(q,run.selections[i])?'解答済':'未解答')+'</span></header>'+(C.typeOf(q)==="passage"?'<div class="exam-extra-passage">'+esc(q.passage)+'</div>':'')+'<div class="exam-prompt">'+esc(q.question)+'</div><div id="exam-answers-'+i+'">'+examOptions(q,i)+'</div></article>').join("")+'</section>'+
+  '<section class="exam-questions">'+round.map((q,i)=>'<article class="exam-question" id="exam-q-'+i+'"><header><h3>小問 '+(i+1)+'</h3><span class="exam-status" id="exam-status-'+i+'">'+(examAnswered(q,run.selections[i])?'解答済':'未解答')+'</span></header>'+(C.typeOf(q)==="passage"&&q.passage?'<div class="exam-extra-passage">'+esc(q.passage)+'</div>':'')+'<div class="exam-prompt">'+esc(q.question)+'</div>'+figure(q.image,"小問の資料画像")+'<div id="exam-answers-'+i+'">'+examOptions(q,i)+'</div></article>').join("")+'</section>'+
   '<footer class="exam-submit-area"><button class="challenge-primary" id="exam-submit" data-action="exam-submit">採点する</button><p>全問解答すると採点できます。</p><button class="challenge-quit" data-action="quit">挑戦を中断する</button></footer>'+
-  '<dialog class="exam-text-dialog" id="exam-text-dialog"><header><strong>大問の本文</strong><button data-action="exam-close-text" aria-label="本文を閉じる">閉じる</button></header><div class="exam-dialog-body">'+esc(body)+'</div></dialog>';
+  '<dialog class="exam-text-dialog" id="exam-text-dialog"><header><strong>大問の資料</strong><button data-action="exam-close-text" aria-label="資料を閉じる">閉じる</button></header><div class="exam-dialog-body">'+(body?esc(body):"")+figure(shared,"大問の資料画像")+'</div></dialog>';
   for(let i=0;i<round.length;i++)$("#exam-status-"+i).classList.toggle("answered",examAnswered(round[i],run.selections[i]));
   syncExam()
  }
@@ -99,7 +112,7 @@
  function showResult(){
   phase="result";const {deck,round,answers}=run,r=C.grade(answers,round.length),exam=C.isExam(deck),wrong=round.map((q,i)=>({q,a:answers[i],i})).filter(x=>!x.a?.correct);
   app.innerHTML='<section class="challenge-result '+(r.clear?"victory":"")+'"><p>'+esc(label(deck))+'</p>'+(deck.title?'<small>'+esc(deck.title)+'</small>':'')+'<canvas id="challenge-art" width="48" height="48" aria-hidden="true"></canvas><h2>'+(r.perfect?"完全勝利！":r.clear?"挑戦クリア！":"再挑戦しよう")+'</h2><div class="challenge-result-score"><strong>'+r.correct+'</strong><span> / '+r.total+' 問正解</span></div><p class="challenge-rate">'+r.percent+'%</p><div class="challenge-result-actions"><button class="challenge-primary" data-action="retry">再挑戦</button><button class="challenge-secondary" data-action="list">挑戦一覧へ</button></div></section>'+
-   (exam?'<details class="challenge-review exam-review"><summary>全'+round.length+'問の解答・解説</summary>'+round.map((q,i)=>'<article><strong>小問 '+(i+1)+'　'+(answers[i]?.correct?'正解':'不正解')+'</strong><div class="exam-review-question">'+esc(q.question)+'</div><p>正解：'+esc(C.correctText(q))+'</p><p'+(!answers[i]?.correct?' class="challenge-wrong-answer"':'')+'>あなたの解答：'+esc(C.answerText(q,answers[i]))+'</p><p>'+esc(q.explanation)+'</p></article>').join("")+'</details>':wrong.length?'<details class="challenge-review"><summary>間違えた問題を確認する（'+wrong.length+'問）</summary>'+wrong.map(({q,a})=>'<article><strong>'+esc(q.question)+'</strong>'+passage(q)+'<p>正解：'+esc(C.correctText(q))+'</p>'+(a?'<p class="challenge-wrong-answer">あなたの解答：'+esc(C.answerText(q,a))+'</p>':'')+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</article>').join("")+'</details>':'');
+   (exam?'<details class="challenge-review exam-review"><summary>全'+round.length+'問の解答・解説</summary>'+(deck.groups[0].passage?'<div class="exam-extra-passage">'+esc(deck.groups[0].passage)+'</div>':'')+figure(deck.groups[0].image,"大問の資料画像")+round.map((q,i)=>'<article><strong>小問 '+(i+1)+'　'+(answers[i]?.correct?'正解':'不正解')+'</strong><div class="exam-review-question">'+esc(q.question)+'</div>'+figure(q.image,"小問の資料画像")+'<p>正解：'+esc(C.correctText(q))+'</p><p'+(!answers[i]?.correct?' class="challenge-wrong-answer"':'')+'>あなたの解答：'+esc(C.answerText(q,answers[i]))+'</p><p>'+esc(q.explanation)+'</p></article>').join("")+'</details>':wrong.length?'<details class="challenge-review"><summary>間違えた問題を確認する（'+wrong.length+'問）</summary>'+wrong.map(({q,a})=>'<article><strong>'+esc(q.question)+'</strong>'+passage(q)+figure(q.image,"問題の資料画像")+'<p>正解：'+esc(C.correctText(q))+'</p>'+(a?'<p class="challenge-wrong-answer">あなたの解答：'+esc(C.answerText(q,a))+'</p>':'')+(q.explanation?'<p>'+esc(q.explanation)+'</p>':'')+'</article>').join("")+'</details>':'');
   art($("#challenge-art"),r.clear?"win":"lose");save()
  }
  function restore(){
@@ -109,7 +122,7 @@
    if(!deck||!Array.isArray(s.round)||s.round.length!==deck.questions.length||!Array.isArray(s.answers)||!Number.isInteger(s.index)||s.index<0||s.index>=s.round.length){clear();return false}
    // Check stored question identities, option order, result integrity and bounds.
    const remaining=C.sourceQuestions(deck).slice(),round=[];
-   for(const q of s.round){const i=remaining.findIndex(x=>C.matchRound(x,q));if(i<0){clear();return false}remaining.splice(i,1);round.push(q)}
+   for(const saved of s.round){const group=deck.groups?.find(g=>g.id===saved.groupId),q=group&&C.isInlineImage(group.image)&&saved.commonImage===undefined?{...saved,commonImage:group.image}:saved;const i=remaining.findIndex(x=>C.matchRound(x,q));if(i<0){clear();return false}remaining.splice(i,1);round.push(q)}
    if(C.isExam(deck)){if(restoreExam(s,deck,round))return true;clear();return false}
    if(!C.validGroupRound(round)||s.answers.length>s.index+1||s.answers.length<s.index||s.answers.some((a,i)=>{const checked=C.answer(round[i],a?.selected);return !checked||checked.correct!==a.correct})){clear();return false}
    const pending=s.pending||[];
@@ -130,6 +143,7 @@
  }
  app.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b||b.disabled||blocked())return;
+  if(b.dataset.action==="enlarge-image"){enlargeImage(b);return}
   if(b.dataset.start){await start(b.dataset.start);return}
   if(phase==="exam"&&run){
    if(b.dataset.examOpt!==undefined){const i=Number(b.dataset.examQ),j=Number(b.dataset.examOpt),q=run.round[i];if(!q?.options[j])return;
@@ -166,6 +180,6 @@
  async function resume(){
   if(initialized)return;initialized=true;await refresh();if(blocked()){initialized=false;return}if(!failed&&restore())return;showList()
  }
- window.AnkiMaintenance?.attach({pause:()=>run?save():true,resume});
+ window.AnkiMaintenance?.attach({pause:()=>{if(imageDialog.open)imageDialog.close();if($("#exam-text-dialog")?.open)$("#exam-text-dialog").close();return run?save():true},resume});
  if(!window.AnkiMaintenance)resume()
 })();

@@ -88,7 +88,7 @@
   let source;try{source=new URL(f.source);if(source.protocol!=="https:"||source.username||source.password)return ""}catch{return ""}
   const src=new URL(f.file,imageBase).href;
   return '<figure class="chronicle-figure"><a class="chronicle-figure-image" href="'+esc(src)+'" target="_blank" rel="noopener" aria-label="'+esc(f.title+'を拡大（別タブ）')+'"><img src="'+esc(src)+'" width="'+f.width+'" height="'+f.height+'" alt="'+esc(f.alt)+'" loading="lazy" decoding="async"><span class="chronicle-figure-zoom" aria-hidden="true">拡大</span></a>'+
-   '<figcaption><strong>'+esc(f.title)+'</strong>'+(f.caption?'<span>'+esc(f.caption)+'</span>':'')+'<small>写真：'+esc(f.creator)+' ／ <a href="'+esc(source.href)+'" target="_blank" rel="noopener">'+esc(f.sourceTitle)+'</a> ／ <a href="'+imageLicenses[f.license]+'" target="_blank" rel="noopener">'+esc(f.license)+'</a> ／ '+esc(f.changes)+'</small></figcaption></figure>';
+   '<figcaption><strong>'+esc(f.title)+'</strong>'+(f.caption?'<span>'+esc(f.caption)+'</span>':'')+'<details class="chronicle-figure-credit"><summary>写真情報</summary><small>写真：'+esc(f.creator)+' ／ <a href="'+esc(source.href)+'" target="_blank" rel="noopener">'+esc(f.sourceTitle)+'</a> ／ <a href="'+imageLicenses[f.license]+'" target="_blank" rel="noopener">'+esc(f.license)+'</a> ／ '+esc(f.changes)+'</small></details></figcaption></figure>';
  }
  function sheetHtml(sheet){
   let id=0;

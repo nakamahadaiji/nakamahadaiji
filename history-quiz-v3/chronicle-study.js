@@ -23,10 +23,10 @@
   mode="preview";const ids=seen();
   show(head(no(lesson.number)+" 予習")+'<div class="chronicle-preview chronicle-study-preview"><article class="chronicle-paper"><header><h3>'+esc(lesson.title)+'</h3><button type="button" class="chronicle-reveal-all" data-study="reveal">すべて表示</button></header>'+
   lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'" aria-pressed="false" aria-label="答えを表示"><span class="chronicle-blank-answer" aria-hidden="true">'+esc(p.answer)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
-  '<footer><p id="chronicle-preview-count">'+ids.size+' / '+lesson.questions.length+' 確認済み</p>'+btn("menu","学習メニューへ")+'</footer></article></div>');
+  '<footer><p id="chronicle-preview-count">'+ids.size+' / '+lesson.questions.length+' 個別タップ済み</p>'+btn("menu","学習メニューへ")+'</footer></article></div>');
  }
- function reveal(b,on){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",on?a.textContent+"、答えを隠す":"答えを表示");if(on)mark(b.dataset.id)}
- function previewCount(){const n=seen().size;const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=n+" / "+lesson.questions.length+" 確認済み"+(n===lesson.questions.length?"・予習完了":"")}
+ function reveal(b,on,credit=true){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",on?a.textContent+"、答えを隠す":"答えを表示");if(on&&credit)mark(b.dataset.id)}
+ function previewCount(){const n=seen().size;const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=n+" / "+lesson.questions.length+" 個別タップ済み"+(n===lesson.questions.length?"・予習完了":"")}
  function difficulty(){mode="difficulty";show(head(no(lesson.number)+" バトル")+'<p>全'+lesson.questions.length+'問・10問ずつ進められます。</p><div class="chronicle-study-actions">'+["easy","normal","hard"].map(d=>btn("start",labels[d]+'　'+({easy:"3択",normal:"4択",hard:"入力"}[d]),'data-diff="'+d+'"')).join("")+'</div>'+btn("menu","戻る"))}
  function sessionKey(n,d){return n+":"+d}
  function persist(){if(mode!=="battle")return;const state=read(SESSION);if(session.index>=session.ids.length)delete state[sessionKey(lesson.number,session.diff)];else state[sessionKey(lesson.number,session.diff)]=session;save(SESSION,state)}
@@ -70,7 +70,7 @@
    case "preview":preview();break;
    case "difficulty":difficulty();break;
    case "blank":reveal(b,b.getAttribute("aria-pressed")!=="true");previewCount();break;
-   case "reveal":{const blanks=[...body.querySelectorAll('[data-study="blank"]')],on=!blanks.every(x=>x.getAttribute("aria-pressed")==="true");blanks.forEach(x=>reveal(x,on));b.textContent=on?"すべて隠す":"すべて表示";previewCount();break}
+   case "reveal":{const blanks=[...body.querySelectorAll('[data-study="blank"]')],on=!blanks.every(x=>x.getAttribute("aria-pressed")==="true");blanks.forEach(x=>reveal(x,on,false));b.textContent=on?"すべて隠す":"すべて表示";previewCount();break}
    case "review":review(lesson?.number);break;
    case "retry":retry();break;
    case "start":start(b.dataset.diff);break;

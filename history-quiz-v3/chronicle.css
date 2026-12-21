@@ -1,0 +1,94 @@
+/* Main chapter: the existing pixel-game palette, with ink blue and antique gold. */
+.chronicle-page{background:#191b27;color:#f5eddb;min-height:100svh;--ch-gold:#d9b56c;--ch-border:#74664e;--ch-panel:#292b38;--ch-muted:#bdb6a6}
+.chronicle-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px max(14px,calc((100vw - 960px)/2));background:#262737;border-bottom:3px solid #a98a52}
+.chronicle-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.chronicle-brand .brandmark{flex:none;background:#ac4938;color:#fff0d0;border:1px solid #e0ac6f;box-shadow:0 3px #65382d}
+.chronicle-brand h1{font-size:17px;line-height:1.35;white-space:nowrap}
+.chronicle-brand small{display:block;font-size:12px;color:#dbbc83;margin-top:4px;letter-spacing:.04em}
+.chronicle-back{color:#fff1ce;font-size:13px;font-weight:900;white-space:nowrap;padding:12px 0;flex:none;text-underline-offset:4px}
+.chronicle-page #chronicle-app{width:min(960px,calc(100% - 32px));margin:18px auto 26px;flex:0;min-width:0}
+.chronicle-hero{position:relative;isolation:isolate;overflow:hidden;min-height:214px;border:2px solid #c2a36a;border-bottom:4px solid #d9b56c;background:#303744;display:flex;align-items:center;box-shadow:0 4px #0b0e18}
+.chronicle-hero canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;z-index:-2}
+.chronicle-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1a2030f7 0%,#252b37db 43%,#2a31424d 100%);z-index:-1}
+.chronicle-intro{padding:21px 30px;max-width:75%}
+.chronicle-status{display:inline-block;color:#f0d393;border:1px solid #a88d5f;background:#272d37;padding:3px 9px;font-size:12px;letter-spacing:.03em}
+.chronicle-intro h2{font-size:clamp(35px,6vw,58px);line-height:1.22;color:#ffdf9e;text-shadow:2px 3px #3c302a,4px 4px #161823;margin:8px 0 5px;letter-spacing:.04em}
+.chronicle-intro p{font-size:14px;color:#fff1d8}
+.chronicle-count{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-top:13px;color:#f1dfb9;font-size:13px}
+.chronicle-count strong{font-size:23px;line-height:1;color:#ffe0a0;font-variant-numeric:tabular-nums}
+.chronicle-count i{align-self:center;height:18px;width:1px;background:#a88d5f;margin:0 6px}
+.chronicle-emblem{position:absolute;right:10%;top:50%;transform:translateY(-50%);width:125px;height:125px;display:grid;place-items:center;border:2px solid #e1c17e91;background:#1e233781;box-shadow:0 0 0 5px #c2a36a25;rotate:-6deg}
+.chronicle-book{width:88px;height:64px;display:flex;gap:3px;padding:5px 4px 7px;background:#a34a3b;border:3px solid #f2cf86;box-shadow:4px 5px #171b27;transform:rotate(6deg)}
+.chronicle-book span{display:block;flex:1;background:repeating-linear-gradient(0deg,#e8d5a6 0 9px,#927c56 9px 11px,#e8d5a6 11px 14px);border:2px solid #6e5947;box-shadow:inset 2px 0 #fcf0cd}
+.chronicle-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:17px 0 15px}
+.chronicle-tabs button{background:#292b38;color:#bfb9ab;font-size:16px;font-weight:900;border:1px solid #6b665d;min-height:46px;border-bottom:3px solid #383841}
+.chronicle-tabs button[aria-pressed=true]{color:#211c15;background:#e2c17e;border-color:#ffe2a8;border-bottom-color:#a38347}
+.chronicle-panel{background:#242633;border:1px solid #514d48;padding:16px}
+.chronicle-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.chronicle-mode{background:#353545;border:1px solid #9a8057;color:#f8ecd5;padding:12px;min-width:0;text-align:left;display:flex;gap:10px;align-items:center;min-height:67px;box-shadow:0 3px #151724}
+.chronicle-mode:hover,.chronicle-print:hover,.chronicle-card:hover{border-color:#f7d38d;background-color:#3f3c48}
+.chronicle-mode-copy{flex:1;min-width:0}
+.chronicle-mode strong{font-size:16px;display:block;line-height:1.4}
+.chronicle-mode small{display:block;color:#d6cab4;font-size:11px;margin-top:3px;line-height:1.4}
+.chronicle-mode .chronicle-mode-icon{font-size:22px;color:#efcf90;align-self:center}
+.chronicle-mode .chronicle-arrow{font-size:21px;color:#d6b06b}
+.chronicle-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.chronicle-section-head h3{font-size:18px;line-height:1.35;border-left:3px solid #d9b56c;padding-left:8px}
+.chronicle-section-head span{font-size:12px;color:#d4c4a5;white-space:nowrap}
+.chronicle-notice{font-size:13px;color:#c9c2b2;line-height:1.7;margin-bottom:14px}
+.chronicle-filter{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.chronicle-range,.chronicle-search{font:inherit;font-size:14px;min-height:44px;background:#1d202c;color:#f3ead9;border:1px solid #716659;padding:9px 10px;border-radius:0}
+.chronicle-range{flex:0 1 44%;min-width:0;max-width:220px;color-scheme:dark}
+.chronicle-search{flex:1;width:0;min-width:0}
+.chronicle-search::placeholder{color:#b8b0a1}
+.chronicle-results{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:12px;color:#bdb6a6}
+.chronicle-print-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chronicle-print{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;text-align:left;background:#30313d;color:#f1e5cf;border:1px solid #6a6153;padding:12px 10px;min-height:57px}
+.chronicle-print strong{font-size:16px;font-variant-numeric:tabular-nums}
+.chronicle-print small{color:#c0b8a8;font-size:10px;white-space:nowrap}
+.chronicle-card-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.chronicle-card{background:#272936;color:#f1e6d1;min-width:0;aspect-ratio:3/4.35;padding:6px;border:1px solid #978468;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;position:relative;box-shadow:0 3px #171923}
+.chronicle-card:before{content:"";position:absolute;inset:3px;border:1px solid #b39b6733;pointer-events:none}
+.chronicle-card-number{font-size:12px;font-variant-numeric:tabular-nums;color:#d5c39e}
+.chronicle-card-art{width:54%;aspect-ratio:1;border:1px solid #938062;background:#201f2b;display:grid;place-items:center;font-size:clamp(20px,5vw,38px);font-weight:900;color:#ac9774;box-shadow:2px 2px #131520}
+.chronicle-card-stars{font-size:clamp(10px,2.9vw,15px);line-height:1.2;letter-spacing:-.08em;color:#ac9b7e;white-space:nowrap}
+.chronicle-card-label{font-size:11px;color:#d2c5ad}
+.chronicle-empty,.chronicle-loading{padding:25px 10px;text-align:center;color:#cec6b5}
+.chronicle-playtime{font-size:12px;text-align:center;color:#bab2a4;margin:15px 0 0}
+.chronicle-dialog{color:#f7edd8;background:#272936;border:2px solid #c6aa74;padding:22px;width:min(430px,calc(100% - 28px));max-height:calc(100% - 40px);box-shadow:0 6px #141620;overflow:auto}
+.chronicle-dialog::backdrop{background:#10121ccc}
+.chronicle-dialog h2{font-size:25px;color:#f8dca0;margin:9px 0}
+.chronicle-dialog p{font-size:14px;color:#e0d5bf;line-height:1.7}
+.chronicle-dialog .chronicle-modes{display:grid;grid-template-columns:1fr;margin:16px 0 10px}
+.chronicle-dialog .chronicle-mode{cursor:default;opacity:.8;box-shadow:none}
+.chronicle-dialog .chronicle-mode strong{font-size:15px}
+.chronicle-dialog .chronicle-mode small{font-size:12px}
+.chronicle-close{display:block;width:100%;min-height:44px;margin-top:15px;padding:10px;background:#e1bf7a;color:#2a2520;border:1px solid #f4d69f;border-bottom:3px solid #9d7d49;font-weight:900}
+.chronicle-page button:focus-visible,.chronicle-page a:focus-visible,.chronicle-page select:focus-visible,.chronicle-page input:focus-visible{outline:3px solid #f5d79d;outline-offset:3px}
+@media(max-width:640px){
+ .chronicle-page #chronicle-app{width:calc(100% - 24px);margin:12px auto 21px}
+ .chronicle-header{padding:10px 12px}
+ .chronicle-brand .brandmark{width:34px;height:34px;font-size:23px}
+ .chronicle-brand h1{font-size:15px}
+ .chronicle-hero{min-height:168px}
+ .chronicle-intro{padding:16px;max-width:82%}
+ .chronicle-intro h2{font-size:39px}
+ .chronicle-intro p{font-size:12px}
+ .chronicle-emblem{width:67px;height:67px;right:5%;top:36%}
+ .chronicle-book{width:49px;height:36px;padding:2px;border-width:2px;gap:1px}
+ .chronicle-book span{border-width:1px;background:repeating-linear-gradient(0deg,#e8d5a6 0 4px,#927c56 4px 5px,#e8d5a6 5px 7px)}
+ .chronicle-count{margin-top:10px}
+ .chronicle-count strong{font-size:21px}
+ .chronicle-tabs{margin:14px 0 12px}
+ .chronicle-panel{padding:12px}
+ .chronicle-mode{gap:6px;padding:9px 8px}
+ .chronicle-mode strong{font-size:14px}
+ .chronicle-mode .chronicle-mode-icon{font-size:18px}
+ .chronicle-mode .chronicle-arrow{font-size:16px}
+ .chronicle-modes{gap:8px;margin-bottom:17px}
+ .chronicle-print-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .chronicle-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .chronicle-notice{font-size:12px}
+ .chronicle-card{aspect-ratio:3/4.25}
+}
+@media(max-width:350px){.chronicle-emblem{width:52px;height:52px;right:4%}.chronicle-book{width:39px;height:31px}.chronicle-intro{padding:12px}.chronicle-intro p{font-size:11px}.chronicle-mode .chronicle-mode-icon{display:none}.chronicle-mode strong{font-size:13px}.chronicle-brand h1{font-size:14px}.chronicle-card-label{font-size:10px}}

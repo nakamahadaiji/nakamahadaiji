@@ -66,6 +66,8 @@
   for(const q of deck.questions)if(q.groupId)counts.set(q.groupId,(counts.get(q.groupId)||0)+1);
   return deck.questions.map(q=>{if(!q.groupId)return q;const n=(positions.get(q.groupId)||0)+1;positions.set(q.groupId,n);return {...q,groupIndex:n,groupTotal:counts.get(q.groupId),commonPassage:groups.get(q.groupId)||""}})
  }
+ // One common text with multiple small questions is a single exam paper.
+ function isExam(deck){return !!(deck?.groups?.length===1&&deck.groups[0].passage.trim()&&deck.questions.length>1&&deck.questions.every(q=>q.groupId===deck.groups[0].id))}
  function groupMeta(q){return q.groupId?{groupId:q.groupId,groupIndex:q.groupIndex,groupTotal:q.groupTotal,commonPassage:q.commonPassage}:{}}
  function roundQuestion(q,random=Math.random){
   const type=typeOf(q),base={question:q.question,explanation:q.explanation};
@@ -106,5 +108,5 @@
    return {question:a[0],choices:[a[1],a[2]||"",a[3]||"",a[4]||""],correct:0,explanation:a[5]||""};
   })
  }
- return {MAX_QUESTIONS,MAX_CHOICES,MAX_PASSAGE,TYPES,typeOf,esc,teacherName,validate,catalog,shuffle,sourceQuestions,round,validGroupRound,matchRound,validOrder,answer,correctText,answerText,grade,fromTSV};
+ return {MAX_QUESTIONS,MAX_CHOICES,MAX_PASSAGE,TYPES,typeOf,esc,teacherName,validate,catalog,shuffle,sourceQuestions,isExam,round,validGroupRound,matchRound,validOrder,answer,correctText,answerText,grade,fromTSV};
 });

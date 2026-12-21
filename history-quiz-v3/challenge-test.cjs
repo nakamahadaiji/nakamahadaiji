@@ -40,3 +40,7 @@ assert(!C.validate({...grouped,groups:[]}).ok);
 assert(!C.validate({...grouped,questions:[grouped.questions[1],questions[0],grouped.questions[2],grouped.questions[5]]}).ok);
 assert(!C.validate({...grouped,groups:[...grouped.groups,{id:"unused",passage:""}]}).ok);
 console.log("PASS grouped questions: shared passage, contiguous fixed subquestion order, randomized blocks, count and group validation, legacy compatibility");
+const exam=C.validate({...base,groups:[{id:"one",passage:"長文"}],questions:[{...questions[0],groupId:"one"},{...questions[1],groupId:"one"}]});
+assert(exam.ok);assert(C.isExam(exam.deck));assert(!C.isExam(g.deck));assert(!C.isExam({...exam.deck,groups:[{id:"one",passage:""}]}));
+for(let i=0;i<100;i++)assert.deepEqual(C.round(exam.deck).map(q=>q.groupIndex),[1,2]);
+console.log("PASS single-passage exam recognition, fixed small-question sequence and ordinary challenge compatibility.");

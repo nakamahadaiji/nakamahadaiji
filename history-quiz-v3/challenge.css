@@ -123,3 +123,42 @@
 .challenge-add-group{width:100%;margin-top:9px;color:#684e70;border-color:#ad98b2;background:#faf6fa}
 .challenge-question-actions{flex-wrap:wrap}
 @media(max-width:540px){.challenge-group-edit{padding:9px}.challenge-question-actions button{font-size:12px;padding-inline:9px}}
+
+/* Exam mode: a single reading text, compact questions, no answer clues before submission. */
+.exam-paper,.exam-question{background:#faf7ef;color:#282631;border:1px solid #bda47a;border-radius:3px}
+.exam-paper{padding:20px 19px;margin-bottom:12px}
+.exam-intro{padding-bottom:14px;border-bottom:2px solid #bda47a;margin-bottom:14px}
+.exam-kicker{font-size:12px;font-weight:900;color:#765571;letter-spacing:.04em}
+.exam-intro h2{font-size:clamp(20px,4.9vw,27px);line-height:1.42;margin:5px 0 7px}
+.exam-intro p{font-size:14px;line-height:1.6;font-weight:700}
+.exam-passage,.exam-dialog-body{font-size:16px;line-height:1.95;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.exam-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:5;padding:8px 10px;background:#3b3046;color:#fff5e1;border:1px solid #aa8f67;border-radius:3px;box-shadow:0 3px #181321}
+.exam-bar button,.exam-order-tools button,.exam-text-dialog header button{font-size:12px;font-weight:900;padding:8px 9px;border:1px solid #a08b9e;border-radius:3px;background:#eee6ed;color:#45344d;min-height:38px;white-space:nowrap}
+.exam-bar button:disabled{opacity:.5}.exam-bar span{font-size:13px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.exam-index{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0 12px}
+.exam-index button{min-width:0;min-height:34px;padding:4px 0;border:1px solid #9c899b;background:#403549;color:#f4eaf0;border-radius:3px;font-size:13px;font-weight:900}
+.exam-index button.answered{color:#392c3f;background:#e5c7df;border-color:#e5c7df}
+.exam-questions{display:grid;gap:13px}
+.exam-question{padding:16px;scroll-margin-top:67px}
+.exam-question>header{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid #d7c9b6}
+.exam-question h3{font-size:17px;font-weight:900}.exam-status{font-size:11px;font-weight:700;color:#81776f}.exam-status.answered{color:#725078}
+.exam-prompt{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:700;font-size:17px;line-height:1.75;margin:0 0 14px}
+.exam-extra-passage{white-space:pre-wrap;line-height:1.8;font-size:15px;background:#eee8db;padding:10px;margin-bottom:12px}
+.exam-options{display:grid;gap:7px}
+.exam-option{width:100%;display:flex;align-items:flex-start;gap:10px;min-height:46px;padding:10px!important;text-align:left;border:1px solid #c8bdc7;border-radius:4px;background:#fffefb;color:#282631;font-family:inherit;font-size:15px;font-weight:700;line-height:1.65;box-shadow:none}
+.exam-letter{display:grid;place-items:center;flex:0 0 27px;height:27px;border:1px solid #bdadbd;background:#f1ebf0;color:#66506d;font-size:13px;font-weight:900;border-radius:3px}
+.exam-option-text{min-width:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.exam-option.selected{background:#ede3ef;border-color:#8d6b92;box-shadow:inset 0 0 0 1px #8d6b92}
+.exam-option.selected .exam-letter{background:#765571;color:#fff;border-color:#765571}
+.exam-tf{grid-template-columns:1fr 1fr}.exam-order-tools{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}.exam-order-tools small{font-size:12px}.exam-order-tools button:disabled{opacity:.45}
+.exam-submit-area{margin:15px 0 0;text-align:center}.exam-submit-area .challenge-primary{min-height:50px}.exam-submit-area .challenge-primary:disabled{opacity:.48}.exam-submit-area>p{font-size:12px;color:#eadbc8;margin:8px 0 0}
+.exam-text-dialog{width:min(680px,calc(100% - 22px));max-height:85dvh;padding:0;background:#faf7ef;color:#282631;border:2px solid #bda47a;border-radius:4px;overscroll-behavior:contain}
+.exam-text-dialog::backdrop{background:#1c152bc4}.exam-text-dialog>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#3b3046;color:#fff5e8;padding:10px 12px;z-index:1}.exam-dialog-body{padding:16px 14px}
+.exam-review-question{white-space:pre-wrap;line-height:1.7;font-size:15px;margin:6px 0}
+@media(max-width:480px){.exam-paper,.exam-question{padding:13px 12px}.exam-passage,.exam-dialog-body{font-size:15px;line-height:1.9}.exam-prompt{font-size:16px;line-height:1.75}.exam-option{font-size:15px;gap:8px;padding:9px!important}.exam-letter{flex-basis:24px;height:24px}.exam-index{gap:3px}.exam-bar{padding:7px 8px}.exam-bar button{min-height:37px;padding:6px 7px}.exam-bar span{font-size:12px}.exam-question{scroll-margin-top:62px}}
+/* Ordinary battles also use lighter body weight to improve long-text readability. */
+.challenge-question h2{font-size:clamp(17px,4.4vw,23px);font-weight:700;line-height:1.75}
+.challenge-option{font-size:clamp(15px,3.9vw,18px);font-weight:700;min-height:49px;box-shadow:none}
+.challenge-passage p{font-size:15px;line-height:1.85}
+/* Use the device's normal Japanese text face for long reading; keep the game's Black headings. */
+.exam-passage,.exam-dialog-body,.exam-prompt,.exam-option-text,.exam-extra-passage,.exam-review-question{font-family:"Hiragino Sans","Yu Gothic","Meiryo",system-ui,"Noto Sans JP",sans-serif;font-weight:500}

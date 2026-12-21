@@ -17,9 +17,11 @@
   const title=s.title||"内容準備中",no="No."+printNo(s.number),label=title+"、"+no;
   return active==="prints"?'<button class="chronicle-print" type="button" data-print="'+s.number+'" aria-label="'+esc(label)+'"><span class="chronicle-print-name"><strong>'+esc(title)+'</strong><small>'+no+'</small></span><span class="chronicle-arrow" aria-hidden="true">›</span></button>':'<button class="chronicle-card" type="button" data-print="'+s.number+'" aria-label="'+esc("カード "+label)+'"><span class="chronicle-card-number">'+no+'</span><span class="chronicle-card-art" aria-hidden="true">?</span><span class="chronicle-card-stars" aria-hidden="true">☆☆☆☆☆</span><span class="chronicle-card-label">'+esc(s.title||"公開予定")+'</span></button>';
  };
+ const artwork=id=>'<canvas class="chronicle-stage-art" width="112" height="48" data-chronicle-art="'+esc(id)+'" aria-hidden="true"></canvas>';
+ const paint=()=>window.ChronicleArt?.paint(content);
  function eraCount(e){return slots.filter(s=>s.era===e.id).length}
  function eraTiles(){
-  return groups.map(g=>'<section class="chronicle-era-group"><h4>'+esc(g.title)+'</h4><div class="chronicle-era-grid">'+g.eras.map(e=>'<button class="chronicle-era-tile" type="button" data-era="'+esc(e.id)+'"><span><strong>'+esc(e.title)+'</strong>'+(e.subtitle?'<small>'+esc(e.subtitle)+'</small>':'')+'</span><span class="chronicle-era-meta">'+(eraCount(e)?eraCount(e)+"枚":'')+' <b aria-hidden="true">›</b></span></button>').join("")+'</div></section>').join("");
+  return groups.map(g=>'<section class="chronicle-era-group"><h4>'+esc(g.title)+'</h4><div class="chronicle-era-grid">'+g.eras.map(e=>'<button class="chronicle-era-tile" type="button" data-era="'+esc(e.id)+'">'+artwork(e.id)+'<span class="chronicle-stage-name"><strong>'+esc(e.title)+'</strong>'+(e.subtitle?'<small>'+esc(e.subtitle)+'</small>':'')+'</span><span class="chronicle-era-meta">'+(eraCount(e)?eraCount(e)+"枚":'')+' <b aria-hidden="true">›</b></span></button>').join("")+'</div></section>').join("");
  }
  function updateList(){
   const area=$("#chronicle-list"),q=normalize(query),cards=active==="cards";
@@ -30,12 +32,12 @@
    return;
   }
   if(listMode==="era"){
-   if(!selectedEra){area.innerHTML=eraTiles();return}
-   const e=eraFor(selectedEra);if(!e){selectedEra=null;area.innerHTML=eraTiles();return}
+   if(!selectedEra){area.innerHTML=eraTiles();paint();return}
+   const e=eraFor(selectedEra);if(!e){selectedEra=null;area.innerHTML=eraTiles();paint();return}
    const shown=slots.filter(s=>s.era===e.id);
    area.innerHTML='<div class="chronicle-era-detail-head"><h4>'+esc(e.title)+'</h4></div>'+
-    (shown.length?listHtml(shown):'<div class="chronicle-era-pending"><strong>'+releaseText+'</strong></div>');
-   return;
+    (shown.length?listHtml(shown):'<div class="chronicle-era-pending" data-stage="'+esc(e.id)+'">'+artwork(e.id)+'<strong>'+releaseText+'</strong></div>'+(e.id==="prehistoric"&&!cards?'<div class="chronicle-utility"><button type="button" class="chronicle-preview-link" data-action="preview">予習の見本 <span aria-hidden="true">›</span></button></div>':''));
+   paint();return;
   }
   const [lo,hi]=spans[range],shown=slots.filter(s=>s.number>=lo&&s.number<=hi);
   area.innerHTML='<div class="chronicle-results"><label for="chronicle-range">番号一覧</label><select id="chronicle-range" class="chronicle-range" aria-label="プリント番号の範囲">'+spans.map(([start,end],i)=>'<option value="'+i+'"'+(range===i?' selected':'')+'>No.'+printNo(start)+'–'+printNo(end)+'</option>').join("")+'</select></div>'+listHtml(shown);
@@ -51,9 +53,9 @@
   for(const button of tabs.querySelectorAll("[data-tab]"))button.setAttribute("aria-pressed",String(button.dataset.tab===active));
   if(active==="battle"){
    content.innerHTML='<section class="chronicle-panel chronicle-battle-panel"><div class="chronicle-battle-options">'+
-    '<section class="chronicle-battle-option"><div class="chronicle-battle-icon" aria-hidden="true">↻</div><div><h4>復習バトル</h4><p>苦手な問題・個人別復習プリント</p></div><span>準備中</span></section>'+
-    '<section class="chronicle-battle-option"><div class="chronicle-battle-icon" aria-hidden="true">討</div><div><h4>総合討伐</h4><p>時代別・文化史・範囲指定・mix・鬼</p></div><span>準備中</span></section></div></section>';
-   return;
+    '<section class="chronicle-battle-option" data-stage="review">'+artwork("review")+'<div class="chronicle-battle-icon" aria-hidden="true">↻</div><div><h4>復習バトル</h4><p>苦手な問題・個人別復習プリント</p></div><span>準備中</span></section>'+
+    '<section class="chronicle-battle-option" data-stage="total">'+artwork("total")+'<div class="chronicle-battle-icon" aria-hidden="true">討</div><div><h4>総合討伐</h4><p>時代別・文化史・範囲指定・mix・鬼</p></div><span>準備中</span></section></div></section>';
+   paint();return;
   }
   const cards=active==="cards",detail=!!selectedEra,secondary=detail||listMode==="number";
   content.innerHTML='<section class="chronicle-panel chronicle-list-panel">'+

@@ -255,3 +255,91 @@
  .chronicle-book{width:33px;height:25px}
  .chronicle-era-tile strong{font-size:13px}
 }
+
+/* 4.34: tactile illustrated stage plaques. The route stays the same. */
+.chronicle-page{--stage-line:#978364;--stage-ink:#1b2631}
+.chronicle-hero{border:1px solid #bba071;border-bottom:3px solid #dfbb73;box-shadow:0 3px 0 #10111b}
+.chronicle-hero:after{background:linear-gradient(90deg,#20252ff7 0%,#252c38dc 35%,#28323c55 74%,#27313a28 100%)}
+.chronicle-intro h2{color:#ffdfa0;text-shadow:2px 3px #302e2c,3px 4px #151721}
+.chronicle-tabs{gap:5px;border-bottom:0;margin-top:11px}
+.chronicle-tabs button{border:1px solid #514e48;border-bottom:3px solid #181b25;background:#292c38;color:#c8c1b2;box-shadow:0 1px #10131c}
+.chronicle-tabs button[aria-pressed=true]{background:#d9b776;color:#262326;border:1px solid #e7cc93;border-bottom:3px solid #957b52;box-shadow:0 1px #10131c}
+.chronicle-tabs button[aria-pressed=true]:hover{color:#262326;background:#e6c78c}
+.chronicle-section-head{margin-bottom:4px}
+.chronicle-era-group{margin:13px 0 0}
+.chronicle-era-group h4{color:#dfc28b;border:none;padding-bottom:6px;font-weight:900;font-size:12px;letter-spacing:.025em}
+.chronicle-era-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;background:none}
+.chronicle-era-tile{
+ --stage-bg:#354e45;--stage-edge:#81977a;
+ position:relative;isolation:isolate;overflow:hidden;grid-column:span 2;min-height:76px;
+ padding:11px 12px;gap:5px;border:1px solid var(--stage-edge)!important;
+ border-bottom:3px solid #18262a!important;
+ border-radius:3px;background:var(--stage-bg);color:#fffaf0;box-shadow:0 2px 0 #0f121c;
+ transition:transform .12s,filter .12s,border-color .12s;
+}
+.chronicle-era-grid:has(> :nth-child(2):last-child) .chronicle-era-tile{grid-column:span 3}
+.chronicle-era-grid:has(> :only-child) .chronicle-era-tile{grid-column:1/-1}
+.chronicle-era-tile[data-era="asuka-nara"]{--stage-bg:#36555b;--stage-edge:#85a3a0}
+.chronicle-era-tile[data-era="heian"]{--stage-bg:#51465f;--stage-edge:#a194b3}
+.chronicle-era-tile[data-era="kamakura"]{--stage-bg:#294f50;--stage-edge:#83a49a}
+.chronicle-era-tile[data-era="muromachi"]{--stage-bg:#4b5538;--stage-edge:#a2ab72}
+.chronicle-era-tile[data-era="momoyama"]{--stage-bg:#5d4040;--stage-edge:#bb9282}
+.chronicle-era-tile[data-era="edo"]{--stage-bg:#354762;--stage-edge:#8aa3c0}
+.chronicle-era-tile[data-era="meiji"]{--stage-bg:#455364;--stage-edge:#a0adbb}
+.chronicle-era-tile[data-era="taisho-showa"]{--stage-bg:#5d4d4b;--stage-edge:#b5a08e}
+.chronicle-era-tile[data-era="postwar"]{--stage-bg:#294d63;--stage-edge:#83aeba}
+.chronicle-stage-art{position:absolute;inset:0 0 0 auto;width:86%;max-width:220px;height:100%;object-fit:cover;object-position:right center;image-rendering:pixelated;z-index:-2;pointer-events:none}
+.chronicle-era-tile:after,.chronicle-battle-option:after,.chronicle-era-pending:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,var(--stage-bg) 3%,color-mix(in srgb,var(--stage-bg) 89%,transparent) 40%,color-mix(in srgb,var(--stage-bg) 58%,transparent) 69%,#19212d24 100%)}
+.chronicle-stage-name{flex:1;min-width:0;align-self:center;max-width:80%;text-shadow:0 1px 2px #10161d,0 1px 2px #10161d}
+.chronicle-era-tile strong{font-size:16px;line-height:1.35;overflow-wrap:normal;word-break:normal}
+.chronicle-era-meta{align-self:center;gap:3px;color:#f6e3ba;flex-shrink:0;text-shadow:0 1px 2px #161a20}
+.chronicle-era-meta b{display:grid;place-items:center;width:17px;height:24px;color:#fff0c5;font-size:21px;line-height:1}
+.chronicle-era-tile:hover{background:var(--stage-bg);filter:brightness(1.13);border-color:#e2c38a!important}
+.chronicle-era-tile:active{transform:translateY(2px);box-shadow:none;filter:brightness(1.18)}
+.chronicle-era-tile:focus-visible{outline:2px solid #ffe5a9;outline-offset:2px}
+.chronicle-era-pending{--stage-bg:#34404b;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:104px;text-align:left;border:1px solid #756448;padding:22px}
+.chronicle-era-pending .chronicle-stage-art{max-width:310px}
+.chronicle-era-pending strong{color:#ffdfa0;font-size:17px;text-shadow:0 1px 2px #101820}
+.chronicle-battle-options{display:grid;gap:9px;margin-top:7px}
+.chronicle-battle-option{--stage-bg:#35483d;position:relative;isolation:isolate;overflow:hidden;min-height:104px;border:1px solid #859377;border-bottom:3px solid #202b28;border-radius:3px;box-shadow:0 2px #11151c;padding:16px 12px;background:var(--stage-bg)}
+.chronicle-battle-option[data-stage="total"]{--stage-bg:#503b52;border-color:#9e84a0;border-bottom-color:#28222f}
+.chronicle-battle-option .chronicle-stage-art{width:75%;max-width:295px;opacity:.9}
+.chronicle-battle-option:after{background:linear-gradient(90deg,var(--stage-bg) 0%,color-mix(in srgb,var(--stage-bg) 89%,transparent) 45%,color-mix(in srgb,var(--stage-bg) 70%,transparent) 71%,#20233170)}
+.chronicle-battle-option h4,.chronicle-battle-option p,.chronicle-battle-option>span{text-shadow:0 1px 2px #13181c}
+.chronicle-battle-option>span{color:#fff1cf}
+.chronicle-battle-icon{background:#212831bd;color:#f7dca6;border-color:#a38e6a}
+.chronicle-utility{padding-top:6px}
+.chronicle-utility .chronicle-preview-link{padding:8px 12px;color:#f1dca9;border:1px solid #706149;border-bottom:2px solid #3b342a;background:#292b36;border-radius:3px}
+.chronicle-utility .chronicle-preview-link:hover{background:#373641}
+@media(max-width:640px){
+ .chronicle-hero{min-height:104px}
+ .chronicle-tabs{margin-top:10px}
+ .chronicle-panel{padding-top:10px}
+ .chronicle-era-group{margin-top:10px}
+ .chronicle-era-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .chronicle-era-grid .chronicle-era-tile,.chronicle-era-grid:has(> :nth-child(2):last-child) .chronicle-era-tile{grid-column:span 1}
+ .chronicle-era-grid .chronicle-era-tile:last-child:nth-child(odd){grid-column:1/-1}
+ .chronicle-era-tile{min-height:65px;padding:9px 9px}
+ .chronicle-era-tile strong{font-size:14px;line-height:1.38}
+ .chronicle-stage-art{width:82%;max-width:190px}
+ .chronicle-era-meta b{width:15px;font-size:20px}
+ .chronicle-stage-name{max-width:85%}
+ .chronicle-battle-option{min-height:104px;padding:13px 10px}
+}
+@media(max-width:350px){.chronicle-era-tile{min-height:66px;padding:8px 6px}.chronicle-era-tile strong{font-size:13px}.chronicle-era-meta b{width:14px}.chronicle-stage-art{width:80%}}
+@media(prefers-reduced-motion:reduce){.chronicle-era-tile{transition:none}}
+/* The art fades into the plaque instead of starting at a rectangular seam. */
+.chronicle-stage-art{-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+.chronicle-era-tile:after{background:linear-gradient(90deg,var(--stage-bg) 0%,color-mix(in srgb,var(--stage-bg) 84%,transparent) 29%,color-mix(in srgb,var(--stage-bg) 45%,transparent) 64%,#151c2920 100%)}
+.chronicle-era-meta b{width:19px;height:23px;background:#19212d72;border:1px solid #f0d8aa35;border-radius:2px;font-size:20px;font-weight:900}
+.chronicle-era-tile:nth-child(3n):last-child .chronicle-stage-art{max-width:230px}
+.chronicle-battle-option .chronicle-stage-art{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}
+@media(max-width:640px){
+ .chronicle-era-group{margin-top:8px}
+ .chronicle-era-group h4{padding-bottom:5px}
+ .chronicle-era-tile{min-height:61px}
+ .chronicle-era-meta b{width:16px;height:22px;font-size:18px}
+ .chronicle-era-tile:last-child:nth-child(odd) .chronicle-stage-art{max-width:235px}
+ .chronicle-utility{padding-top:2px}
+}
+@media(max-width:350px){.chronicle-era-tile{min-height:63px}.chronicle-era-meta b{width:15px}}

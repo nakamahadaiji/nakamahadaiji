@@ -14,7 +14,7 @@
  function mark(id){const state=read(SEEN),ids=seen();ids.add(id);state[lesson.number]=[...ids];save(SEEN,state);if(lesson.questions.every(q=>ids.has(q.id)))progress.preview(lesson.number)}
  function btn(action,label,extra=""){return '<button type="button" class="chronicle-study-button" data-study="'+action+'" '+extra+'>'+esc(label)+'</button>'}
  function head(title){return '<h2 id="chronicle-dialog-title">'+esc(title)+'</h2>'}
- function show(html){body.innerHTML=html;if(!dialog.open)dialog.showModal();body.scrollIntoView({block:"start"})}
+ function show(html){body.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
  function menu(n){lesson=data.byNumber[n];if(!lesson)return false;mode="menu";session=null;feedback=null;
   const stars=progress.stars(n);show(head(no(n)+" "+lesson.title)+'<p class="chronicle-study-stars">'+"★".repeat(stars)+"☆".repeat(5-stars)+'</p><div class="chronicle-study-actions">'+btn("preview","予習") +btn("difficulty","バトル")+btn("review","復習")+'</div>');return true}
  function card(n){lesson=data.byNumber[n];if(!lesson)return false;mode="card";const stars=progress.stars(n);

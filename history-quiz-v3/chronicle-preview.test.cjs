@@ -51,3 +51,7 @@ console.log("PASS: preview-only furigana on all 817 kanji-containing blanks, 5 k
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
  assert.equal(byPreviewId[id].reading,yomi);
 console.log("PASS: nine audited readings");
+
+// 0.2.7: align representative readings with the Yamakawa Japanese history dictionary.
+for (const [id,reading] of Object.entries({"p05-012":"きねんさい","p05-015":"くかたち","p05-016":"しせいせいど","p06-033":"みなぶちのしょうあん","p12-038":"るいじゅうさんだいきゃく","p13-032":"るいじゅうこくし","p16-024":"かいほつりょうしゅ"})) assert.equal(byPreviewId[id].reading, reading);
+console.log("PASS: seven additional audited readings");

@@ -1,5 +1,5 @@
 "use strict";
-/* Development 0.2.2 — dialog-only extension of the existing chronicle page. */
+/* Development 0.2.4 — dialog-only extension of the existing chronicle page. */
 (()=>{
  const data=window.ChronicleLessons,R=window.ChronicleRules,dialog=document.querySelector("#chronicle-dialog"),body=document.querySelector("#chronicle-dialog-body");
  if(!data||!R||!dialog||!body)return;
@@ -11,7 +11,9 @@
  function read(key){try{return JSON.parse(storage.getItem(key)||"{}")||{}}catch{return {}}}
  function save(key,val){try{storage.setItem(key,JSON.stringify(val))}catch{}}
  function seen(){const a=read(SEEN)[lesson.number];return new Set(Array.isArray(a)?a:[])}
- function mark(id){const state=read(SEEN),ids=seen();ids.add(id);state[lesson.number]=[...ids];save(SEEN,state);if(lesson.questions.every(q=>ids.has(q.id)))progress.preview(lesson.number)}
+ function groupIds(id){return lesson.previewGroups?.[id]??[id]}
+ function previewStats(ids=seen()){const blanks=lesson.sections.flatMap(s=>s.paragraphs.flatMap(p=>p.filter(x=>typeof x!=="string")));return {count:blanks.filter(q=>groupIds(q.id).every(id=>ids.has(id))).length,total:blanks.length}}
+ function mark(id){const state=read(SEEN),ids=seen();for(const member of groupIds(id))ids.add(member);state[lesson.number]=[...ids];save(SEEN,state);if(lesson.questions.every(q=>ids.has(q.id)))progress.preview(lesson.number)}
  function btn(action,label,extra=""){return '<button type="button" class="chronicle-study-button" data-study="'+action+'" '+extra+'>'+esc(label)+'</button>'}
  function head(title){return '<h2 id="chronicle-dialog-title">'+esc(title)+'</h2>'}
  function show(html){body.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
@@ -20,13 +22,13 @@
  function card(n){lesson=data.byNumber[n];if(!lesson)return false;mode="card";const stars=progress.stars(n);
   show(head(no(n)+" "+(stars?lesson.card:"未獲得"))+'<div class="chronicle-dev-card"><small>'+esc(lesson.title)+'</small><strong>'+esc(stars?lesson.card:"？")+'</strong><span>'+"★".repeat(stars)+"☆".repeat(5-stars)+'</span></div><p>予習と「難しい」を両方クリアすると★5。</p>'+btn("menu","学習へ"));return true}
  function preview(){
-  mode="preview";const ids=seen();
+  mode="preview";const {count,total}=previewStats();
   show(head(no(lesson.number)+" 予習")+'<div class="chronicle-preview chronicle-study-preview"><article class="chronicle-paper"><header><h3>'+esc(lesson.title)+'</h3><button type="button" class="chronicle-reveal-all" data-study="reveal">すべて表示</button></header>'+
   lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'" aria-pressed="false" aria-label="答えを表示"><span class="chronicle-blank-answer" aria-hidden="true">'+esc(p.answer)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
-  '<footer><p id="chronicle-preview-count">'+lesson.questions.filter(q=>ids.has(q.id)).length+' / '+lesson.questions.length+' 個別タップ済み</p>'+btn("menu","学習メニューへ")+'</footer></article></div>');
+  '<footer><p id="chronicle-preview-count">'+count+' / '+total+' 個別タップ済み</p>'+btn("menu","学習メニューへ")+'</footer></article></div>');
  }
  function reveal(b,on,credit=true){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",on?a.textContent+"、答えを隠す":"答えを表示");if(on&&credit)mark(b.dataset.id)}
- function previewCount(){const ids=seen(),n=lesson.questions.filter(q=>ids.has(q.id)).length;const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=n+" / "+lesson.questions.length+" 個別タップ済み"+(n===lesson.questions.length?"・予習完了":"")}
+ function previewCount(){const {count,total}=previewStats();const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=count+" / "+total+" 個別タップ済み"+(count===total?"・予習完了":"")}
  function difficulty(){mode="difficulty";show(head(no(lesson.number)+" バトル")+'<p>全'+lesson.questions.length+'問・10問ずつ進められます。</p><div class="chronicle-study-actions">'+["easy","normal","hard"].map(d=>btn("start",labels[d]+'　'+({easy:"3択",normal:"4択・正誤",hard:"入力・並び替え"}[d]),'data-diff="'+d+'"')).join("")+'</div>'+btn("menu","戻る"))}
  function sessionKey(n,d){return n+":"+d}
  function persist(){if(mode!=="battle")return;const state=read(SESSION);if(session.index>=session.ids.length)delete state[sessionKey(lesson.number,session.diff)];else state[sessionKey(lesson.number,session.diff)]=session;save(SESSION,state)}
@@ -116,4 +118,5 @@
  });
  window.ChronicleStudy={open:(n,cards)=>cards?card(n):menu(n),review,stars:n=>progress.stars(n),reviewCount:()=>queue().length};
 })();
+
 

@@ -46,3 +46,8 @@ const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
 console.log("PASS: preview-only furigana on all 817 kanji-containing blanks, 5 kana-only blanks, stable IDs");
+
+// 0.2.6: representative readings checked against dictionaries/museums.
+for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
+ assert.equal(byPreviewId[id].reading,yomi);
+console.log("PASS: nine audited readings");

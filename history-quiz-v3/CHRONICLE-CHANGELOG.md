@@ -7,7 +7,7 @@
 - 予習では初出空欄を検査し、特にNo.18・75を歴史的流れと関連知識に沿って組み直した。ルビ3701箇所、カナ等104箇所。朴正熙を山川の表記に合わせ「ぱく・ちょんひ」に変更。月行事（がちぎょうじ）、全琫準（ぜんほうじゅん）を確認し維持。平民主義（平民的欧化主義）は双方にルビを表示。読み方確認は構造の全数検査と代表的な難読語・新出語の資料照合であり、全件の辞典との逐語照合・全選択肢の人手確認は未完了。確認資料：山川「朴正熙」https://www.historist.jp/word_w_ha/entry/046452/ 「月行事」https://www.historist.jp/word_j_ka/entry/030936/ 「国民主義」https://www.historist.jp/word_j_ko/entry/032744/ 「国粋主義」https://www.historist.jp/word_j_ko/entry/032773/ 。全琫準 https://kotobank.jp/word/%E5%85%A8%E7%90%AB%E6%BA%96-88939 、領知宛行状 https://www.kmuseum.pref.kagawa.lg.jp/collection-list/post-1775/ 、国立国会図書館「近代日本人の肖像」（長岡半太郎・志賀潔・高峰譲吉・鈴木梅太郎等）https://www.ndl.go.jp/portrait/category/Natural-Science/ 「明治初期に創刊された新聞に関わった人々」https://www.ndl.go.jp/portrait/pickup/030 。新出用語は主に原本にある知識を補足。
 - フォント：Klee One 400（22字追加）、Noto Sans JP 900（17字追加）、予習の文字網羅性欠落0。デザイン・操作・保存キーは維持。
 - Node.js全数テスト合格。Chromium 320/390pxの全96単元192ケースで横はみ出し/空欄切れなし。No.75（63問）、No.96（42問）で易しい・ふつう（正誤）・難しい（並び替え・入力含む）・星5・復習印刷呼出・再読込確認。最終の不敬事件設問文訂正後にNodeテスト再実行合格。iPhone実機やSafari、実印刷、Firebase同期は未確認。
-- 開発ブランチとmain試験版の6ファイルを更新。正式版・他の編・メンテナンス設定は変更なし。
+- 開発ブランチとmain試験版の6ファイルを更新。GitHub Pages上の公開HTML・教材JS・出題規則JS・CSS・フォントCSS2件を取得し、更新ファイルと6件すべてバイト一致を確認。正式版・他の編・メンテナンス設定は変更なし。
 
 ## 0.2.17（2026-12-22、試験版）
 

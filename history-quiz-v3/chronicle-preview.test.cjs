@@ -53,5 +53,5 @@ for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06
 console.log("PASS: nine audited readings");
 
 // 0.2.7: align representative readings with the Yamakawa Japanese history dictionary.
-for (const [id,reading] of Object.entries({"p05-012":"きねんさい","p05-015":"くかたち","p05-016":"しせいせいど","p06-033":"みなぶちのしょうあん","p12-038":"るいじゅうさんだいきゃく","p13-032":"るいじゅうこくし","p16-024":"かいほつりょうしゅ"})) assert.equal(byPreviewId[id].reading, reading);
-console.log("PASS: seven additional audited readings");
+for (const [id,reading] of Object.entries({"p05-012":"きねんさい","p05-015":"くかたち","p05-016":"しせいせいど","p06-033":"みなぶちのしょうあん","p12-038":"るいじゅうさんだいきゃく","p13-032":"るいじゅうこくし","p16-024":"かいはつりょうしゅ"})) assert.equal(byPreviewId[id].reading, reading);
+console.log("PASS: six audited readings plus the restored reading");

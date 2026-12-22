@@ -569,3 +569,15 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
 #chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
  font-weight:600;
 }
+/* 0.2.9: preview-only bolder, softly rounded textbook-like letterforms. */
+#chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank-answer{
+ -webkit-text-stroke:.045em currentColor;
+ paint-order:stroke fill;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank-answer rt{
+ -webkit-text-stroke:0;
+ paint-order:normal;
+}

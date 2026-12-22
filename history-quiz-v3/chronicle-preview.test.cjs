@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,3302);
+assert.equal(slots,3683);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 3303 IDs / 3302 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 3684 IDs / 3683 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -41,11 +41,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,3237);assert.equal(kanaOnly,65);
+assert.equal(withReading,3586);assert.equal(kanaOnly,97);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 3237 kanji-containing blanks, 65 kana-only blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 3586 kanji-containing blanks, 97 kana-only blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -55,3 +55,7 @@ console.log("PASS: nine audited readings");
 // 0.2.7: align representative readings with the Yamakawa Japanese history dictionary.
 for (const [id,reading] of Object.entries({"p05-012":"きねんさい","p05-015":"くかたち","p05-016":"しせいせいど","p06-033":"みなぶちのしょうあん","p12-038":"るいじゅうさんだいきゃく","p13-032":"るいじゅうこくし","p16-024":"かいはつりょうしゅ"})) assert.equal(byPreviewId[id].reading, reading);
 console.log("PASS: six audited readings plus the restored reading");
+assert.equal(byPreviewId['p35-096'].reading,'とうつねより');
+assert.equal(byPreviewId['p36-017'].reading,'とうつねより');
+assert.equal(byPreviewId['p73-015'].reading,'たいやてつざん');
+console.log('PASS: reading normalization based on Yamakawa dictionary');

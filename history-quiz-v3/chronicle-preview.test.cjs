@@ -30,3 +30,19 @@ assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
 console.log("PASS: initial cloze, aliases, topical placement, 823 IDs / 822 preview blanks");
+let withReading=0,kanaOnly=0;
+for(const l of D.lessons){
+ for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
+ for(const p of l.sections.flatMap(s=>s.paragraphs.flat()).filter(x=>typeof x!=="string")){
+  assert.match(p.reading,/^[ぁ-ゖー・|\-]+$/u,p.id);
+  const parts=p.answer.match(/^(.+?)（(.+?)）$/)?.slice(1)??[p.answer],readings=p.reading.split("|");
+  assert.equal(parts.length,readings.length,p.id);
+  parts.forEach((s,i)=>{if(/\p{Script=Han}/u.test(s))assert.notEqual(readings[i],"-",p.id)});
+  if(p.reading==="-")kanaOnly++;else withReading++;
+ }
+}
+assert.equal(withReading,817);assert.equal(kanaOnly,5);
+const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
+for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
+ assert.equal(byPreviewId[id].reading,yomi);
+console.log("PASS: preview-only furigana on all 817 kanji-containing blanks, 5 kana-only blanks, stable IDs");

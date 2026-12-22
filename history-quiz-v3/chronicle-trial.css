@@ -1,6 +1,6 @@
 @import url("./fonts/chronicle-textbook-400.css?v=0.2.6");
-@import url("./fonts/chronicle-textbook-400-extra.css?v=0.2.17");
-@import url("./fonts/chronicle-noto-black-extra.css?v=0.2.17");
+@import url("./fonts/chronicle-textbook-400-extra.css?v=0.2.18");
+@import url("./fonts/chronicle-noto-black-extra.css?v=0.2.18");
 /* Main chapter: the existing pixel-game palette, with ink blue and antique gold. */
 .chronicle-page{background:#191b27;color:#f5eddb;min-height:100svh;--ch-gold:#d9b56c;--ch-border:#74664e;--ch-panel:#292b38;--ch-muted:#bdb6a6}
 .chronicle-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px max(14px,calc((100vw - 960px)/2));background:#262737;border-bottom:3px solid #a98a52}

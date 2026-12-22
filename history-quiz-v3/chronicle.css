@@ -1,3 +1,6 @@
+@import url("./fonts/chronicle-textbook-400.css?v=0.2.6");
+@import url("./fonts/chronicle-textbook-400-extra.css?v=0.2.14");
+@import url("./fonts/chronicle-noto-black-extra.css?v=0.2.14");
 /* Main chapter: the existing pixel-game palette, with ink blue and antique gold. */
 .chronicle-page{background:#191b27;color:#f5eddb;min-height:100svh;--ch-gold:#d9b56c;--ch-border:#74664e;--ch-panel:#292b38;--ch-muted:#bdb6a6}
 .chronicle-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px max(14px,calc((100vw - 960px)/2));background:#262737;border-bottom:3px solid #a98a52}
@@ -415,3 +418,165 @@
 /* 4.40: lighter reading text, distinct heading hierarchy */
 .chronicle-preview .chronicle-paper p,.chronicle-preview .chronicle-figure figcaption,.chronicle-preview .chronicle-figure-credit,.chronicle-preview .chronicle-figure figcaption small{font-weight:300}
 .chronicle-preview .chronicle-paper h4{font-weight:700}
+
+/* Chronicle development 0.2.0 — study dialog only. */
+.chronicle-study-actions{display:grid;gap:8px;margin:14px 0}
+.chronicle-study-button{width:100%;min-height:44px;margin:4px 0;padding:10px 12px;background:#3b4452;color:#fff5e0;border:1px solid #a89672;border-bottom:3px solid #242733;border-radius:3px;font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.chronicle-study-button:disabled{opacity:.65}
+.chronicle-study-button:focus-visible{outline:2px solid #e3a643;outline-offset:2px}
+.chronicle-study-preview .chronicle-paper{padding:12px;color:#312b24}
+.chronicle-study-preview .chronicle-paper p{font-weight:300}
+.chronicle-study-meter{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+#chronicle-dialog progress{width:100%;height:8px;accent-color:#ad8b45}
+.chronicle-question{font:400 17px/1.85 system-ui,sans-serif;margin:18px 0}
+#chronicle-answer-form{display:grid;gap:6px}
+#chronicle-answer{font-size:16px;width:100%;min-height:44px;padding:7px;border:1px solid #9e9076;border-radius:3px;color:#29241c;background:#fffdf7}
+#chronicle-feedback{margin:12px 0}
+#chronicle-feedback .correct{color:#78df9b}#chronicle-feedback .incorrect{color:#ffb2a2}
+.chronicle-review-list{list-style:none;margin:12px 0;padding:0}
+.chronicle-review-list li{border-top:1px solid #8e816d66;padding:10px 0;display:grid;gap:3px}
+.chronicle-review-list p{font:400 14px/1.7 system-ui,sans-serif;margin:0}
+.chronicle-review-list small{font-size:12px}
+.chronicle-study-stars,.chronicle-result{font-size:20px;color:#f2d08b}
+.chronicle-dev-card{aspect-ratio:3/4;max-width:220px;margin:10px auto;padding:16px;display:grid;align-content:space-between;text-align:center;background:#3b4549;color:#ffe9af;border:double 5px #bda167;box-shadow:inset 0 0 0 2px #222e34}
+.chronicle-dev-card strong{font-size:27px;writing-mode:vertical-rl;justify-self:center;max-height:150px}
+.chronicle-card-art{word-break:break-word}
+button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inherit;cursor:pointer}
+
+.chronicle-dialog .chronicle-study-preview .chronicle-paper p{color:#312b24;font-size:16px;line-height:2.05}
+.chronicle-card[data-print] .chronicle-card-art{font-size:clamp(13px,3.5vw,22px);padding:2px;line-height:1.2;text-align:center}
+
+/* 通史編 0.2.1 — local review worksheet (paper / browser PDF). */
+#chronicle-print-sheet{display:none}
+@media print{
+  @page{size:A4;margin:16mm}
+  html body.chronicle-printing{display:block!important;background:#fff!important;color:#000!important;height:auto!important;min-height:0!important;overflow:visible!important}
+  body.chronicle-printing > *:not(#chronicle-print-sheet){display:none!important}
+  body.chronicle-printing #chronicle-print-sheet{display:block!important;position:static!important;margin:0!important;padding:0!important;width:auto!important;color:#000!important;background:#fff!important;font-family:system-ui,sans-serif;font-size:11pt;line-height:1.6;font-weight:400}
+  #chronicle-print-sheet h1{font-size:17pt;margin:0 0 4mm}
+  #chronicle-print-sheet h2{font-size:13pt;border-bottom:1px solid #000;margin:5mm 0 3mm}
+  #chronicle-print-sheet ol{display:block;list-style:decimal;padding-left:7mm;margin:0}
+  #chronicle-print-sheet li{display:list-item;break-inside:avoid;page-break-inside:avoid;margin:0 0 4mm;padding:0}
+  #chronicle-print-sheet small{font-size:9pt;color:#333}
+  #chronicle-print-sheet li p{margin:1mm 0}
+  #chronicle-print-sheet .chronicle-print-answer-line{width:90%;border-bottom:1px solid #000;height:8mm}
+  #chronicle-print-sheet .chronicle-print-key{break-before:page;page-break-before:always}
+}
+
+
+/* Chronological order: tap-based, without dragging on a small screen. */
+.chronicle-order-instruction{font-size:.86rem;margin:0 0 6px;color:#5b6475}
+.chronicle-order-selected{min-height:56px;margin:0;padding:8px 12px 8px 34px;border:1px solid #b9c0cd;border-radius:8px;line-height:1.65;font-size:.9rem}
+.chronicle-order-selected:empty::before{content:"選んだ出来事がここに並びます";display:block;margin-left:-20px;color:#737c8a}
+.chronicle-order-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chronicle-order button:disabled{opacity:.45;cursor:default}
+
+/* 通史編 0.2.3: 予習専用の横幅・文字組み。バトル等のダイアログは変更しない。 */
+#chronicle-dialog:has(.chronicle-study-preview){
+ width:min(720px,calc(100% - 12px));
+ max-width:calc(100% - 12px);
+ max-height:calc(100% - 16px);
+ padding:12px;
+ box-sizing:border-box;
+}
+#chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2{
+ font-size:21px;line-height:1.35;margin:2px 0 8px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper{
+ padding:12px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header{
+ gap:6px;padding-bottom:6px;margin-bottom:9px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3{
+ font-size:19px;line-height:1.35;min-width:0;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-reveal-all{
+ padding:6px 8px;flex:none;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper section+section{
+ margin-top:12px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4{
+ font-size:15px;line-height:1.45;padding:4px 7px;margin-bottom:6px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p{
+ font-size:15px;line-height:1.8;margin:0 0 6px;font-weight:300;
+ letter-spacing:0;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p:last-child{
+ margin-bottom:0;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank{
+ min-width:3em;min-height:25px;line-height:1.5;padding:1px 4px 0;margin:0 1px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper footer{
+ margin-top:10px;padding-top:8px;
+}
+@media(max-width:600px){
+ #chronicle-dialog:has(.chronicle-study-preview){padding:7px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper{padding:9px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper header h3{font-size:18px}
+}
+@media(max-width:350px){
+ #chronicle-dialog:has(.chronicle-study-preview){padding:5px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper{padding:7px}
+ #chronicle-dialog .chronicle-study-preview .chronicle-paper p{font-size:14px}
+}
+
+/* 0.2.5: preview-only typography and native furigana, hidden together with answers. */
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3{
+ font-weight:900;color:#30281e;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4{
+ font-size:16px;font-weight:800;color:#3a3024;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p{
+ font-weight:300;color:#51483f;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
+ font-weight:800;line-height:1.15;min-height:25px;padding:2px 4px 1px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-blank-answer ruby{
+ ruby-position:over;ruby-align:center;line-height:1.15;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-blank-answer rt{
+ font-size:.60em;font-weight:400;letter-spacing:0;line-height:1.1;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-blank[aria-pressed=false] .chronicle-blank-answer,
+#chronicle-dialog .chronicle-study-preview .chronicle-blank[aria-pressed=false] .chronicle-blank-answer rt{
+ visibility:hidden;
+}
+
+/* 0.2.6: preview only. Textbook-like regular and semibold; ruby uses regular body face. */
+#chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h3,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank-answer rt{
+ font-family:"Chronicle Klee","Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+ font-synthesis:none;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank-answer rt{
+ font-weight:400;
+}
+#chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
+ font-weight:600;
+}
+/* 0.2.10: preview bold only. Actual Noto Sans JP Black; no artificial stroke. */
+#chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4,
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
+ font-family:"Chronicle Noto Black Extra","Noto Sans JP",sans-serif;
+ font-weight:900;
+ font-synthesis:none;
+ -webkit-text-stroke:0;
+}

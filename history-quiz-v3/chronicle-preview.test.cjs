@@ -1,0 +1,57 @@
+"use strict";
+const assert=require("node:assert/strict"),D=require("./chronicle-lessons.js");
+let slots=0;
+for(const lesson of D.lessons.filter(l=>l.number<=40)){
+ let earlier="",ids=[];
+ for(const s of lesson.sections){
+  assert.ok(!s.title.includes("詳細知識"));
+  earlier+="\n"+s.title+"\n";
+  for(const p of s.paragraphs){
+   for(const x of p){
+    if(typeof x==="string"){earlier+=x;continue}
+    const group=lesson.previewGroups?.[x.id]??[x.id];ids.push(...group);slots++;
+    for(const id of group){
+     const q=D.byId[id];assert.ok(q);assert.equal(q.section,s.title);
+     // One-character terms can naturally occur inside unrelated compounds
+     // (e.g. 氏, 郷, 金); those require contextual human review.
+     for(const term of [q.answer,...q.aliases].map(a=>a.replace(/[『』]/g,"")).filter(a=>a.length>=2)){
+      assert.ok(!earlier.includes(term),id+" leaks before initial blank: "+term);
+     }
+    }
+    earlier+="　";
+   }
+   earlier+="\n";
+  }
+ }
+ assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
+}
+assert.equal(slots,1838);
+assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
+const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
+assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
+console.log("PASS: initial cloze, aliases, topical placement, 1839 IDs / 1838 preview blanks");
+let withReading=0,kanaOnly=0;
+for(const l of D.lessons){
+ for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
+ for(const p of l.sections.flatMap(s=>s.paragraphs.flat()).filter(x=>typeof x!=="string")){
+  assert.match(p.reading,/^[ぁ-ゖー・|\-]+$/u,p.id);
+  const parts=p.answer.match(/^(.+?)（(.+?)）$/)?.slice(1)??[p.answer],readings=p.reading.split("|");
+  assert.equal(parts.length,readings.length,p.id);
+  parts.forEach((s,i)=>{if(/\p{Script=Han}/u.test(s))assert.notEqual(readings[i],"-",p.id)});
+  if(p.reading==="-")kanaOnly++;else withReading++;
+ }
+}
+assert.equal(withReading,1818);assert.equal(kanaOnly,20);
+const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
+for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
+ assert.equal(byPreviewId[id].reading,yomi);
+console.log("PASS: preview-only furigana on all 1818 kanji-containing blanks, 20 kana-only blanks, stable IDs");
+
+// 0.2.6: representative readings checked against dictionaries/museums.
+for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
+ assert.equal(byPreviewId[id].reading,yomi);
+console.log("PASS: nine audited readings");
+
+// 0.2.7: align representative readings with the Yamakawa Japanese history dictionary.
+for (const [id,reading] of Object.entries({"p05-012":"きねんさい","p05-015":"くかたち","p05-016":"しせいせいど","p06-033":"みなぶちのしょうあん","p12-038":"るいじゅうさんだいきゃく","p13-032":"るいじゅうこくし","p16-024":"かいはつりょうしゅ"})) assert.equal(byPreviewId[id].reading, reading);
+console.log("PASS: six audited readings plus the restored reading");

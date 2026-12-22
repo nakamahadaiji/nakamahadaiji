@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const D=require("./chronicle-lessons.js"),R=require("./chronicle-rules.js"),P=require("./chronicle-progress.js"),C=require("./chronicle-catalog.js");
 assert.equal(D.lessons.length,96);assert.equal(C.slots.length,96);assert.equal(C.slots.filter(s=>s.state==="draft").length,96);
-const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,3684);assert.equal(Object.keys(D.byId).length,all.length);
+const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,3806);assert.equal(Object.keys(D.byId).length,all.length);
 for(const l of D.lessons){
  const deck=R.deck(l);assert.equal(deck.length,l.questions.length);assert.equal(new Set(deck).size,l.questions.length);
  for(const q of l.questions){
@@ -15,7 +15,7 @@ for(const l of D.lessons){
 const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},p=P.create(storage),id=D.lessons[0].questions[0].id;
 assert.equal(p.stars(1),0);p.clear(1,"hard");assert.equal(p.stars(1),4);p.preview(1);assert.equal(p.stars(1),5);assert.equal(P.create(storage).stars(1),5);
 p.record(1,id,false,1000);assert.equal(R.review(D,p,1000).length,1);p.record(1,id,true,1000);assert.equal(R.review(D,p,1000).length,1);p.record(1,id,true,2000);assert.equal(R.review(D,p,2000).length,0);assert.equal(R.review(D,p,2000+3*86400000).length,1);
-assert.equal(Object.keys(R.variants).length,398);
+assert.equal(Object.keys(R.variants).length,462);
 for(const [id,v] of Object.entries(R.variants)){assert.ok(D.byId[id]);assert.ok(v.prompt.includes("（　　）"));assert.equal(v.distractors.length,3);assert.ok(v.distractors.every(a=>!R.correct(D.byId[id],a)))}
 const l=D.lessons[0],oldIds=l.questions.slice(0,16).map(q=>q.id);
 const resumed=R.resumeSession({diff:"easy",ids:oldIds,index:5,right:3},l,"easy");
@@ -23,8 +23,8 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-assert.equal(Object.keys(R.truth).length,176);
-assert.equal(Object.keys(R.order).length,79);
+assert.equal(Object.keys(R.truth).length,196);
+assert.equal(Object.keys(R.order).length,85);
 for(const [id,t] of Object.entries(R.truth)){
  const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
  for(const r of [0.1,0.9]){
@@ -58,6 +58,12 @@ p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.
 const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
 weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
 assert.equal(R.reviewQuestion(weak).type,"truth");
-console.log("PASS: 96 lessons, 3684 prompts, 176 true/false, 79 order, all difficulties, 398 alternate prompts, stars, storage migration, review");
+console.log("PASS: 96 lessons, 3806 prompts, 196 true/false, 85 order, all difficulties, 462 alternate prompts, stars, storage migration, review");
 
 
+for(const q of all)if(q.answer.length>=2){assert.ok(!q.prompt.includes(q.answer),q.id+' exact answer exposed');if(R.variants[q.id])assert.ok(!R.variants[q.id].prompt.includes(q.answer),q.id+' alternate exact answer exposed');}
+assert.ok(R.correct(D.byId['p75-018'],'平民的欧化主義'));
+for(const [id,answers] of Object.entries({'p74-022':['15人','10人','20人','30人'],'p74-023':['12歳','10歳','14歳','16歳'],'p74-024':['12時間','8時間','10時間','14時間']})){
+ assert.deepEqual(R.choices(D.byId[id],all,4).sort(),answers.sort());
+}
+console.log('PASS: stand-alone prompts and consistent units for 工場法 distractors');

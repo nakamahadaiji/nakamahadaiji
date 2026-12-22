@@ -1,5 +1,5 @@
 @import url("./fonts/chronicle-textbook-400.css?v=0.2.6");
-@import url("./fonts/chronicle-textbook-600.css?v=0.2.6");
+@import url("./fonts/chronicle-noto-black-extra.css?v=0.2.10");
 /* Main chapter: the existing pixel-game palette, with ink blue and antique gold. */
 .chronicle-page{background:#191b27;color:#f5eddb;min-height:100svh;--ch-gold:#d9b56c;--ch-border:#74664e;--ch-panel:#292b38;--ch-muted:#bdb6a6}
 .chronicle-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px max(14px,calc((100vw - 960px)/2));background:#262737;border-bottom:3px solid #a98a52}
@@ -569,15 +569,13 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
 #chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
  font-weight:600;
 }
-/* 0.2.9: preview-only bolder, softly rounded textbook-like letterforms. */
+/* 0.2.10: preview bold only. Actual Noto Sans JP Black; no artificial stroke. */
 #chronicle-dialog:has(.chronicle-study-preview)>#chronicle-dialog-body>h2,
 #chronicle-dialog .chronicle-study-preview .chronicle-paper header h3,
 #chronicle-dialog .chronicle-study-preview .chronicle-paper h4,
-#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank-answer{
- -webkit-text-stroke:.045em currentColor;
- paint-order:stroke fill;
-}
-#chronicle-dialog .chronicle-study-preview .chronicle-paper .chronicle-blank-answer rt{
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
+ font-family:"Chronicle Noto Black Extra","Noto Sans JP",sans-serif;
+ font-weight:900;
+ font-synthesis:none;
  -webkit-text-stroke:0;
- paint-order:normal;
 }

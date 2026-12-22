@@ -1,5 +1,17 @@
 # 通史編 開発記録
 
+## 0.2.15（2026-12-22、試験版）
+
+- 教師提供プリント No.41〜45 の予習235空欄と同数の出題項目を追加。No.01〜40の教材・ID・正答・保存キーは維持。全45単元、2074項目、2073空欄（ルビ付き2048、カナのみ25）。
+- 追加数：No.41 戦国時代⑤ 37（豊臣秀吉）、No.42 戦国時代⑥ 61（千利休）、No.43 江戸時代前期① 40（徳川家康）、No.44 江戸時代前期② 43（後水尾天皇）、No.45 江戸時代前期③ 54（天草四郎時貞）。41・42は原本の分類に沿い戦国、43以降は既存の江戸時代カテゴリに配置。カード題材設定済み。収集用の完成イラストは未制作。
+- 全難易度で全項目を出題する仕様を維持。別問題文68件、正誤21件、並べ替え8件、関連誤答候補38組を追加（累計301/100/47件）。史料内容・人物と作品・制度の区別を問う問題を収録。10問区切り、予習と難しいクリアによる★5、誤答・時間・形式別の復習は維持。
+- 内容整理：1591年身分統制令と1592年人掃令を区別し、後者は全国戸口調査として扱った。文禄勅版（1593年）と慶長勅版（1597年以降）、絵踏と踏絵、郡代と代官、老中と若年寄、目付と大目付を区別。参勤交代は1635年の外様への明文化と1642年の譜代への適用を分けた。都久夫須麻神社本殿・大徳寺唐門・西本願寺飛雲閣の移築伝承を断定しない。二公一民を一律の実際年貢率とはしない。原本の一部兵力・参加人数等の補足数値は出題化していない。全項目の教科書原本・読み・誤答候補の個別照合は未完了。
+- 参考：山川出版社ヒストリスト「太閤検地」https://www.historist.jp/word_j_ta/entry/035413/ 「一地一作人」https://www.historist.jp/word_j_i/entry/029137/ 「石盛」https://www.historist.jp/word_j_ko/entry/032732/ 「身分統制令」https://www.historist.jp/word_j_mi/entry/037988/ 「人掃令」https://www.historist.jp/word_j_hi/entry/036655/ 「刀狩」https://www.historist.jp/word_j_ka/entry/030945/ 「李舜臣」https://www.historist.jp/word_w_ri/entry/047932/ 「待庵」https://www.historist.jp/word_j_ta/entry/035526/ 「慶長勅版」https://www.historist.jp/word_j_ke/entry/031809/ 「都久夫須麻神社本殿」https://www.historist.jp/word_j_tsu/entry/035082/ 「濃絵」https://www.historist.jp/word_j_ta/entry/034688/ 「隆達」https://www.historist.jp/word_j_ri/entry/038409/ 「参勤交代」https://www.historist.jp/word_j_sa/entry/033146/ 「禁中并公家諸法度」https://www.historist.jp/word_j_ki/entry/031169/ 「東福門院」https://www.historist.jp/word_j_to/entry/035703/ 「郡奉行」https://www.historist.jp/word_j_ko/entry/032832/ 「郡代」https://www.historist.jp/word_j_ku/entry/031463/ 「俸禄制」https://www.historist.jp/word_j_ho/entry/037280/ 「絵踏」https://www.historist.jp/word_j_e/entry/029503/ 「寺院法度」https://www.historist.jp/word_j_shi/entry/034642/ 「諸社禰宜神主法度」https://www.historist.jp/word_j_shi/entry/033654/ 「糸割符」https://www.historist.jp/word_j_i/entry/029116/ 「朱印船貿易」https://www.historist.jp/word_j_shi/entry/034343/ 、文化遺産オンライン「大徳寺唐門」https://online.bunka.go.jp/heritages/detail/174772 、東京国立博物館「大覚寺の障壁画」https://www.tnm.jp/modules/rblog/1/2024/09/04/2025Daikakuji_01/ 。
+- Klee One 400に新規43字、Noto Sans JP 900に新規33字を補完し、予習本文・ルビ・太字に対象文字の不足なし。文字装飾・余白・配色は維持。
+- Node.jsで全2074項目・全難易度・正答判定・★5・復習・初出穴埋め・ルビ・既存内容維持を確認。Chromiumの320px・390px、全45単元計90画面で文字・ルビの収まり、全表示の非加点、個別タップ、既存★5を確認。No.45で予習、易しい誤答、ふつう正誤、難しい54問全正解（並べ替え含む）、★5、復習一覧・プリント生成、再読込を確認。Safari/iPhone実機、No.41〜44の全バトル手動操作は未確認。
+- mainの試験版のみ更新。正式版・他編・メンテナンス設定は変更なし。
+- 公開ページのHTML（0.2.15、No.01〜45）、教材JS・ルールJS・CSS・2種の補助フォントCSSが検証済みローカルファイルと完全一致することを確認。公開ページ上での全操作の実機確認は未実施。
+
 ## 0.2.14（2026-12-22、試験版）
 
 - 教師提供プリント No.36〜40 をもとに独自文章の予習259空欄と同数の出題項目を追加。既存No.01〜35の教材・ID・正答・保存キーは維持。全40単元、1839項目、1838空欄（漢字等にルビ1818、カナのみ20）。

@@ -520,3 +520,27 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
  #chronicle-dialog .chronicle-study-preview .chronicle-paper{padding:7px}
  #chronicle-dialog .chronicle-study-preview .chronicle-paper p{font-size:14px}
 }
+
+/* 0.2.5: preview-only typography and native furigana, hidden together with answers. */
+#chronicle-dialog .chronicle-study-preview .chronicle-paper header h3{
+ font-weight:900;color:#30281e;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper h4{
+ font-size:16px;font-weight:800;color:#3a3024;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p{
+ font-weight:300;color:#51483f;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank{
+ font-weight:800;line-height:1.15;min-height:25px;padding:2px 4px 1px;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-blank-answer ruby{
+ ruby-position:over;ruby-align:center;line-height:1.15;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-blank-answer rt{
+ font-size:.60em;font-weight:400;letter-spacing:0;line-height:1.1;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-blank[aria-pressed=false] .chronicle-blank-answer,
+#chronicle-dialog .chronicle-study-preview .chronicle-blank[aria-pressed=false] .chronicle-blank-answer rt{
+ visibility:hidden;
+}

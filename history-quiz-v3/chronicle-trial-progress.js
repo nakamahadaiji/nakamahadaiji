@@ -14,10 +14,18 @@
   function record(n,id,correct,now=Date.now(),format="cloze"){
    if(typeof id!=="string"||!/^[-\w]{1,100}$/.test(id)||typeof correct!=="boolean")throw new TypeError("answer");
    const p=entry(n),r=p.records[id]??(p.records[id]={right:0,wrong:0,streak:0,due:0});
-   if(correct){r.right++;r.streak++;r.due=now+[1,3,7,14,30][Math.min(r.streak-1,4)]*86400000}
-   else{r.wrong++;r.streak=0;r.due=now}
+   // Only a correct answer at the scheduled review time extends the interval.
+   // Preserve existing due dates and infer the interval level for older records.
+   const step=Number.isInteger(r.intervalStep)?Math.max(0,Math.min(5,r.intervalStep)):Math.max(0,Math.min(5,r.streak||0));
+   if(correct){
+    r.right++;r.streak++;
+    if(step===0||!Number.isFinite(r.due)||r.due<=now){
+     r.intervalStep=Math.min(5,step+1);
+     r.due=now+[1,3,7,14,30][r.intervalStep-1]*86400000;
+    }else r.intervalStep=step;
+   }else{r.wrong++;r.streak=0;r.intervalStep=0;r.due=now}
    // Optional per-format weaknesses; legacy records remain valid.
-   if(["truth","order"].includes(format)){
+   if(["truth","order","input"].includes(format)){
     const weak=r.weakFormats&&typeof r.weakFormats==="object"?{...r.weakFormats}:{};
     if(!correct)weak[format]=0;
     else if(Object.hasOwn(weak,format)){weak[format]++;if(weak[format]>=2)delete weak[format]}

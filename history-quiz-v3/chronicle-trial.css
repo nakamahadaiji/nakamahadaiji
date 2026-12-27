@@ -581,26 +581,26 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
  -webkit-text-stroke:0;
 }
 
-/* 0.2.23: importance colours, No.01 preview only. No importance-related lines. */
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial [data-importance="3"]{--chronicle-importance-ink:#A23B00}
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial [data-importance="2"]{--chronicle-importance-ink:#1555A2}
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial [data-importance="1"]{--chronicle-importance-ink:#444444}
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-blank[data-importance] .chronicle-blank-answer{
+/* 0.2.26: importance colours, every preview. No added lines. */
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color [data-importance="3"]{--chronicle-importance-ink:#A23B00}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color [data-importance="2"]{--chronicle-importance-ink:#1555A2}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color [data-importance="1"]{--chronicle-importance-ink:#444444}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-blank[data-importance] .chronicle-blank-answer{
  color:var(--chronicle-importance-ink);
 }
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-blank[data-importance] .chronicle-blank-answer rt{
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-blank[data-importance] .chronicle-blank-answer rt{
  color:#51483f;
 }
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-importance-legend{
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-legend{
  display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;margin:0 0 9px;
  font-size:12px;font-weight:400;line-height:1.5;color:#51483f;
 }
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-importance-legend [data-importance]{
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-legend [data-importance]{
  color:var(--chronicle-importance-ink);font-weight:600;
 }
 
-/* 0.2.24: colour the existing blank line by importance, even before reveal (No.01 only). */
-#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-blank[data-importance]{
+/* 0.2.26: colour the existing blank line by importance, even before reveal. */
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-blank[data-importance]{
  border-bottom-color:var(--chronicle-importance-ink);
 }
 
@@ -609,3 +609,16 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
  display:block;margin:8px 0 0;font-size:12px;font-weight:400;line-height:1.65;
  color:#797062;overflow-wrap:anywhere;text-align:left;
 }
+
+/* 0.2.26: red/blue/black emphasis in the note; actual blank colours are unchanged. */
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-note [data-importance]{display:block;font-weight:400;}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-note .chronicle-importance-note-detail{display:block;margin-top:4px;}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-note [data-importance="3"]{color:#B31D29}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-note [data-importance="2"]{color:#1555A2}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-color .chronicle-importance-note [data-importance="1"]{color:#222222}
+
+/* 0.2.26: keep both navigation buttons adjacent, outside the preview sheet. */
+#chronicle-dialog:has(.chronicle-study-preview) #chronicle-dialog-body > .chronicle-study-button[data-study="menu"]{
+ margin:8px 0 0;
+}
+#chronicle-dialog:has(.chronicle-study-preview) .chronicle-close{margin-top:6px}

@@ -580,3 +580,21 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
  font-synthesis:none;
  -webkit-text-stroke:0;
 }
+
+/* 0.2.23: importance colours, No.01 preview only. No importance-related lines. */
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial [data-importance="3"]{--chronicle-importance-ink:#A23B00}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial [data-importance="2"]{--chronicle-importance-ink:#1555A2}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial [data-importance="1"]{--chronicle-importance-ink:#444444}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-blank[data-importance] .chronicle-blank-answer{
+ color:var(--chronicle-importance-ink);
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-blank[data-importance] .chronicle-blank-answer rt{
+ color:#51483f;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-importance-legend{
+ display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;margin:0 0 9px;
+ font-size:12px;font-weight:400;line-height:1.5;color:#51483f;
+}
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-importance-legend [data-importance]{
+ color:var(--chronicle-importance-ink);font-weight:600;
+}

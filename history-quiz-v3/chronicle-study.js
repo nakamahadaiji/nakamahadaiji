@@ -27,12 +27,14 @@
   return alias&&readings.length===2?ruby(alias[1],readings[0])+"（"+ruby(alias[2],readings[1])+"）":ruby(p.answer,p.reading);
  }
  function preview(){
-  mode="preview";const {count,total}=previewStats();
-  show(head(no(lesson.number)+" 予習")+'<div class="chronicle-preview chronicle-study-preview"><article class="chronicle-paper"><header><h3>'+esc(lesson.title)+'</h3><button type="button" class="chronicle-reveal-all" data-study="reveal">すべて表示</button></header>'+
-  lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'" aria-pressed="false" aria-label="答えを表示"><span class="chronicle-blank-answer" aria-hidden="true" data-answer="'+esc(p.answer)+'">'+previewAnswer(p)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
+  mode="preview";const {count,total}=previewStats(),importanceTrial=lesson.number===1;
+  const importance=p=>importanceTrial?[1,2,3].includes(data.byId[p.id]?.importance)?data.byId[p.id].importance:0:0;
+  const legend=importanceTrial?'<div class="chronicle-importance-legend" aria-label="重要度の凡例"><span>重要度</span><span data-importance="3">3 最重要</span><span data-importance="2">2 重要</span><span data-importance="1">1 その他</span></div>':"";
+  show(head(no(lesson.number)+" 予習")+'<div class="chronicle-preview chronicle-study-preview"><article class="chronicle-paper'+(importanceTrial?" chronicle-importance-trial":"")+'"><header><h3>'+esc(lesson.title)+'</h3><button type="button" class="chronicle-reveal-all" data-study="reveal">すべて表示</button></header>'+legend+
+  lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'"'+(importance(p)?' data-importance="'+importance(p)+'"':"")+' aria-pressed="false" aria-label="'+(importance(p)?"重要度"+importance(p)+"、":"")+'答えを表示"><span class="chronicle-blank-answer" aria-hidden="true" data-answer="'+esc(p.answer)+'">'+previewAnswer(p)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
   '<footer><p id="chronicle-preview-count">'+count+' / '+total+' 個別タップ済み</p>'+btn("menu","学習メニューへ")+'</footer></article></div>');
  }
- function reveal(b,on,credit=true){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",on?a.dataset.answer+"、答えを隠す":"答えを表示");if(on&&credit)mark(b.dataset.id)}
+ function reveal(b,on,credit=true){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",(b.dataset.importance?"重要度"+b.dataset.importance+"、":"")+(on?a.dataset.answer+"、答えを隠す":"答えを表示"));if(on&&credit)mark(b.dataset.id)}
  function previewCount(){const {count,total}=previewStats();const p=body.querySelector("#chronicle-preview-count");if(p)p.textContent=count+" / "+total+" 個別タップ済み"+(count===total?"・予習完了":"")}
  function difficulty(){mode="difficulty";show(head(no(lesson.number)+" バトル")+'<p>全'+lesson.questions.length+'問・10問ずつ進められます。</p><div class="chronicle-study-actions">'+["easy","normal","hard"].map(d=>btn("start",labels[d]+'　'+battleLabel(d),'data-diff="'+d+'"')).join("")+'</div>'+btn("menu","戻る"))}
  function sessionKey(n,d){return n+":"+d}

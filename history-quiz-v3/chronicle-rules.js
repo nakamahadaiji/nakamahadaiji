@@ -2326,6 +2326,14 @@
  };
  order["p01-001"]={prompt:"伝統的な教科書上の人類の区分を、最初の出現時期を基準に古い順に並べよ（現実の進化は枝分かれし、各段階の生存時期には重なりがある）。",items:["猿人","原人","旧人","新人"],dates:["初期人類","ホモ・エレクトスなど","ネアンデルタール人など","ホモ・サピエンス"]};
 
+ // 0.2.29: No.02 individual choice and format review.
+ for(const id of ["p02-005","p02-008","p02-014","p02-020"])variants[id].distractors=[...curatedChoices[id]];
+ truth["p02-017"]={
+  yes:"水稲耕作が普及する以前の縄文時代にも、定住集落が形成されていた。",
+  no:"日本列島で定住集落が形成されたのは水稲耕作が広がってからであり、縄文時代には見られなかった。",
+  explanation:"縄文時代にも定住集落が成立しており、三内丸山遺跡などの大規模集落跡がその例である。"
+ };
+
  function question(q,difficulty,random=Math.random){
   if(difficulty==="normal"&&truth[q.id]){const t=truth[q.id],yes=random()<0.5;return {...q,type:"truth",prompt:(yes?t.yes:t.no)+"　この記述は正しいか。",expected:yes?"正しい":"誤り",explanation:t.explanation}}
   if(difficulty==="hard"&&order[q.id]){const o=order[q.id];return {...q,type:"order",prompt:o.prompt,items:shuffle(o.items,random),expected:o.items,explanation:o.items.map((x,i)=>o.dates[i]+" "+x).join(" → ")}}

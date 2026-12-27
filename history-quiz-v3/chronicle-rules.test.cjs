@@ -23,8 +23,8 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-assert.equal(Object.keys(R.truth).length,243);
-assert.equal(Object.keys(R.order).length,92);
+assert.equal(Object.keys(R.truth).length,244);
+assert.equal(Object.keys(R.order).length,93);
 for(const [id,t] of Object.entries(R.truth)){
  const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
  for(const r of [0.1,0.9]){
@@ -58,7 +58,7 @@ p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.
 const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
 weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
 assert.equal(R.reviewQuestion(weak).type,"truth");
-console.log("PASS: 96 lessons, 3806 prompts, 243 true/false, 92 order, all difficulties, 545 alternate prompts, stars, storage migration, review");
+console.log("PASS: 96 lessons, 3806 prompts, 244 true/false, 93 order, all difficulties, 545 alternate prompts, stars, storage migration, review");
 
 
 for(const q of all)if(q.answer.length>=2){assert.ok(!q.prompt.includes(q.answer),q.id+' exact answer exposed');if(R.variants[q.id])assert.ok(!R.variants[q.id].prompt.includes(q.answer),q.id+' alternate exact answer exposed');}
@@ -95,7 +95,7 @@ assert.deepEqual(R.resumeReviewSession(round,["a","c","e","f"].map(id=>({id}))),
 assert.deepEqual(R.resumeReviewSession(round,["a","b"].map(id=>({id}))),{diff:"review",ids:["a","b"],index:0,right:0});
 assert.equal(R.resumeReviewSession({diff:"review",ids:["a","a"],index:1,right:0},rows).index,0);
 assert.ok(R.correct(D.byId[testId],"6"));assert.ok(!R.correct(D.byId[testId],"7"));assert.ok(R.correct(D.byId["p08-062"],"2/3"));assert.ok(R.correct(D.byId["p79-030"],"満25歳以上の男性"));assert.ok(!R.correct(D.byId["p79-030"],"25歳"));
-const numericCases={"p01-017": ["250万年前", "30万年前", "100万年前"], "p05-028": ["522年", "552年", "587年"], "p05-029": ["522年", "538年", "587年"], "p08-010": ["3年", "10年", "12年"], "p08-028": ["1束2把", "2束5把", "3束2把"], "p08-060": ["5歳", "7歳", "10歳"], "p08-061": ["1段", "3段", "4段"], "p08-062": ["2分の1", "3分の1", "4分の3"], "p09-030": ["701年", "710年", "713年"], "p13-050": ["6年", "10年", "18年"], "p13-051": ["2割", "4割", "5割"], "p13-052": ["20日", "40日", "60日"], "p18-014": ["1027年", "1051年", "1068年"], "p41-002": ["240歩", "360歩", "600歩"], "p41-003": ["6尺", "6尺5寸", "7尺"], "p41-004": ["1斗", "100斗", "5斗"], "p69-020": ["3円", "10円", "5円"], "p69-027": ["20歳", "18歳", "30歳"], "p74-022": ["10人", "20人", "30人"], "p74-023": ["10歳", "14歳", "16歳"], "p74-024": ["8時間", "10時間", "14時間"], "p78-024": ["5円", "10円", "15円"], "p79-030": ["20歳以上の男子", "25歳以上の男女", "30歳以上の男子"], "p89-026": ["1946年11月3日", "1947年11月3日", "1948年5月3日"], "p90-022": ["308円", "300円", "400円"], "p90-028": ["1951年9月8日", "1952年5月3日", "1952年8月15日"], "p92-009": ["45年体制", "50年体制", "60年体制"], "p92-026": ["1952年", "1955年", "1960年"], "p93-026": ["5電力体制", "8電力体制", "10電力体制"], "p94-005": ["3S", "3K", "3R"], "p96-037": ["3％", "8％", "10％"]};
+const numericCases={"p01-017": ["250万年前", "30万年前", "400万年前"], "p05-028": ["522年", "552年", "587年"], "p05-029": ["522年", "538年", "587年"], "p08-010": ["3年", "10年", "12年"], "p08-028": ["1束2把", "2束5把", "3束2把"], "p08-060": ["5歳", "7歳", "10歳"], "p08-061": ["1段", "3段", "4段"], "p08-062": ["2分の1", "3分の1", "4分の3"], "p09-030": ["701年", "710年", "713年"], "p13-050": ["6年", "10年", "18年"], "p13-051": ["2割", "4割", "5割"], "p13-052": ["20日", "40日", "60日"], "p18-014": ["1027年", "1051年", "1068年"], "p41-002": ["240歩", "360歩", "600歩"], "p41-003": ["6尺", "6尺5寸", "7尺"], "p41-004": ["1斗", "100斗", "5斗"], "p69-020": ["3円", "10円", "5円"], "p69-027": ["20歳", "18歳", "30歳"], "p74-022": ["10人", "20人", "30人"], "p74-023": ["10歳", "14歳", "16歳"], "p74-024": ["8時間", "10時間", "14時間"], "p78-024": ["5円", "10円", "15円"], "p79-030": ["20歳以上の男子", "25歳以上の男女", "30歳以上の男子"], "p89-026": ["1946年11月3日", "1947年11月3日", "1948年5月3日"], "p90-022": ["308円", "300円", "400円"], "p90-028": ["1951年9月8日", "1952年5月3日", "1952年8月15日"], "p92-009": ["45年体制", "50年体制", "60年体制"], "p92-026": ["1952年", "1955年", "1960年"], "p93-026": ["5電力体制", "8電力体制", "10電力体制"], "p94-005": ["3S", "3K", "3R"], "p96-037": ["3％", "8％", "10％"]};
 for(const [id,distractors] of Object.entries(numericCases)){
  const q=D.byId[id],expected=[q.answer,...distractors].sort();
  for(const variant of [q,R.question(q,"review")]){
@@ -124,3 +124,13 @@ assert.match(D.byId['p12-021'].context,/弘仁・貞観・延喜/);
 assert.match(D.byId['p13-056'].context,/渡唐を拒み/);
 assert.match(D.byId['p13-057'].context,/渡唐を拒み/);
 assert.ok(!D.byId['p12-014'].context.includes('816年に'));
+
+// 0.2.28: reviewed No.01 ranks, accepted variant spellings, and revised formats.
+assert.deepEqual(D.byNumber[1].questions.reduce((a,q)=>(a[q.importance]=(a[q.importance]||0)+1,a),{}),{1:1,2:2,3:24});
+assert.ok(R.correct(D.byId["p01-012"],"相澤忠洋"));
+assert.ok(R.correct(D.byId["p01-019"],"山下町第一洞穴人"));
+assert.ok(R.correct(D.byId["p01-022"],"オオツノシカ"));
+assert.deepEqual(R.choices(D.byId["p01-017"],all,4).sort(),["700万年前","250万年前","30万年前","400万年前"].sort());
+assert.equal(R.question(D.byId["p01-010"],"normal").type,"truth");
+assert.equal(R.question(D.byId["p01-001"],"hard").type,"order");
+console.log("PASS: reviewed No.01 difficulty, rank and accepted variants");

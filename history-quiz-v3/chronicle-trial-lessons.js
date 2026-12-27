@@ -4565,7 +4565,7 @@
  const importance044=new Set(["p11-003","p11-005","p11-006","p11-008","p11-010","p11-019","p11-020","p11-023","p11-024","p11-025","p11-028","p11-031","p11-032","p11-033","p11-040","p11-046","p11-058","p11-059","p11-060","p12-003","p12-005","p12-006","p12-008","p12-011","p12-017","p12-018","p12-021","p12-022","p12-023","p12-026","p12-034","p12-035","p12-038","p12-039","p13-002","p13-003","p13-005","p13-007","p13-008","p13-009","p13-011","p13-012","p13-014","p13-015","p13-016","p13-020","p13-022","p13-025","p13-029","p13-030","p13-032","p13-043","p13-048","p13-053","p13-054"]);
  for(const lesson of lessons)for(const q of lesson.questions){if(reviewPrompts044[q.id])q.prompt=reviewPrompts044[q.id];if(importance044.has(q.id))q.importance=3}
  // 0.2.28: No.01 reviewed against the handout and dictionaries; do not change IDs.
- const reviewedNo01Rank={"p01-001":3,"p01-002":3,"p01-003":3,"p01-007":3,"p01-013":3,"p01-015":3,"p01-018":3,"p01-019":3,"p01-020":3,"p01-021":3,"p01-023":3,"p01-024":3,"p01-025":3,"p01-026":3,"p01-017":2,"p01-027":1};
+ const reviewedNo01Rank={"p01-001":3,"p01-002":3,"p01-003":3,"p01-007":3,"p01-013":3,"p01-015":3,"p01-018":3,"p01-019":3,"p01-020":3,"p01-021":3,"p01-023":3,"p01-024":3,"p01-025":3,"p01-026":1,"p01-017":2,"p01-027":1};
  const reviewedNo01Prompts={"p01-013":"旧石器時代末期、木や骨の柄に組み合わせて装着するために作られた小型の石器の総称は何か。（　　）","p01-021":"旧石器時代後半、石片の両側などを加工して槍の穂先のようにとがらせた石器の名称は何か。（　　）"};
  const reviewedNo01Aliases={"p01-004":["ホモ＝サピエンス","ホモサピエンス"],"p01-012":["相澤忠洋"],"p01-019":["山下町第一洞穴人","山下町第1洞穴人"],"p01-022":["オオツノシカ","大角鹿"]};
  for(const q of lessons[0].questions){
@@ -4576,6 +4576,31 @@
  for(const p of lessons[0].sections.flatMap(s=>s.paragraphs.flat()))if(typeof p!=="string"){
   if(reviewedNo01Rank[p.id])p.importance=reviewedNo01Rank[p.id];
  }
+ // 0.2.29: No.02 handout, dictionary readings and item review.
+ const reviewedNo02Rank={"p02-001":2,"p02-002":3,"p02-003":2,"p02-004":3,"p02-005":3,"p02-006":3,"p02-007":3,"p02-008":3,"p02-009":3,"p02-010":3,"p02-011":3,"p02-012":3,"p02-013":3,"p02-014":3,"p02-015":2,"p02-016":3,"p02-017":3,"p02-018":3,"p02-019":2,"p02-020":3,"p02-021":3,"p02-022":3};
+ const reviewedNo02Prompts={"p02-001":"縄文時代の打製石斧のうち、土掘り具に用いられたものを何と呼ぶことがあるか。（　　）","p02-010":"動植物や自然物にも霊魂・精霊が宿るとする信仰を何というか。（　　）","p02-012":"縄文時代に作られた棒状の石製品で、一部は男性器を象徴したと考えられるものは何か。（　　）","p02-015":"木の実をすりつぶす際、中央がくぼんだ石製の受け台として用いられた道具は何か。（　　）","p02-020":"縄文時代、漁網を沈めるために使われた粘土を焼いた重りや加工した土器片を何というか。（　　）"};
+ const reviewedNo02Contexts={"p02-010":"動植物や自然物にも霊魂・精霊が宿るとする信仰をアニミズムという。","p02-011":"女性をかたどったものが多い祭祀用の土製品は土偶。石棒には男性器を象徴したとみられるものもある。","p02-012":"縄文時代の棒状の石製品を石棒と呼び、男性器を象徴したとみられるものもある。","p02-015":"木の実などをすりつぶす際、石皿を受け台に用いた。"};
+ const reviewedNo02Aliases={"p02-003":["丸木船","独木舟"],"p02-006":["竪穴式住居","たて穴住居"],"p02-018":["モールス","E・S・モールス","エドワード・シルベスター・モース","エドワード・シルベスター・モールス","エドワード・シルヴェスター・モールス"]};
+ for(const q of lessons[1].questions){
+  if(reviewedNo02Rank[q.id])q.importance=reviewedNo02Rank[q.id];
+  if(reviewedNo02Prompts[q.id])q.prompt=reviewedNo02Prompts[q.id];
+  if(reviewedNo02Contexts[q.id])q.context=reviewedNo02Contexts[q.id];
+  if(reviewedNo02Aliases[q.id])q.aliases=[...new Set([...q.aliases,...reviewedNo02Aliases[q.id]])];
+ }
+ for(const s of lessons[1].sections)for(const paragraph of s.paragraphs)for(let i=0;i<paragraph.length;i++){
+  const p=paragraph[i];
+  if(typeof p==="string"){
+   if(i>0&&paragraph[i-1]?.id==="p02-012"){paragraph[i]="には男性器を象徴したとみられるものもある。";continue;}
+   // Keep the established placement of every blank.
+   paragraph[i]=p.replace("と呼び、木の実は","と呼ぶことがあり、木の実は").replace("自然物や自然現象に霊的な力が宿るという信仰は","動植物や自然物にも霊魂・精霊が宿るとする信仰は").replace("や男性器をかたどる","が用いられたと考えられる。棒状の石製品である");
+  }else{
+   p.importance=reviewedNo02Rank[p.id]||p.importance;
+   if(reviewedNo02Contexts[p.id])p.context=reviewedNo02Contexts[p.id];
+   if(reviewedNo02Prompts[p.id])p.prompt=reviewedNo02Prompts[p.id];
+   if(reviewedNo02Aliases[p.id])p.aliases=[...new Set([...p.aliases,...reviewedNo02Aliases[p.id]])];
+  }
+ }
+ lessons[1].sections[0].paragraphs=lessons[1].sections[0].paragraphs.filter(p=>!(p.length===1&&p[0]==="縄文人の食料獲得には狩猟・採集・漁労があり、弓矢や落とし穴で獲物を得た。網の重りには石錘のほか土錘も使用された。"));
  const byNumber=Object.fromEntries(lessons.map(l=>[l.number,l]));
  const byId=Object.fromEntries(lessons.flatMap(l=>l.questions.map(q=>[q.id,q])));
  const api={lessons,byNumber,byId};

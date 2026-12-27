@@ -106,7 +106,7 @@ for(const [id,distractors] of Object.entries(numericCases)){
 console.log("PASS: spaced review, input weakness, migrated data, review resume, 31 comparable numerical choice sets");
 
 // Every question in the first thirteen units must use its individually reviewed set, not the general fallback.
-assert.equal(Object.keys(R.curatedChoices).length,562);
+assert.equal(Object.keys(R.curatedChoices).length,563);
 for(const q of all.filter(q=>q.number<=13)){
  const fixed=R.curatedChoices[q.id]||numericCases[q.id];assert.ok(fixed,q.id);
  for(const form of [q,R.question(q,"review")]){const opts=R.choices(form,all,4);assert.deepEqual(new Set(opts),new Set([q.answer,...fixed]),q.id+" "+form.prompt);assert.ok(fixed.every(x=>!form.prompt.includes(x)),q.id);}

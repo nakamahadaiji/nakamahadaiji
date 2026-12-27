@@ -62,7 +62,7 @@
   }
   const cards=active==="cards",detail=!cards&&!!selectedEra,secondary=!cards&&(detail||listMode==="number");
   content.innerHTML='<section class="chronicle-panel chronicle-list-panel">'+
-   '<div class="chronicle-section-head">'+(secondary?'<button class="chronicle-back-list" type="button" data-action="eras">‹ 時代一覧</button>':'<h3>'+(cards?"カード一覧":"時代を選ぶ")+'</h3>')+
+   '<div class="chronicle-section-head'+(secondary?' chronicle-stage-nav':'')+'">'+(secondary?'<button class="chronicle-back-list" type="button" data-action="eras"><span class="chronicle-back-arrow" aria-hidden="true">←</span><span class="chronicle-back-label">時代一覧へ戻る</span></button>':'<h3>'+(cards?"カード一覧":"時代を選ぶ")+'</h3>')+
    (!secondary?'<button class="chronicle-search-toggle" type="button" data-action="search" aria-expanded="'+searchOpen+'" aria-controls="chronicle-filter"><i aria-hidden="true"></i>'+(searchOpen?"閉じる":"検索")+'</button>':listMode==="number"?'<span>全96枚</span>':'')+'</div>'+
    '<div id="chronicle-filter" class="chronicle-search-drawer"'+(searchOpen&&!detail?'':' hidden')+'><div class="chronicle-filter"><input id="chronicle-search" class="chronicle-search" type="search" autocomplete="off" maxlength="60" placeholder="'+(cards?"カード名・番号で検索":"プリント名・番号で検索")+'" aria-label="'+(cards?"カード名・番号で検索":"プリント名・番号で検索")+'" value="'+esc(query)+'"></div>'+
    (!cards&&listMode==="era"?'<button type="button" class="chronicle-number-link" data-list="number">番号一覧（全96枚） ›</button>':'')+'</div>'+

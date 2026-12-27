@@ -598,3 +598,8 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
 #chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-importance-legend [data-importance]{
  color:var(--chronicle-importance-ink);font-weight:600;
 }
+
+/* 0.2.24: colour the existing blank line by importance, even before reveal (No.01 only). */
+#chronicle-dialog .chronicle-study-preview .chronicle-importance-trial .chronicle-blank[data-importance]{
+ border-bottom-color:var(--chronicle-importance-ink);
+}

@@ -67,3 +67,40 @@ for(const [id,answers] of Object.entries({'p74-022':['15人','10人','20人','30
  assert.deepEqual(R.choices(D.byId[id],all,4).sort(),answers.sort());
 }
 console.log('PASS: stand-alone prompts and consistent units for 工場法 distractors');
+// Repeated immediate answers must not extend the next review interval.
+const DDAY=86400000,t=1000000000,clockMap=new Map(),clockStorage={getItem:k=>clockMap.get(k),setItem:(k,v)=>clockMap.set(k,v)},clock=P.create(clockStorage),testId="p08-060";
+assert.equal(clock.record(8,testId,true,t).due,t+DDAY);
+for(let i=0;i<10;i++)assert.equal(clock.record(8,testId,true,t+1000*(i+1)).due,t+DDAY);
+assert.ok(clock.review(8,t+DDAY).some(r=>r.id===testId));
+assert.equal(clock.record(8,testId,true,t+DDAY).due,t+4*DDAY);
+assert.equal(clock.record(8,testId,true,t+DDAY+1000).due,t+4*DDAY);
+assert.equal(clock.record(8,testId,true,t+4*DDAY).due,t+11*DDAY);
+assert.equal(clock.record(8,testId,false,t+4*DDAY+1,"input").intervalStep,0);
+assert.equal(clock.record(8,testId,true,t+4*DDAY+2,"choice").due,t+5*DDAY+2);
+clock.record(8,testId,true,t+4*DDAY+3,"choice");
+let inputWeak=R.review(D,clock,t+4*DDAY+4).find(r=>r.id===testId);
+assert.equal(R.weakFormat(inputWeak),"input");assert.equal(R.isWeak(inputWeak),true);
+assert.equal(R.reviewQuestion(inputWeak).type,undefined);
+clock.record(8,testId,true,t+4*DDAY+5,"input");
+assert.ok(R.review(D,clock,t+4*DDAY+6).some(r=>r.id===testId));
+clock.record(8,testId,true,t+4*DDAY+7,"input");
+assert.ok(!R.review(D,clock,t+4*DDAY+8).some(r=>r.id===testId));
+const legacyMap=new Map([["anki-chronicle-progress-v1",JSON.stringify({8:{preview:true,clears:{hard:true},records:{[testId]:{right:5,wrong:0,streak:5,due:t+30*DDAY}}}})]]);
+const legacy=P.create({getItem:k=>legacyMap.get(k),setItem:(k,v)=>legacyMap.set(k,v)});
+assert.equal(legacy.stars(8),5);assert.equal(legacy.record(8,testId,true,t+1).due,t+30*DDAY);
+const rows=["a","b","c","d","e"].map(id=>({id})),round=R.resumeReviewSession(null,rows);
+round.index=2;round.right=1;
+assert.deepEqual(R.resumeReviewSession(round,rows),round);
+assert.deepEqual(R.resumeReviewSession(round,["a","c","e","f"].map(id=>({id}))),{diff:"review",ids:["a","b","c","e","f"],index:2,right:1});
+assert.deepEqual(R.resumeReviewSession(round,["a","b"].map(id=>({id}))),{diff:"review",ids:["a","b"],index:0,right:0});
+assert.equal(R.resumeReviewSession({diff:"review",ids:["a","a"],index:1,right:0},rows).index,0);
+assert.ok(R.correct(D.byId[testId],"6"));assert.ok(!R.correct(D.byId[testId],"7"));assert.ok(R.correct(D.byId["p08-062"],"2/3"));assert.ok(R.correct(D.byId["p79-030"],"満25歳以上の男性"));assert.ok(!R.correct(D.byId["p79-030"],"25歳"));
+const numericCases={"p01-017": ["250万年前", "30万年前", "100万年前"], "p05-028": ["522年", "552年", "587年"], "p05-029": ["522年", "538年", "587年"], "p08-010": ["3年", "10年", "12年"], "p08-028": ["1束2把", "2束5把", "3束2把"], "p08-060": ["5歳", "7歳", "10歳"], "p08-061": ["1段", "3段", "4段"], "p08-062": ["2分の1", "3分の1", "4分の3"], "p09-030": ["701年", "710年", "713年"], "p13-050": ["6年", "10年", "18年"], "p13-051": ["2割", "4割", "5割"], "p13-052": ["20日", "40日", "60日"], "p18-014": ["1027年", "1051年", "1068年"], "p41-002": ["240歩", "360歩", "600歩"], "p41-003": ["6尺", "6尺5寸", "7尺"], "p41-004": ["1斗", "100斗", "5斗"], "p69-020": ["3円", "10円", "5円"], "p69-027": ["20歳", "18歳", "30歳"], "p74-022": ["10人", "20人", "30人"], "p74-023": ["10歳", "14歳", "16歳"], "p74-024": ["8時間", "10時間", "14時間"], "p78-024": ["5円", "10円", "15円"], "p79-030": ["20歳以上の男子", "25歳以上の男女", "30歳以上の男子"], "p89-026": ["1946年11月3日", "1947年11月3日", "1948年5月3日"], "p90-022": ["308円", "300円", "400円"], "p90-028": ["1951年9月8日", "1952年5月3日", "1952年8月15日"], "p92-009": ["45年体制", "50年体制", "60年体制"], "p92-026": ["1952年", "1955年", "1960年"], "p93-026": ["5電力体制", "8電力体制", "10電力体制"], "p94-005": ["3S", "3K", "3R"], "p96-037": ["3％", "8％", "10％"]};
+for(const [id,distractors] of Object.entries(numericCases)){
+ const q=D.byId[id],expected=[q.answer,...distractors].sort();
+ for(const variant of [q,R.question(q,"review")]){
+  assert.deepEqual(R.choices(variant,all,4).sort(),expected,id);
+  const three=R.choices(variant,all,3);assert.equal(three.length,3);assert.ok(three.every(x=>expected.includes(x)),id);
+ }
+}
+console.log("PASS: spaced review, input weakness, migrated data, review resume, 31 comparable numerical choice sets");

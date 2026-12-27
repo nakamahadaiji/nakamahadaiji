@@ -15,7 +15,7 @@ for(const l of D.lessons){
 const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)},p=P.create(storage),id=D.lessons[0].questions[0].id;
 assert.equal(p.stars(1),0);p.clear(1,"hard");assert.equal(p.stars(1),4);p.preview(1);assert.equal(p.stars(1),5);assert.equal(P.create(storage).stars(1),5);
 p.record(1,id,false,1000);assert.equal(R.review(D,p,1000).length,1);p.record(1,id,true,1000);assert.equal(R.review(D,p,1000).length,1);p.record(1,id,true,2000);assert.equal(R.review(D,p,2000).length,0);assert.equal(R.review(D,p,2000+3*86400000).length,1);
-assert.equal(Object.keys(R.variants).length,481);
+assert.equal(Object.keys(R.variants).length,518);
 for(const [id,v] of Object.entries(R.variants)){assert.ok(D.byId[id]);assert.ok(v.prompt.includes("（　　）"));assert.equal(v.distractors.length,3);assert.ok(v.distractors.every(a=>!R.correct(D.byId[id],a)))}
 const l=D.lessons[0],oldIds=l.questions.slice(0,16).map(q=>q.id);
 const resumed=R.resumeSession({diff:"easy",ids:oldIds,index:5,right:3},l,"easy");
@@ -23,8 +23,8 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-assert.equal(Object.keys(R.truth).length,207);
-assert.equal(Object.keys(R.order).length,85);
+assert.equal(Object.keys(R.truth).length,227);
+assert.equal(Object.keys(R.order).length,89);
 for(const [id,t] of Object.entries(R.truth)){
  const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
  for(const r of [0.1,0.9]){
@@ -58,7 +58,7 @@ p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.
 const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
 weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
 assert.equal(R.reviewQuestion(weak).type,"truth");
-console.log("PASS: 96 lessons, 3806 prompts, 207 true/false, 85 order, all difficulties, 481 alternate prompts, stars, storage migration, review");
+console.log("PASS: 96 lessons, 3806 prompts, 227 true/false, 89 order, all difficulties, 518 alternate prompts, stars, storage migration, review");
 
 
 for(const q of all)if(q.answer.length>=2){assert.ok(!q.prompt.includes(q.answer),q.id+' exact answer exposed');if(R.variants[q.id])assert.ok(!R.variants[q.id].prompt.includes(q.answer),q.id+' alternate exact answer exposed');}
@@ -105,10 +105,15 @@ for(const [id,distractors] of Object.entries(numericCases)){
 }
 console.log("PASS: spaced review, input weakness, migrated data, review resume, 31 comparable numerical choice sets");
 
-// Every question in the first five units must use its individually reviewed set, not the general fallback.
-assert.equal(Object.keys(R.curatedChoices).length,171);
-for(const q of all.filter(q=>q.number<=5)){
+// Every question in the first ten units must use its individually reviewed set, not the general fallback.
+assert.equal(Object.keys(R.curatedChoices).length,391);
+for(const q of all.filter(q=>q.number<=10)){
  const fixed=R.curatedChoices[q.id]||numericCases[q.id];assert.ok(fixed,q.id);
  for(const form of [q,R.question(q,"review")]){const opts=R.choices(form,all,4);assert.deepEqual(new Set(opts),new Set([q.answer,...fixed]),q.id+" "+form.prompt);assert.ok(fixed.every(x=>!form.prompt.includes(x)),q.id);}
 }
-console.log("PASS: all 174 items in No.01–05 have reviewed distractor sets");
+console.log("PASS: all 400 items in No.01–10 have reviewed distractor sets");
+
+// Preserved answer IDs; unrelated questions still use the existing fallback.
+assert.equal(R.correct(D.byId["p08-046"],"老丁"),true);assert.ok(!R.curatedChoices["p08-046"].includes("老丁"));
+assert.equal(R.curatedChoices["p10-004"].includes("藤原房前"),true);
+assert.ok(R.order["p09-033"].items.includes("渟足柵の設置"));

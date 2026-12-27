@@ -23,7 +23,7 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-assert.equal(Object.keys(R.truth).length,244);
+assert.equal(Object.keys(R.truth).length,245);
 assert.equal(Object.keys(R.order).length,93);
 for(const [id,t] of Object.entries(R.truth)){
  const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
@@ -58,7 +58,7 @@ p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.
 const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
 weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
 assert.equal(R.reviewQuestion(weak).type,"truth");
-console.log("PASS: 96 lessons, 3806 prompts, 244 true/false, 93 order, all difficulties, 545 alternate prompts, stars, storage migration, review");
+console.log("PASS: 96 lessons, 3806 prompts, 245 true/false, 93 order, all difficulties, 545 alternate prompts, stars, storage migration, review");
 
 
 for(const q of all)if(q.answer.length>=2){assert.ok(!q.prompt.includes(q.answer),q.id+' exact answer exposed');if(R.variants[q.id])assert.ok(!R.variants[q.id].prompt.includes(q.answer),q.id+' alternate exact answer exposed');}
@@ -126,7 +126,7 @@ assert.match(D.byId['p13-057'].context,/渡唐を拒み/);
 assert.ok(!D.byId['p12-014'].context.includes('816年に'));
 
 // 0.2.28: reviewed No.01 ranks, accepted variant spellings, and revised formats.
-assert.deepEqual(D.byNumber[1].questions.reduce((a,q)=>(a[q.importance]=(a[q.importance]||0)+1,a),{}),{1:1,2:2,3:24});
+assert.deepEqual(D.byNumber[1].questions.reduce((a,q)=>(a[q.importance]=(a[q.importance]||0)+1,a),{}),{1:2,2:2,3:23});
 assert.ok(R.correct(D.byId["p01-012"],"相澤忠洋"));
 assert.ok(R.correct(D.byId["p01-019"],"山下町第一洞穴人"));
 assert.ok(R.correct(D.byId["p01-022"],"オオツノシカ"));
@@ -134,3 +134,12 @@ assert.deepEqual(R.choices(D.byId["p01-017"],all,4).sort(),["700万年前","250�
 assert.equal(R.question(D.byId["p01-010"],"normal").type,"truth");
 assert.equal(R.question(D.byId["p01-001"],"hard").type,"order");
 console.log("PASS: reviewed No.01 difficulty, rank and accepted variants");
+// 0.2.29: No.01 野焼き and No.02 individual review.
+assert.equal(D.byId["p01-026"].importance,1);
+assert.deepEqual(D.byNumber[2].questions.reduce((a,q)=>(a[q.importance]=(a[q.importance]||0)+1,a),{}),{2:4,3:18});
+for (const id of ["p02-005","p02-008","p02-014","p02-020"])assert.deepEqual(R.variants[id].distractors,R.curatedChoices[id]);
+assert.equal(R.question(D.byId["p02-017"],"normal").type,"truth");
+assert.ok(R.correct(D.byId["p02-003"],"丸木船"));
+assert.ok(R.correct(D.byId["p02-006"],"竪穴式住居"));
+assert.ok(R.correct(D.byId["p02-018"],"モールス"));
+console.log("PASS: No.01 野焼き, No.02 ranks, choice variants, truth and spellings");

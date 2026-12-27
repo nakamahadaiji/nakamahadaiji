@@ -1,9 +1,16 @@
 "use strict";
-/* Chronicle development 0.2.18. Pure learning rules, no network or identity. */
+/* Chronicle development 0.2.19. Pure learning rules, no network or identity. */
 (function(){
  const normalize=s=>String(s??"").normalize("NFKC").trim().replace(/[\s『』「」]/g,"").toLowerCase();
  const answers=q=>[q.answer,...q.aliases].map(normalize);
- const correct=(q,value)=>answers(q).includes(normalize(value));
+ // Only questions explicitly asking for a unit accept its omission.
+ const numericChoices={"p01-017":["250万年前","30万年前","100万年前"],"p05-028":["522年","552年","587年"],"p05-029":["522年","538年","587年"],"p08-010":["3年","10年","12年"],"p08-028":["1束2把","2束5把","3束2把"],"p08-060":["5歳","7歳","10歳"],"p08-061":["1段","3段","4段"],"p08-062":["2分の1","3分の1","4分の3"],"p09-030":["701年","710年","713年"],"p13-050":["6年","10年","18年"],"p13-051":["2割","4割","5割"],"p13-052":["20日","40日","60日"],"p18-014":["1027年","1051年","1068年"],"p41-002":["240歩","360歩","600歩"],"p41-003":["6尺","6尺5寸","7尺"],"p41-004":["1斗","100斗","5斗"],"p69-020":["3円","10円","5円"],"p69-027":["20歳","18歳","30歳"],"p74-022":["10人","20人","30人"],"p74-023":["10歳","14歳","16歳"],"p74-024":["8時間","10時間","14時間"],"p78-024":["5円","10円","15円"],"p79-030":["20歳以上の男子","25歳以上の男女","30歳以上の男子"],"p89-026":["1946年11月3日","1947年11月3日","1948年5月3日"],"p90-022":["308円","300円","400円"],"p90-028":["1951年9月8日","1952年5月3日","1952年8月15日"],"p92-009":["45年体制","50年体制","60年体制"],"p92-026":["1952年","1955年","1960年"],"p93-026":["5電力体制","8電力体制","10電力体制"],"p94-005":["3S","3K","3R"],"p96-037":["3％","8％","10％"]};
+ const unitOptional=new Set(["p01-017","p05-028","p05-029","p08-010","p08-060","p08-061","p09-030","p13-050","p13-051","p13-052","p18-014","p41-002","p41-004","p69-020","p69-027","p74-022","p74-023","p74-024","p78-024","p90-022","p92-026","p96-037"]);
+ const additionalAnswers={"p08-062":["2/3"],"p69-027":["満25歳"],"p79-030":["満25歳以上の男子","25歳以上の男性","満25歳以上の男性"]};
+ function correct(q,value){
+  const v=normalize(value),a=normalize(q.answer);
+  return answers(q).includes(v)||(additionalAnswers[q.id]||[]).map(normalize).includes(v)||unitOptional.has(q.id)&&/^\d+(?:\.\d+)?$/.test(v)&&a.replace(/(?:万年前|年|歳|人|日|時間|円|割|歩|斗|段|%)$/,"")===v;
+ }
  function shuffle(items,random=Math.random){
   const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;
  }
@@ -2309,6 +2316,8 @@
  function answerText(q){return q.type==="truth"?q.expected:q.type==="order"?q.expected.join(" → "):q.answer}
  function deck(lesson){return shuffle(lesson.questions.map(q=>q.id))}
  function choices(q,all,count){
+  const fixed=numericChoices[q.id];
+  if(fixed){const opts=[q.answer,...shuffle(fixed.filter(x=>!correct(q,x)&&!q.prompt.includes(x))).slice(0,count-1)];if(opts.length===count)return shuffle(opts)}
   const used=new Set(answers(q)),pool=[],near=[],far=[];
   const add=(value,target,aliases=[])=>{
    const tokens=[value,...aliases].map(normalize);
@@ -2334,15 +2343,26 @@
   const known=new Set(stored.ids);
   return {diff,ids:[...stored.ids,...shuffle(ids.filter(id=>!known.has(id)))],index:stored.index,right:stored.right};
  }
- function weakFormat(r){return Object.hasOwn(r.weakFormats||{},"order")&&order[r.id]?"order":Object.hasOwn(r.weakFormats||{},"truth")&&truth[r.id]?"truth":null}
+ // Keep the unattempted part of a review round when a learner returns.
+ function resumeReviewSession(stored,rows){
+  const ids=rows.map(r=>r.id),due=new Set(ids);
+  const valid=stored&&stored.diff==="review"&&Array.isArray(stored.ids)&&stored.ids.every(id=>typeof id==="string")&&new Set(stored.ids).size===stored.ids.length&&Number.isInteger(stored.index)&&stored.index>=0&&stored.index<stored.ids.length&&Number.isInteger(stored.right)&&stored.right>=0&&stored.right<=stored.index;
+  if(valid){
+   const known=new Set(stored.ids),pending=[...stored.ids.slice(stored.index).filter(id=>due.has(id)),...ids.filter(id=>!known.has(id))];
+   if(pending.length)return {diff:"review",ids:[...stored.ids.slice(0,stored.index),...pending],index:stored.index,right:stored.right};
+  }
+  return {diff:"review",ids,index:0,right:0};
+ }
+ function weakFormat(r){return Object.hasOwn(r.weakFormats||{},"order")&&order[r.id]?"order":Object.hasOwn(r.weakFormats||{},"truth")&&truth[r.id]?"truth":Object.hasOwn(r.weakFormats||{},"input")?"input":null}
+ function isWeak(r){return !!weakFormat(r)||r.wrong>0&&r.streak<2}
  function reviewQuestion(r,random=Math.random){const f=weakFormat(r);return question(r.question,f==="order"?"hard":f==="truth"?"normal":"review",random)}
  function weakExplanation(r){const f=weakFormat(r);if(f==="order"){const o=order[r.id];return o.items.map((x,i)=>o.dates[i]+" "+x).join(" → ")}if(f==="truth")return truth[r.id].explanation;return r.question.context}
  function review(data,progress,now=Date.now()){
   return data.lessons.flatMap(l=>progress.review(l.number,now).map(r=>({...r,question:data.byId[r.id]})).filter(r=>r.question))
-    .sort((a,b)=>Number(!!weakFormat(b)||b.wrong>0&&b.streak<2)-Number(!!weakFormat(a)||a.wrong>0&&a.streak<2)||a.due-b.due);
+    .sort((a,b)=>Number(isWeak(b))-Number(isWeak(a))||a.due-b.due);
  }
  function passed(right,total){return total>0&&right/total>=.8}
- const api={normalize,correct,shuffle,deck,choices,question,resumeSession,review,passed,variants,truth,order,evaluate,answerText,weakFormat,reviewQuestion,weakExplanation};
+ const api={normalize,correct,shuffle,deck,choices,question,resumeSession,resumeReviewSession,review,isWeak,passed,variants,truth,order,evaluate,answerText,weakFormat,reviewQuestion,weakExplanation};
  if(typeof module==="object"&&module.exports)module.exports=api;else window.ChronicleRules=api;
 })();
 

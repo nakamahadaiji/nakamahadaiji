@@ -9,7 +9,7 @@
 - 読み検索・再照合：在郷町「ざいごうちょう」、吉良義央「きらよしなか」、大石良雄「おおいしよしお」を山川小辞典の見出しに統一。舟橋蒔絵硯箱・八条宮智仁親王・本途物成・間部詮房などを確認。すべての複合語について独立辞典見出しを確認できたわけではない。
 - 主な参照資料：山川日本史小辞典の織豊期・在郷町・慶安の触書・末期養子・吉良義央・大石良雄・正徳長崎新例（https://www.historist.jp/word_j_a/entry/048782/ 、https://www.historist.jp/word_j_sa/entry/033432/ 、https://www.historist.jp/word_j_ke/entry/031853/ 、https://www.historist.jp/word_j_ma/entry/037902/ 、https://www.historist.jp/word_j_ki/entry/031204/ 、https://www.historist.jp/word_j_o/entry/029865/ 、https://www.historist.jp/word_j_shi/entry/033875/ ）・東京国立博物館所蔵品（https://www.tnm.jp/modules/r_collection/index.php?colid=H53&controller=dtl）。
 - 全96教材の予習初出位置、読み形式、問題の一意正答、難易度別出題、復習・星・過去の保存セッションとの互換性を自動テストで確認。対象外教材はNo.40〜42の時代分類のみ変更、既存ID・正答・重要度を保持。色や他のUIは変更なし。
-- main反映コミット c34f8237a9d24c893c1f23b08688e075d6e00b4e。正式版・他編変更なし、メンテナンス未実施。次回 No.52〜56。
+- main反映コミット c34f8237a9d24c893c1f23b08688e075d6e00b4e、GitHub Pages run 52301160894 成功。公開ページのHTML・教材JS・ルールJSのblob SHA一致、Chrome公開画面で0.2.41、近世の安土桃山3枚・No.40〜42への遷移、時代一覧への復帰、No.48予習36空欄と在郷町のルビを確認。iPhone実機未確認。正式版・他編変更なし、メンテナンス未実施。次回 No.52〜56。
 
 ## 0.2.40（2026-12-28、試験版・空の時代項目の非表示と時代一覧の整形）
 

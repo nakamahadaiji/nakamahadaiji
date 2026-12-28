@@ -23,7 +23,7 @@
  const paint=()=>window.ChronicleArt?.paint(content);
  function eraCount(e){return slots.filter(s=>s.era===e.id).length}
  function eraTiles(){
-  return groups.map(g=>'<section class="chronicle-era-group"><h4>'+esc(g.title)+'</h4><div class="chronicle-era-grid">'+g.eras.map(e=>'<button class="chronicle-era-tile" type="button" data-era="'+esc(e.id)+'">'+artwork(e.id)+'<span class="chronicle-stage-name"><strong>'+esc(e.title)+'</strong>'+(e.subtitle?'<small>'+esc(e.subtitle)+'</small>':'')+'</span><span class="chronicle-era-meta">'+(eraCount(e)?eraCount(e)+"枚":'')+' <b aria-hidden="true">›</b></span></button>').join("")+'</div></section>').join("");
+  return groups.filter(g=>g.eras.some(e=>eraCount(e)>0)).map(g=>'<section class="chronicle-era-group"><h4>'+esc(g.title)+'</h4><div class="chronicle-era-grid">'+g.eras.filter(e=>eraCount(e)>0).map(e=>'<button class="chronicle-era-tile" type="button" data-era="'+esc(e.id)+'">'+artwork(e.id)+'<span class="chronicle-stage-name"><strong>'+esc(e.title)+'</strong>'+(e.subtitle?'<small>'+esc(e.subtitle)+'</small>':'')+'</span><span class="chronicle-era-meta">'+(eraCount(e)?eraCount(e)+"枚":'')+' <b aria-hidden="true">›</b></span></button>').join("")+'</div></section>').join("");
  }
  function updateList(){
   const area=$("#chronicle-list"),q=normalize(query),cards=active==="cards";

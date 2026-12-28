@@ -8,7 +8,7 @@
 - No.14：外戚・摂関政治の仕組みを関連箇所に追記、醍醐朝の編纂事項を補足（既存他単元の知識と接続）。良房の858年と866年の役割の区別を明確化、基経の関白就任・阿衡の紛議、宋の成立、菅原道真の左遷、摂関家の関係、成尋等の解説を点検し、一部で切れていた解説を修正。摂関政治自体を独立した穴埋め・知識IDとする追加は別途検討（現時点では本文・正誤問題で扱う）。
 - No.14の50空欄の読みについて山川日本史小辞典・人名辞典・文化財資料などを検索し、既存の読みを維持。主な資料：山川（https://www.historist.jp/word_j_se/entry/033934/ 摂関政治、https://www.historist.jp/word_j_a/entry/048875/ 阿衡、https://www.historist.jp/word_j_ta/entry/034772/ 橘広相、https://www.historist.jp/word_j_ho/entry/037389/ 法成寺、https://www.historist.jp/word_j_ni/entry/036224/ 日宋貿易）、文化庁 https://kunishitei.bunka.go.jp/heritage/detail/102/1941 、三重県立美術館 https://www.bunka.pref.mie.lg.jp/art-museum/55545038618.htm 。No.11〜13の読み照合の主要資料：東大寺 https://www.todaiji.or.jp/annual/hibutsu/ 、正倉院 https://shosoin.kunaicho.go.jp/treasures/?id=0000010076&index=2 、https://shosoin.kunaicho.go.jp/treasures/?id=0000020021 、山川類聚国史 https://www.historist.jp/word_j_ru/entry/038420/ 、奈良国立博物館 https://edu.narahaku.go.jp/wp-content/uploads/2021/08/20210731.pdf#page=13 。
 - 全96単元・3,806問の自動検査、全正答の一意性、全難易度、全3,805空欄・ルビ構造、No.01〜14の624件の個別候補、保存互換・復習に合格。iPhone/Safari実機・今回の画面操作検査は未実施。正式版、他編、カード、色、フォント、操作仕様変更なし。メンテナンス実施なし。
-- main試験版3ファイル反映済み（000f95f9d403b9be4cb1d38aa1c683ed2096f488）。公開状況はGitHub Pagesの配信と別途確認。残り：No.15〜96個別問題・誤答・難易度精査、読みの継続照合。重要度・色分けは保留。
+- main試験版3ファイル反映済み（000f95f9d403b9be4cb1d38aa1c683ed2096f488）。GitHub Pagesのpages build and deployment成功、公開HTML・教材JS・出題ルールJSが検査済みファイルとバイト単位で一致することを確認済み。残り：No.15〜96個別問題・誤答・難易度精査、読みの継続照合。重要度・色分けは保留。
 
 ## 0.2.21（2026-12-27、試験版・教材品質改善 第2段階）
 

@@ -655,3 +655,19 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
 .chronicle-page .chronicle-era-tile:focus-visible,
 .chronicle-page .chronicle-print:focus-visible,
 .chronicle-page .chronicle-stage-nav .chronicle-back-list:focus-visible{outline:2px solid #b2b8c2;outline-offset:2px}
+
+/* 0.2.40: show only populated eras; keep the grid balanced after removal. */
+.chronicle-era-grid>.chronicle-era-tile:only-child{grid-column:1/-1;min-height:76px;padding-inline:14px}
+.chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-stage-art{width:68%;max-width:310px}
+.chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-stage-name{max-width:none}
+.chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-era-meta{font-size:12px;gap:7px}
+@media(max-width:640px){
+ .chronicle-era-group{margin-top:11px}
+ .chronicle-era-group h4{padding-bottom:6px}
+ .chronicle-era-grid{gap:7px;grid-auto-rows:minmax(64px,auto)}
+ .chronicle-era-grid>.chronicle-era-tile{min-height:64px;align-items:center}
+ .chronicle-era-grid>.chronicle-era-tile:last-child:nth-child(odd){grid-column:1/-1}
+ .chronicle-era-grid>.chronicle-era-tile:only-child{min-height:64px;padding-inline:12px}
+ .chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-stage-art{max-width:260px}
+ .chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-stage-name strong{font-size:15px}
+}

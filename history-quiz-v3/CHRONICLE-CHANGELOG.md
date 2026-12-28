@@ -9,7 +9,7 @@
 - 読みの個別検索・照合。山川小辞典の津田宗及「つだそうぎゅう」、大船建造の禁「たいせんけんぞうのきん」、高三隆達「たかさぶりゅうたつ」、日本町「にほんまち」、商場知行制「あきないばちぎょうせい」は維持。田中勝介「たなかしょうすけ」も辞典に照合。複合語の独立辞典見出し全件は未確認。
 - 主な参照資料：高三隆達 https://www.historist.jp/word_j_ta/entry/034985/ 、津田宗及 https://www.historist.jp/word_j_tsu/entry/035047/ 、大船建造の禁 https://www.historist.jp/word_j_ta/entry/035310/ 、長崎市唐人屋敷 https://www.city.nagasaki.lg.jp/page/1234.html 、田中勝介 https://kotobank.jp/word/田中勝介-561832 、商場知行制 https://www.historist.jp/word_j_a/entry/048893/ 、場所請負制度 https://www.historist.jp/word_j_ha/entry/036931/ 、糸割符 https://www.historist.jp/word_j_i/entry/029116/ 、松前慶広 https://www.historist.jp/word_j_ma/entry/037840/ 、定高貿易額 https://www.nihu.jp/files/publication/archive/ningen26.pdf 。
 - 全3,959知識の自動検査合格、対象外91単元完全一致、旧ID・答え・重要度維持。320px・390px幅の10ケースで予習空欄・代表フリガナ・全表示・メニュー・バトル件数・横幅・エラーを検査。金枠がタップ後に残らないこともモバイル模擬環境で確認。全259問の手動完走、iPhone実機、入試出題頻度の実測・難易度の実測は未確認。
-- main公開用コミット 268ee8214135f6362a0386b5275e3ca1701c1f2d。正式版・他編・既存配色・カード・保存仕様変更なし。メンテナンス未実施。次回No.47〜51。
+- main公開コミット 268ee8214135f6362a0386b5275e3ca1701c1f2d、GitHub Pages run 52292829336 成功。公開HTML・教材JS・ルールJS・CSS・画面JSのバイト一致を確認。正式版・他編・既存配色・カード・保存仕様変更なし。メンテナンス未実施。次回No.47〜51。
 
 ## 0.2.38（2026-12-28、試験版・No.37〜41の一括精査、夢違観音像の読み修正）
 

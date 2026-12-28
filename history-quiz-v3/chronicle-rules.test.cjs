@@ -136,10 +136,14 @@ assert.equal(R.question(D.byId["p01-001"],"hard").type,"order");
 console.log("PASS: reviewed No.01 difficulty, rank and accepted variants");
 // 0.2.29: No.01 野焼き and No.02 individual review.
 assert.equal(D.byId["p01-026"].importance,1);
-assert.deepEqual(D.byNumber[2].questions.reduce((a,q)=>(a[q.importance]=(a[q.importance]||0)+1,a),{}),{2:4,3:18});
+assert.deepEqual(D.byNumber[2].questions.reduce((a,q)=>(a[q.importance]=(a[q.importance]||0)+1,a),{}),{2:9,3:13});
 for (const id of ["p02-005","p02-008","p02-014","p02-020"])assert.deepEqual(R.variants[id].distractors,R.curatedChoices[id]);
 assert.equal(R.question(D.byId["p02-017"],"normal").type,"truth");
 assert.ok(R.correct(D.byId["p02-003"],"丸木船"));
 assert.ok(R.correct(D.byId["p02-006"],"竪穴式住居"));
 assert.ok(R.correct(D.byId["p02-018"],"モールス"));
 console.log("PASS: No.01 野焼き, No.02 ranks, choice variants, truth and spellings");
+
+// 0.2.30: user-reviewed No.02 rank corrections.
+for(const id of ["p02-002","p02-016","p02-020","p02-021","p02-022"])assert.equal(D.byId[id].importance,2);
+console.log("PASS: No.02 five user-specified importance changes");

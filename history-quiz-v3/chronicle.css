@@ -645,3 +645,13 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
  .chronicle-section-head.chronicle-stage-nav{margin-bottom:10px}
  .chronicle-stage-nav .chronicle-back-list{min-width:174px}
 }
+
+/* 0.2.39: navigation must not imply progress with a gold hover/focus frame. */
+.chronicle-era-tile:hover{border-color:var(--stage-edge)!important;border-bottom-color:#18262a!important;filter:none}
+.chronicle-era-tile:active{filter:none}
+.chronicle-print:hover{border-color:#6a6153;background-color:#30313d}
+.chronicle-stage-nav .chronicle-back-list:hover{background:#2a2d39;border-color:#d9b776;color:#f5d99f}
+/* Keep a neutral keyboard focus indicator for accessibility. */
+.chronicle-page .chronicle-era-tile:focus-visible,
+.chronicle-page .chronicle-print:focus-visible,
+.chronicle-page .chronicle-stage-nav .chronicle-back-list:focus-visible{outline:2px solid #b2b8c2;outline-offset:2px}

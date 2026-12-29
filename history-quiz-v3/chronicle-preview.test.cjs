@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,4124);
+assert.equal(slots,4249);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 4125 IDs / 4124 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 4250 IDs / 4249 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -41,11 +41,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,4012);assert.equal(kanaOnly,112);
+assert.equal(withReading,4135);assert.equal(kanaOnly,114);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 4012 reading-bearing blanks, 112 kana-only blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 4135 reading-bearing blanks, 114 kana-only blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -88,3 +88,5 @@ console.log("PASS: No.47–51 audited readings and initial blank ordering");
 for(const [id,r] of Object.entries({"p52-002":"せんごくどおし","p52-007":"しめかす","p52-047":"りゅうこつしゃ","p53-034":"だいこくじょうぜ","p54-054":"たつまつはちろべえ","p54-080":"はつびさんぽう","p55-042":"おふれがきかんぽうしゅうせい","p56-037":"かいつうしょうこう","p56-057":"なかざわどうに"}))assert.equal(byPreviewId[id].reading,r,id);
 console.log("PASS: No.52–56 representative audited ruby");
 for(const [id,r] of Object.entries({"p52-033":"つぎひきゃく","p55-029":"ほうりゃくじけん","p55-057":"たけのうちしきぶ","p56-051":"たけのうちしきぶ","p54-097":"しゅしがく","p54-098":"ようめいがく","p54-100":"ほんぞうがく","p55-059":"けみほう"}))assert.equal(byPreviewId[id].reading,r,id);
+for(const [id,r] of Object.entries({"p57-054":"ふじょにんそうじゅっぽん","p57-058":"しのばずのいけず","p58-008":"しちぶつみきん","p58-023":"たかだやかへえ","p58-040":"ほくさぶんりゃく","p59-015":"あげちれい","p59-038":"ぼじゅつゆめものがたり","p60-079":"りゅうろぐんきんずびょうぶ","p60-082":"さんにんきちさくるわのはつがい","p61-047":"しんみまさおき"}))assert.equal(byPreviewId[id].reading,r,id);
+console.log("PASS: No.57–61 representative audited readings");

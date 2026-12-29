@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,4535);
+assert.equal(slots,4682);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 4536 IDs / 4535 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 4683 IDs / 4682 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -41,11 +41,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,4411);assert.equal(kanaOnly,124);
+assert.equal(withReading,4549);assert.equal(kanaOnly,133);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 4411 reading-bearing blanks, 124 kana-only blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 4549 reading-bearing blanks, 133 kana-only blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -60,7 +60,7 @@ assert.equal(byPreviewId['p36-017'].reading,'とうつねより');
 assert.equal(byPreviewId['p73-015'].reading,'たいやてつざん');
 console.log('PASS: reading normalization based on Yamakawa dictionary');
 for(const [id,yomi] of Object.entries({'p92-029':'ぱく・ちょんひ','p75-018':'へいみんしゅぎ|へいみんてきおうかしゅぎ','p75-022':'しがしげたか','p75-049':'きむらひさし','p75-051':'たなかだてあいきつ','p50-024':'りょうちあてがいじょう'}))assert.equal(byPreviewId[id].reading,yomi);
-assert.equal(D.byNumber[75].questions.length,63);
+assert.equal(D.byNumber[75].questions.length,91);
 assert.deepEqual(D.byNumber[75].sections.map(s=>s.title),['思想・宗教','教育制度','科学の発達','新聞・雑誌']);
 console.log('PASS: newly verified readings and No.75 full topical sections');
 
@@ -96,3 +96,6 @@ console.log("PASS: No.57–66 additional ruby and initial blank ordering");
 
 for(const [key,reading] of Object.entries({"p67-056":"ふくちげんいちろう","p67-055":"きおいざかのへん","p67-061":"しぎけんぽうあん","p67-063":"いつかいちけんぽうそうあん","p69-034":"とみいまさあきら","p70-030":"さいもっぽじょうやく","p70-038":"ほうとうおきかいせん","p71-027":"しょうわいないかく","p71-050":"とみずひろんど","p71-051":"しちはくしいけんしょ"}))assert.equal(byPreviewId[key].reading,reading,key);
 console.log("PASS: No.67–71 representative dictionary readings and initial blank order");
+
+for(const [key,reading] of Object.entries({"p72-051":"ちほうかいりょううんどう","p74-028":"にしかわみつじろう","p75-068":"えびなだんじょう","p76-063":"すえひろてっちょう","p76-075":"きたむらとうこく","p76-097":"だんきくさ","p76-105":"はしもとがほう","p76-109":"おおはらごこう","p76-117":"ととうのゆうぐれ"}))assert.equal(byPreviewId[key].reading,reading,key);
+console.log("PASS: No.72–76 representative readings and initial blank ordering");

@@ -1,5 +1,19 @@
 # 通史編 開発記録
 
+## 0.2.50（2026-12-30、試験版、No.92〜96の教材精査）
+
+- No.92 36→56、No.93 33→47、No.94 33→56、No.95 33→53、No.96 42→75。計177→287知識（110追加）、全96教材5,105→5,215知識／5,214空欄。読み付き5,029、ルビなし185件。対象287問の問題文・正答・選択肢を個別精査。全体の固定候補5,203件（ほか12件は既存の数値専用候補）、別問題文917（12純増）、正誤489（11純増）、並び替え169（9純増）。
+- 授業プリント92.docx〜96.docx各3ページ、計15ページの抽出本文と照合（画像を含む原本の視覚照合は未実施）。No.92：独立後の政治・再軍備・基地反対・核兵器廃絶運動、55年体制、安保改定、日韓国交正常化、沖縄返還。No.93：復興と産業政策、経済自由化、景気循環、企業・雇用・産業構造。No.94：地域構造・消費生活・文化・科学・公害・人権・自治体。No.95：国際通貨、石油危機、政権と外交、安定成長・貿易摩擦・行政改革・バブル。No.96：冷戦終結、国際協力、55年体制崩壊、連立政治、選挙制度、金融不安、災害・環境・平成期の政治（プリントの対象時期まで）。
+- 史実の区別：日ソ共同宣言は戦争状態終了・国交回復であり平和条約ではない。憲法調査会設置法は1956年、発足は1957年。日韓基本関係条約は1965年、沖縄返還協定は1971年署名・1972年発効。神武景気1954年末〜1957年、オリンピック景気1962年秋〜1964年、いざなぎ景気1965年秋〜1970年。GATT11条国とIMF8条国を区別し後者は経常取引の為替制限原則撤廃。四大公害病の地域・原因物質、日中共同声明と日中平和友好条約、石油供給制限と原油価格引上げ、消費税法成立と施行、小選挙区比例代表並立制導入（1994年）と初の総選挙（1996年）を区別。PKO協力法に基づく最初の自衛隊派遣先はカンボジア。
+- 読みの資料照合例：石橋湛山「いしばしたんざん」、椎名悦三郎「しいなえつさぶろう」、内灘事件（内灘闘争）「うちなだじけん」、三井三池争議「みついみいけそうぎ」、朝永振一郎「ともながしんいちろう」、江崎玲於奈「えさきれおな」、土光敏夫「どこうとしお」。全語句の独立した辞典見出しの完全照合は未実施。
+- 既存の予習中の答え露出を整理し、新規語句は関連段落に組み込んだ。数値年号・年月日・期間の新規6件を含む全34件をルビなしとし、従来のレイアウトを維持。「55年体制」「失われた10年」など固有用語の読みは維持。
+- 主な照合資料：国会 https://www.shugiin.go.jp/internet/itdb_housei.nsf/html/houritsu/01319520721240.htm 、https://www.shugiin.go.jp/internet/itdb_annai.nsf/html/statics/ugoki/h15ugoki/tokei/h15to01a.htm 、国立国会図書館 https://ndlsearch.ndl.go.jp/rnavi/kensei/ishibashitannzann 、https://www.ndl.go.jp/portrait/datas/418 、https://www.ndl.go.jp/portrait/datas/6465 、https://id.ndl.go.jp/auth/ndlna/00005643 、https://id.ndl.go.jp/auth/ndlna/00004903 、山川日本史小辞典 https://www.historist.jp/word_j_u/entry/029372/ 、https://www.historist.jp/word_j_mi/entry/038176/ 、外務省 https://www.mofa.go.jp/MOFAJ/area/hoppo/hoppo_rekishi.html 、https://www.mofa.go.jp/mofaj/ms/da/pagew_000001_01728.html 、https://www.mofa.go.jp/mofaj/gaiko/bluebook/1972/s47-2-1-3-1.htm 、https://www.mofa.go.jp/mofaj/gaiko/bluebook/2013/html/chapter3/chapter3_01_02.html 、https://www.mofa.go.jp/mofaj/kaidan/s_koi/n_korea_02/sengen.html 、内閣府 https://www.esri.cao.go.jp/jp/stat/di/hiduke.html 、日本銀行 https://www.imes.boj.or.jp/jp/historical/kinyushi/nenpyo1946_1964.pdf 、環境省 https://nimd.env.go.jp/archives/faq/ 、https://www.env.go.jp/policy/hakusyo/s48/1122.html 、https://www.env.go.jp/policy/hakusyo/h26/html/hj14040136.html 、資源エネルギー庁 https://www.enecho.meti.go.jp/about/special/tokushu/anzenhosho/kasekinenryo.html 、国税庁 https://www.nta.go.jp/about/organization/ntc/sozei/shiryou/library/21.htm 。
+- 既存5,105問のID・正答・重要度・別表記を維持。対象外91教材と対象外の出題規則は完全一致。全96教材の予習・出題・復習・保存・星の自動テスト合格。5教材の過去の各難易度の途中セッションも旧ID順・位置・正解数を保持して問題を追加することを確認。正式版・色・カード・保存キー・CSS変更なし。メンテナンス未実施。
+- No.01〜96の一巡目の精査が完了。次は全体の最終品質確認（授業プリント画像中の取りこぼし、辞典見出し未確定語・同義語の入力許容、史実の再確認、大学入試頻度、スマートフォン幅・iPhone実機、全バトルの手動動作、正式版公開時の記録分離）を進める。試験版から正式版への切替は今回行わない。
+- main 2e8c54af784af95eef25403bd2e87153dbac4326 に更新。
+- 公開：試験版0.2.50のHTML・教材・出題規則・予習スクリプト・CSSの配信内容が更新ファイルと一致することを確認。
+- 公開画面：No.92〜96の空欄数、個別タップと代表フリガナ、日付7件（既存1件＋新規6件）のルビなし・折り返し防止、難易度3種と問題数、学習メニューへの遷移を確認。iPhone実機・スマートフォン幅・全バトル手動完走は未確認。
+
 ## 0.2.49（2026-12-30、試験版、No.87〜91の教材精査）
 
 - No.87 24→51、No.88 36→52、No.89 37→59、No.90 29→52、No.91 49→73。計175→287知識（112追加）、全96教材4,993→5,105知識／5,104空欄。読み付き4,925件・ルビなし179件。対象287問の問題文・正答・選択肢を個別精査し、全体で固定候補4,916件、別問題文905（14純増）、正誤478（16純増）、並び替え160（9純増）。

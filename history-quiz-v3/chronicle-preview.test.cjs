@@ -76,7 +76,7 @@ console.log("PASS: No.17–21 representative audited readings");
 
 for(const [id,yomi] of Object.entries({"p22-008":"ふじがわのたたかい","p23-009":"うこのえたいしょう","p25-013":"ほうじがっせん","p23-017":"だいぼんさんかじょう","p24-014":"くぎょう","p26-037":"とさみなと","p26-053":"さいふ","p26-054":"かしあげ","p26-059":"いもじ","p26-060":"こうや","p26-061":"ちょうさん"}))assert.equal(byPreviewId[id].reading,yomi);
 console.log("PASS: No.22–26 representative audited readings");
-for(const [id,yomi] of Object.entries({"p23-009":"うこのえたいしょう","p27-051":"とうじひゃくごうもんじょ","p27-052":"けんえいのほうなん","p28-082":"むじゃく・せしんぞう","p28-124":"たかしなたかかね","p28-125":"ほうげんえんい","p29-026":"おんしょうかた","p30-032":"からかされんぱん","p31-055":"どうなんじゅうにたて"}))assert.equal(byPreviewId[id].reading,yomi);
+for(const [id,yomi] of Object.entries({"p23-009":"うこのえたいしょう","p27-051":"とうじひゃくごうもんじょ","p27-052":"けんえいのほうなん|しょうげんのほうなん","p28-082":"むじゃく・せしんぞう","p28-124":"たかしなたかかね","p28-125":"ほうげんえんい","p29-026":"おんしょうかた","p30-032":"からかされんぱん","p31-055":"どうなんじゅうにたて"}))assert.equal(byPreviewId[id].reading,yomi);
 console.log("PASS: corrected right-general reading and No.27–31 audited readings");
 for(const [id,yomi] of Object.entries({"p32-016":"にんぽーのらん","p32-020":"ふざんぽ","p33-027":"こうがぐんちゅうそう","p33-036":"じつごきしゅうい","p33-039":"がちぎょうじ","p35-021":"きゅうぜい","p35-091":"たてはな","p35-109":"ほっすいいん","p35-110":"ちょうおんどう","p35-111":"くっきょうちょう","p36-048":"きゅうぜい","p36-049":"けいざんじょうきん","p36-050":"かんざんえげん"}))assert.equal(byPreviewId[id].reading,yomi);
 assert.equal(byPreviewId["p33-036"].answer,"実悟記拾遺");
@@ -131,3 +131,21 @@ console.log("PASS: No.21–25 34 appended preview readings and first blanks");
 // 0.2.54: 43 supplemental terms and their preview readings.
 for(const [id,reading] of Object.entries({"p26-064":"りんあん","p26-065":"しょうにつねすけ","p26-066":"かねさわさねまさ","p26-067":"ぞくじょうもんぶんか","p26-068":"おおやまざきあぶらじんにん","p26-069":"てつせいのうぐ","p27-054":"ばいとくあんどじょう","p27-055":"えしんに","p27-056":"かくしんに","p27-057":"おおたにびょうどう","p27-058":"いず","p27-059":"さど","p27-060":"にょじょう","p27-061":"けいざんじょうきん","p27-062":"そうじじ","p28-126":"ごくらくじ","p28-127":"ふじわらのいえたか","p28-128":"おぐらひゃくにんいっしゅ","p28-129":"むねたかしんのう","p28-130":"ろくはらみつじ","p28-131":"めいげついん","p28-132":"こうとくいん","p28-133":"おいえりゅう","p29-041":"ひのすけとも","p29-042":"ひのとしもと","p29-043":"かさぎやま","p29-044":"ちはやじょう","p29-045":"あかさかじょう","p29-046":"なわながとし","p29-047":"せんじょうさん","p29-048":"せいいたいしょうぐん","p29-049":"ちてんのきみ","p29-050":"ふしみてんのう","p29-051":"ごふしみてんのう","p29-052":"ごうだてんのう","p29-053":"ごにじょうてんのう","p29-054":"はなぞのてんのう","p30-036":"おだじょう","p30-037":"じんのうしょうとうき","p30-038":"しょくげんしょう","p30-039":"あしかがただふゆ","p30-040":"すこうてんのう","p30-041":"しょうへいいっとう"}))assert.equal(byPreviewId[id].reading,reading,id);
 console.log("PASS: No.26–30 43 appended readings and first blanks");
+
+// 0.2.55: adjacent alternate accepted spellings appear only inside the revealed blank.
+for(const [id,answer,reading] of [
+ ["p26-014","防塁（石築地）","ぼうるい|いしついじ"],
+ ["p27-052","建永の法難（承元の法難）","けんえいのほうなん|しょうげんのほうなん"],
+ ["p28-002","貞慶（解脱）","じょうけい|げだつ"],
+ ["p28-004","明恵（高弁）","みょうえ|こうべん"],
+ ["p28-007","叡尊（思円）","えいぞん|しえん"],
+ ["p28-009","忍性（良観）","にんしょう|りょうかん"],
+ ["p28-014","反本地垂迹説（神本仏迹説）","はんほんじすいじゃくせつ|しんぽんぶつじゃくせつ"],
+ ["p28-065","大仏様（天竺様）","だいぶつよう|てんじくよう"],
+ ["p28-068","禅宗様（唐様）","ぜんしゅうよう|からよう"]
+]){assert.equal(byPreviewId[id].answer,answer,id);assert.equal(byPreviewId[id].reading,reading,id);}
+for(const l of D.lessons.filter(l=>l.number>=26&&l.number<=30))for(const p of l.sections.flatMap(s=>s.paragraphs))for(let i=0;i<p.length-1;i++){
+ const q=p[i],after=p[i+1];if(typeof q==="string"||typeof after!=="string")continue;
+ for(const a of [D.byId[q.id].answer,...D.byId[q.id].aliases].filter(a=>a.length>=2))assert.ok(!after.includes(a),q.id+" exposes "+a+" after blank");
+}
+console.log("PASS: No.26–30 immediately following blank text hides accepted answers; 9 paired alternate readings");

@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,5214);
+assert.equal(slots,5258);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 5215 IDs / 5214 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 5259 IDs / 5258 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -42,11 +42,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,5029);assert.equal(kanaOnly,185);
+assert.equal(withReading,5073);assert.equal(kanaOnly,185);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 5029 reading-bearing blanks, 185 no-ruby blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 5073 reading-bearing blanks, 185 no-ruby blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -115,3 +115,7 @@ console.log("PASS: No.87–91 dictionary-checked readings");
 
 for(const [key,reading] of Object.entries({"p92-036":"しいなえつさぶろう","p92-040":"うちなだとうそう","p92-046":"いしばしたんざん","p93-014":"みいけそうぎ","p94-008":"ともながしんいちろう","p94-009":"えさきれおな","p94-044":"たかはしかずみ","p95-043":"どこうとしお","p96-015":"ほそかわもりひろ","p96-016":"はたつとむ","p96-024":"きむじょんいる","p96-030":"かんなおと"}))assert.equal(byPreviewId[key].reading,reading,key);
 console.log("PASS: No.92–96 representative readings, all 34 calendar answers without ruby");
+
+// 0.2.51: newly covered print and figure terms appear at their first relevant occurrence.
+for(const [id,reading] of Object.entries({"p02-027":"しゃこうきどぐう","p03-051":"たてぎね","p03-057":"かんのわのなのこくおう","p04-031":"ばかん","p04-032":"しんかん","p04-033":"たかまつづかこふん","p04-034":"きとらこふん","p05-047":"からかぬちべ","p05-053":"おおおみ","p05-054":"おおむらじ","p05-055":"しなべ"}))assert.equal(byPreviewId[id].reading,reading,id);
+console.log("PASS: No.01–05 second review, supplemental terms and representative readings");

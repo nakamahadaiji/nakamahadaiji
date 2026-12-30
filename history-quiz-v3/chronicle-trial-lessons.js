@@ -5832,6 +5832,11 @@
    if(!x.startsWith("{"))return x;const k=x.slice(1,-1),part=map[k];if(!part)throw Error("Unknown preview ID "+k);byId[k].section=part.section=s.title;for(const gid of l.previewGroups?.[k]||[])byId[gid].section=s.title;return part;
   }))}));
  }
+
+ // 0.2.55: avoid exposing a blank answer immediately after the blank; hide accepted alternate names together.
+ const adjacentAlias55={"p26-014":["石築地","いしついじ","（石築地）"],"p27-052":["承元の法難","しょうげんのほうなん","（承元の法難）"],"p28-002":["解脱","げだつ","（解脱）"],"p28-004":["高弁","こうべん","（高弁）"],"p28-007":["思円","しえん","（思円）"],"p28-009":["良観","りょうかん","（良観）"],"p28-014":["神本仏迹説","しんぽんぶつじゃくせつ","（神本仏迹説）"],"p28-065":["天竺様","てんじくよう","（旧称・天竺様）"],"p28-068":["唐様","からよう","（旧称・唐様）"]};
+ const adjacentRepeat55={"p26-009":["（1272年に大都と改称）","（1272年にこの名に改称）"],"p29-018":["楠木正成は1331年","正成は1331年"],"p30-030":["同じ地域の国人が","同じ地域の武士が"]};
+ for(const l of lessons)for(const s of l.sections)for(const p of s.paragraphs)for(let i=0;i<p.length-1;i++){const q=p[i];if(typeof q==="string"||typeof p[i+1]!=="string")continue;const av=adjacentAlias55[q.id],rv=adjacentRepeat55[q.id];if(av){if(!p[i+1].includes(av[2]))throw Error(q.id);q.answer+="（"+av[0]+"）";q.reading+="|"+av[1];p[i+1]=p[i+1].replace(av[2],"");}if(rv){if(!p[i+1].includes(rv[0]))throw Error(q.id);p[i+1]=p[i+1].replace(rv[0],rv[1]);}}
  // 0.2.48: no redundant ruby on numeric dates, years or year durations; preserve named terms.
  const isCalendarAnswer=answer=>/^(?:紀元前\s*|西暦\s*)?(?:[0-9０-９]+(?:億|万)?(?:[0-9０-９]+)?(?:か|ヶ|カ)?年(?:間|前|後|[0-9０-９]+月(?:[0-9０-９]+日)?)?|[0-9０-９]+月[0-9０-９]+日|[0-9０-９]+日)$/.test(String(answer).trim());
  for(const l of lessons)for(const x of l.sections.flatMap(s=>s.paragraphs.flat()))if(typeof x!=="string"&&isCalendarAnswer(x.answer))x.reading="-";

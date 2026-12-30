@@ -671,3 +671,9 @@ button.chronicle-battle-option{width:100%;text-align:left;display:grid;color:inh
  .chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-stage-art{max-width:260px}
  .chronicle-era-grid>.chronicle-era-tile:only-child .chronicle-stage-name strong{font-size:15px}
 }
+
+/* 0.2.48: numeric year/date blanks have no ruby; size to the answer, not the ruby height. */
+#chronicle-dialog .chronicle-study-preview .chronicle-paper p .chronicle-blank[data-calendar="true"]{
+ min-width:2.6em;min-height:0;line-height:1.25;padding:1px 4px 1px;vertical-align:baseline;
+ white-space:nowrap;font-variant-numeric:tabular-nums;
+}

@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,4682);
+assert.equal(slots,4880);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 4683 IDs / 4682 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 4881 IDs / 4880 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -41,11 +41,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,4549);assert.equal(kanaOnly,133);
+assert.equal(withReading,4739);assert.equal(kanaOnly,141);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 4549 reading-bearing blanks, 133 kana-only blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 4739 reading-bearing blanks, 141 kana-only blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -99,3 +99,6 @@ console.log("PASS: No.67–71 representative dictionary readings and initial bla
 
 for(const [key,reading] of Object.entries({"p72-051":"ちほうかいりょううんどう","p74-028":"にしかわみつじろう","p75-068":"えびなだんじょう","p76-063":"すえひろてっちょう","p76-075":"きたむらとうこく","p76-097":"だんきくさ","p76-105":"はしもとがほう","p76-109":"おおはらごこう","p76-117":"ととうのゆうぐれ"}))assert.equal(byPreviewId[key].reading,reading,key);
 console.log("PASS: No.72–76 representative readings and initial blank ordering");
+
+for(const [key,reading] of Object.entries({"p76-073":"ろまんしゅぎ","p77-030":"うえはらゆうさく","p79-040":"やまもとごんべえ","p79-042":"きようらけいご","p80-027":"にっぽんほうそうきょうかい","p80-116":"やすだゆきひこ","p80-127":"ひらくしでんちゅう","p81-005":"かたおかなおはる","p81-012":"よんいちろくじけん"}))assert.equal(byPreviewId[key].reading,reading,key);
+console.log("PASS: No.76 user-requested reading, No.77–81 representative audited readings");

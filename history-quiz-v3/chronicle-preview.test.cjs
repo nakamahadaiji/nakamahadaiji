@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,4880);
+assert.equal(slots,4992);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 4881 IDs / 4880 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 4993 IDs / 4992 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -37,15 +37,16 @@ for(const l of D.lessons){
   assert.match(p.reading,/^[ぁ-ゖー・|\-]+$/u,p.id);
   const parts=p.answer.match(/^(.+?)（(.+?)）$/)?.slice(1)??[p.answer],readings=p.reading.split("|");
   assert.equal(parts.length,readings.length,p.id);
-  parts.forEach((s,i)=>{if(/\p{Script=Han}/u.test(s))assert.notEqual(readings[i],"-",p.id)});
+  parts.forEach((s,i)=>{if(/\p{Script=Han}/u.test(s)&&!D.isCalendarAnswer(s))assert.notEqual(readings[i],"-",p.id)});
+  if(D.isCalendarAnswer(p.answer))assert.equal(p.reading,"-",p.id+" numeric dates must not carry ruby");
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,4739);assert.equal(kanaOnly,141);
+assert.equal(withReading,4824);assert.equal(kanaOnly,168);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 4739 reading-bearing blanks, 141 kana-only blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 4824 reading-bearing blanks, 168 no-ruby blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -102,3 +103,9 @@ console.log("PASS: No.72–76 representative readings and initial blank ordering
 
 for(const [key,reading] of Object.entries({"p76-073":"ろまんしゅぎ","p77-030":"うえはらゆうさく","p79-040":"やまもとごんべえ","p79-042":"きようらけいご","p80-027":"にっぽんほうそうきょうかい","p80-116":"やすだゆきひこ","p80-127":"ひらくしでんちゅう","p81-005":"かたおかなおはる","p81-012":"よんいちろくじけん"}))assert.equal(byPreviewId[key].reading,reading,key);
 console.log("PASS: No.76 user-requested reading, No.77–81 representative audited readings");
+
+const calendarIds=Object.values(byPreviewId).filter(p=>D.isCalendarAnswer(p.answer)).map(p=>p.id);
+assert.deepEqual(calendarIds.sort(),["p01-017","p05-028","p05-029","p08-010","p09-030","p13-050","p13-052","p18-014","p64-045","p69-053","p69-054","p72-054","p74-034","p75-073","p77-040","p77-048","p81-043","p82-045","p83-054","p86-047","p86-048","p89-026","p90-028","p92-026"].sort());
+for(const key of ["p92-009","p96-021","p77-043","p08-028"]){assert.equal(D.isCalendarAnswer(byPreviewId[key].answer),false);assert.notEqual(byPreviewId[key].reading,"-");}
+for(const [key,yomi] of Object.entries({"p82-019":"たんくーていせんきょうてい","p82-032":"いしはらかんじ","p83-007":"あいかわよしすけ","p83-009":"のぐちしたがう","p83-040":"たきかわゆきとき","p83-033":"じきょくきょうきゅうじぎょう","p84-019":"きとうぼうきょうじちせいふ","p85-010":"にほんろうまんは","p86-005":"さいとうたかお"}))assert.equal(byPreviewId[key].reading,yomi,key);
+console.log("PASS: all 24 numerical dates/periods omit ruby; named terms retain ruby; No.82–86 representative readings");

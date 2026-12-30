@@ -22,6 +22,7 @@
  function card(n){lesson=data.byNumber[n];if(!lesson)return false;mode="card";const stars=progress.stars(n);
   show(head(no(n)+" "+(stars?lesson.card:"未獲得"))+'<div class="chronicle-dev-card"><small>'+esc(lesson.title)+'</small><strong>'+esc(stars?lesson.card:"？")+'</strong><span>'+"★".repeat(stars)+"☆".repeat(5-stars)+'</span></div><p>予習と「難しい」を両方クリアすると★5。</p>'+btn("menu","学習へ"));return true}
  function previewAnswer(p){
+  if(data.isCalendarAnswer?.(p.answer))return esc(p.answer);
   const ruby=(word,reading)=>reading&&reading!=="-"?'<ruby>'+esc(word)+'<rt>'+esc(reading)+'</rt></ruby>':esc(word);
   const alias=p.answer.match(/^(.+?)（(.+?)）$/),readings=(p.reading??"").split("|");
   return alias&&readings.length===2?ruby(alias[1],readings[0])+"（"+ruby(alias[2],readings[1])+"）":ruby(p.answer,p.reading);
@@ -31,7 +32,7 @@
   const importance=p=>[1,2,3].includes(data.byId[p.id]?.importance)?data.byId[p.id].importance:0;
   const legend='<div class="chronicle-importance-legend" aria-label="重要度の凡例"><span>重要度</span><span data-importance="3">3 最重要</span><span data-importance="2">2 重要</span><span data-importance="1">1 補足</span></div>';
   show(head(no(lesson.number)+" 予習")+'<div class="chronicle-preview chronicle-study-preview"><article class="chronicle-paper chronicle-importance-color"><header><h3>'+esc(lesson.title)+'</h3><button type="button" class="chronicle-reveal-all" data-study="reveal">すべて表示</button></header>'+legend+
-  lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'"'+(importance(p)?' data-importance="'+importance(p)+'"':"")+' aria-pressed="false" aria-label="'+(importance(p)?"重要度"+importance(p)+"、":"")+'答えを表示"><span class="chronicle-blank-answer" aria-hidden="true" data-answer="'+esc(p.answer)+'">'+previewAnswer(p)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
+  lesson.sections.map(s=>'<section><h4>'+esc(s.title)+'</h4>'+s.paragraphs.map(parts=>'<p>'+parts.map(p=>typeof p==="string"?esc(p):'<button type="button" class="chronicle-blank" data-study="blank" data-id="'+p.id+'"'+(data.isCalendarAnswer?.(p.answer)?' data-calendar="true"':"")+ (importance(p)?' data-importance="'+importance(p)+'"':"")+' aria-pressed="false" aria-label="'+(importance(p)?"重要度"+importance(p)+"、":"")+'答えを表示"><span class="chronicle-blank-answer" aria-hidden="true" data-answer="'+esc(p.answer)+'">'+previewAnswer(p)+'</span></button>').join("")+'</p>').join("")+'</section>').join("")+
   '<footer><p id="chronicle-preview-count">'+count+' / '+total+' 個別タップ済み</p><small class="chronicle-importance-note">※重要度の色分け<span data-importance="3">赤＝重要度3（最重要・中核知識）</span><span data-importance="2">青＝重要度2（重要・詳細知識）</span><span data-importance="1">黒＝重要度1（補足知識）</span><span class="chronicle-importance-note-detail">入試での出題価値・知識の関連性・歴史理解への必要性を基準に判断しています。全項目が出題対象です（出題頻度の実測ではありません）。</span></small></footer></article></div>'+btn("menu","学習メニューへ"));
  }
  function reveal(b,on,credit=true){b.setAttribute("aria-pressed",String(on));const a=b.querySelector("span");a.setAttribute("aria-hidden",String(!on));b.setAttribute("aria-label",(b.dataset.importance?"重要度"+b.dataset.importance+"、":"")+(on?a.dataset.answer+"、答えを隠す":"答えを表示"));if(on&&credit)mark(b.dataset.id)}

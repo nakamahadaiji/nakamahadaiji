@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const D=require("./chronicle-lessons.js"),R=require("./chronicle-rules.js"),P=require("./chronicle-progress.js"),C=require("./chronicle-catalog.js");
 assert.equal(D.lessons.length,96);assert.equal(C.slots.length,96);assert.equal(C.slots.filter(s=>s.state==="draft").length,96);
-const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,5405);assert.equal(Object.keys(D.byId).length,all.length);
+const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,5454);assert.equal(Object.keys(D.byId).length,all.length);
 for(const l of D.lessons){
  const deck=R.deck(l);assert.equal(deck.length,l.questions.length);assert.equal(new Set(deck).size,l.questions.length);
  for(const q of l.questions){
@@ -23,8 +23,8 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-assert.equal(Object.keys(R.truth).length,532);
-assert.equal(Object.keys(R.order).length,184);
+assert.equal(Object.keys(R.truth).length,548);
+assert.equal(Object.keys(R.order).length,188);
 for(const [id,t] of Object.entries(R.truth)){
  const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
  for(const r of [0.1,0.9]){
@@ -58,7 +58,7 @@ p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.
 const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
 weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
 assert.equal(R.reviewQuestion(weak).type,"truth");
-console.log("PASS: 96 lessons, 5405 prompts, 532 true/false, 184 order, all difficulties, 920 alternate prompts, stars, storage migration, review");
+console.log("PASS: 96 lessons, 5454 prompts, 548 true/false, 188 order, all difficulties, 920 alternate prompts, stars, storage migration, review");
 
 
 for(const q of all)if(q.answer.length>=2){assert.ok(!q.prompt.includes(q.answer),q.id+' exact answer exposed');if(R.variants[q.id])assert.ok(!R.variants[q.id].prompt.includes(q.answer),q.id+' alternate exact answer exposed');}
@@ -106,7 +106,7 @@ for(const [id,distractors] of Object.entries(numericCases)){
 console.log("PASS: spaced review, input weakness, migrated data, review resume, 31 comparable numerical choice sets");
 
 // Every question in the first thirty-one units must use its individually reviewed set, not the general fallback.
-assert.equal(Object.keys(R.curatedChoices).length,5393);
+assert.equal(Object.keys(R.curatedChoices).length,5442);
 for(const q of all.filter(q=>q.number<=31)){
  const fixed=R.curatedChoices[q.id]||numericCases[q.id];assert.ok(fixed,q.id);
  for(const form of [q,R.question(q,"review")]){const opts=R.choices(form,all,4);assert.deepEqual(new Set(opts),new Set([q.answer,...fixed]),q.id+" "+form.prompt);assert.ok(fixed.every(x=>!form.prompt.includes(x)),q.id);}
@@ -180,7 +180,7 @@ assert.match(D.byId["p22-016"].context,/東海・東山両道/);assert.match(D.b
 console.log("PASS: No.22–26 counts, saved session migration");
 
 // 0.2.36: No.27–31, preserve original IDs and active sessions.
-for(const [n,prior,count] of [[27,50,62],[28,122,133],[29,37,54],[30,32,41],[31,59,61]]){
+for(const [n,prior,count] of [[27,50,62],[28,122,133],[29,37,54],[30,32,41],[31,59,70]]){
  const l=D.byNumber[n];assert.equal(l.questions.length,count);const ids=l.questions.slice(0,prior).map(q=>q.id);
  for(const diff of ["easy","normal","hard"]){const res=R.resumeSession({diff,ids,index:3,right:2},l,diff);assert.deepEqual(res.ids.slice(0,prior),ids);assert.equal(res.ids.length,count);assert.equal(res.index,3);assert.equal(res.right,2);}
 }
@@ -190,7 +190,7 @@ assert.match(D.byId["p29-008"].context,/全面的合意は成立せず/);
 console.log("PASS: No.27–31 counts; compatible active sessions");
 
 // 0.2.37: No.32–36, all original IDs retained and new IDs included in resumed sessions.
-for(const [n,prior,count] of [[32,55,61],[33,36,40],[34,47,53],[35,108,113],[36,47,50]]){
+for(const [n,prior,count] of [[32,55,69],[33,36,50],[34,47,60],[35,108,128],[36,47,50]]){
  const l=D.byNumber[n];assert.equal(l.questions.length,count);const ids=l.questions.slice(0,prior).map(q=>q.id);
  for(const diff of ["easy","normal","hard"]){const x=R.resumeSession({diff,ids,index:3,right:2},l,diff);assert.deepEqual(x.ids.slice(0,prior),ids);assert.equal(x.ids.length,count);assert.equal(x.index,3);assert.equal(x.right,2);}
  for(const q of l.questions){const fixed=R.curatedChoices[q.id];assert.equal(fixed.length,3,q.id);for(const form of [q,R.question(q,"review")]){assert.deepEqual(new Set(R.choices(form,all,4)),new Set([q.answer,...fixed]),q.id);assert.ok(fixed.every(a=>!form.prompt.includes(a)),q.id+" "+form.prompt);}}
@@ -407,3 +407,21 @@ assert.ok(R.correct(D.byId["p29-045"],"下赤坂城"));
 assert.match(R.truth["p30-041"].yes,/1351年.*翌年/);
 assert.ok(all.every(q=>["t","l","p","d","s"].includes(q.category)));
 console.log("PASS: No.26–30 359 items, 43 appended, all difficulties and compatibility");
+
+// 0.2.56: second review, including saved sessions of the immediately preceding version.
+for(const [n,prior,count] of [[31,61,70],[32,61,69],[33,40,50],[34,53,60],[35,113,128]]){
+ const l=D.byNumber[n],ids=l.questions.slice(0,prior).map(q=>q.id);
+ assert.equal(l.questions.length,count);
+ for(const d of ["easy","normal","hard"]){const s=R.resumeSession({diff:d,ids,index:8,right:6},l,d);assert.deepEqual(s.ids.slice(0,prior),ids);assert.equal(s.ids.length,count);assert.equal(s.index,8);assert.equal(s.right,6);}
+ for(const q of l.questions)for(const v of [q,R.variants[q.id]].filter(Boolean)){
+  assert.equal(R.curatedChoices[q.id].length,3);
+  const choices=R.choices({...q,...v},all,4);assert.equal(choices.length,4);
+  assert.equal(choices.filter(a=>R.correct(q,a)).length,1);
+  assert.ok(choices.filter(a=>!R.correct(q,a)).every(a=>!v.prompt.includes(a)),q.id);
+ }
+}
+assert.ok(R.correct(D.byId["p31-070"],"松前慶広"));
+assert.ok(R.correct(D.byId["p32-064"],"宗設謙道"));
+assert.ok(R.correct(D.byId["p35-114"],"京極道誉"));
+assert.ok(R.correct(D.byId["p35-128"],"頂法寺"));
+console.log("PASS: No.31–35 377 items, 49 appended, all difficulties and compatibility");

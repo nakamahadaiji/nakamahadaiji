@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,5327);
+assert.equal(slots,5361);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 5328 IDs / 5327 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 5362 IDs / 5361 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -42,11 +42,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,5142);assert.equal(kanaOnly,185);
+assert.equal(withReading,5176);assert.equal(kanaOnly,185);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 5142 reading-bearing blanks, 185 no-ruby blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 5176 reading-bearing blanks, 185 no-ruby blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -123,3 +123,7 @@ console.log("PASS: No.01–05 second review, supplemental terms and representati
 // 0.2.52: supplement each handout in its related passage.
 for(const [id,reading] of Object.entries({"p06-038":"さんぞう","p07-051":"きいじょう","p07-052":"おうみりょう","p08-068":"りちょう","p08-070":"ごうこ","p11-078":"とうだいわじょうとうせいでん","p12-040":"たかののにいがさ","p13-068":"じんごじやくしにょらいぞう","p15-074":"ふんやのやすひで","p15-077":"おおしこうちのみつね","p16-034":"みよしのきよゆき","p17-045":"くりやがわのさく"}))assert.equal(byPreviewId[id].reading,reading);
 console.log("PASS: 69 appended terms and checked representative readings");
+
+// 0.2.53: newly covered notes and diagrams in No.21–25.
+for(const [id,reading] of Object.entries({"p21-031":"さんじゅうさんげんどう","p21-032":"しらびょうし","p21-033":"なつやましげき","p21-034":"こうさんじ","p22-028":"みなもとのゆきいえ","p22-029":"おおばかげちか","p22-030":"あわ","p22-031":"たいらのこれもり","p22-032":"すのまたがわのたたかい","p22-033":"みずしまのたたかい","p23-039":"かまくらどの","p23-040":"くにじとう","p23-041":"ざいちょうかんじん","p23-042":"あまのとおかげ","p23-043":"おうしゅうそうぶぎょう","p23-044":"かさいきよしげ","p23-045":"かんとうおんくじ","p23-046":"くもんじょ","p24-034":"みうらよしずみ","p24-035":"いちまん","p24-036":"はたけやましげただ","p24-037":"ひらがともまさ","p24-038":"まきしのへん","p24-039":"うだいじん","p24-040":"ごたかくらいん","p24-041":"ほんぽじとう","p25-040":"ほうじょうつねとき","p25-041":"あだちかげもり","p25-042":"もんちゅうじょ","p25-043":"しょうさく・ようさく","p25-044":"げにん","p25-045":"じとう","p25-046":"かちょうまい","p25-047":"ちんぜいたんだい"}))assert.equal(byPreviewId[id].reading,reading,id);
+console.log("PASS: No.21–25 34 appended preview readings and first blanks");

@@ -1,5 +1,14 @@
 # 通史編 開発記録
 
+## 0.2.58（2026-12-31、試験版・最終品質確認 第9区分 No.41〜45）
+
+- No.41 44→51、No.42 65→74、No.43 44→50、No.44 48→57、No.45 60→68。計261→300知識（39追加）。全96教材5,494→5,533知識／5,532空欄（読み付き5,344・ルビなし188）、固定選択肢5,521、別問題文920、正誤578（15追加）、並び替え200（6追加）。
+- 提供プリントNo.41〜45の抽出本文と既存教材を照合。関連段落の初出に追加：No.41 検地奉行・検地竿・浅野長政・豊臣秀頼・秀次事件・沈惟敬・小西行長。No.42 宝厳寺唐門・石川数正・石川康長・祥雲寺・楓図・桜図・平蒔絵・武野紹鴎・鶴松。No.43 直江兼続・真田信繁・徳川義直・徳川頼宣・徳川頼房・林羅山。No.44 豆板銀・金座・後藤庄三郎・銀座・銭座・寛永通宝・柳生宗矩・板倉勝重・玉室宗珀。No.45 岡本大八事件・宗門改役・井上政重・スペックス・セーリス・サン＝ファン＝バウティスタ号・パウルス5世・ホイアン。
+- 予習とバトル：松本城の整備者、智積院障壁画の作品と作者、御三家の祖、貨幣製造機関、平戸商館、慶長遣欧使節の補足。万福寺開創年1661年、隠元来日1654年を明記。領地宛行状・智積院襖絵・隠元隆琦・万福寺の4問の問題文を明確化。織田有楽斎（織田長益）、真田信繁（真田幸村）、天草四郎時貞（益田時貞）、ヤン＝ヨーステン（耶揚子）、ウィリアム＝アダムズ（三浦按針）は同一空欄で開閉する。大名・外様の空欄直後の正答露出を除去。既存色・重要度は保持、新規追加の関連知識は暫定重要度2に設定。
+- 確認資料：山川日本史小辞典 https://www.historist.jp/word_j_ta/entry/035413/ 、https://www.historist.jp/word_j_se/entry/033724/ 、https://www.historist.jp/word_j_ha/entry/036599/ 、https://www.historist.jp/word_j_ki/entry/031249/ 、https://www.historist.jp/word_j_o/entry/029611/ 、https://www.historist.jp/word_j_i/entry/029294/ 。コトバンクの検地奉行・検地竿・沈惟敬・豊臣秀次・玉室宗珀・岡本大八事件・ヤンヨーステン（耶揚子の読み「やようす」）等。松本城 https://www.matsumoto-castle.jp/about/history 、宝厳寺 https://www.chikubushima.jp/construction/ 、放送ライブラリー https://www.bpcj.or.jp/program/detail/013041/ 、京都国立博物館 https://www.kyohaku.go.jp/jp/collection/meihin/urusi/item06/ 、長岡市 https://www.city.nagaoka.niigata.jp/kankou/rekishi/ijin/kanetsugu/index.html 、江戸東京博物館 https://edo-tokyo-museum.or.jp/library/reference/6037.html 、日本銀行 https://www.boj.or.jp/about/education/oshiete/history/j06.htm 、黄檗山萬福寺 https://obakusan.or.jp/about/ 、宮城県慶長使節船ミュージアム https://www.santjuan.or.jp/digital-voyage/santjuanbautista/ 、仙台市博物館 https://www.city.sendai.jp/museum/shuzohin/shuzohin/shuzohin-16.html 、国立公文書館 https://www.archives.go.jp/event/jp_vn45/ch02.html 。代表語の読みと史実を照合。全既存語の独立辞典見出し・プリント全図版の細部は未確認。
+- 全96教材の予習・出題自動テスト合格。旧5,494の問題ID・正答・別表記・重要度・分類が一致、対象外91教材と出題規則は完全一致。対象5教材の全3難易度で既存途中セッションのID順・位置・正解数を維持し新IDのみ補完。正答一意性、別角度問題・正誤・並び替え、復習、星、保存、空欄初出・隣接正答露出、数値年号等34件ルビなしを検査。正式版・他編・カード・レイアウト・CSS・保存キー変更なし。メンテナンスなし。ローカルChromium起動不可、iPhone実機未確認。
+- 残作業：No.11〜20の個別再精査、No.46〜96の第二巡目、画像細部、既存全文・選択肢の人手再点検と全既存語の独立辞典見出し、大学入試出題頻度の実測、全問手動完走、iPhone実機、正式版への反映。次回の主要範囲はNo.46〜50。
+
 ## 0.2.57（2026-12-31、試験版・最終品質確認 第8区分 No.36〜40）
 
 - No.36 50→57、No.37 56→65、No.38 53→59、No.39 48→55、No.40 72→83。計279→319知識（40追加）。全96教材5,454→5,494知識／5,493空欄（読み付き5,306・ルビなし187）、固定選択肢5,482、別問題文920、正誤563（15追加）、並び替え194（6追加）。

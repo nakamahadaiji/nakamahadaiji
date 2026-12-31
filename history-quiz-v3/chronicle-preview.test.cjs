@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,5493);
+assert.equal(slots,5532);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 5494 IDs / 5493 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 5533 IDs / 5532 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -42,11 +42,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,5306);assert.equal(kanaOnly,187);
+assert.equal(withReading,5344);assert.equal(kanaOnly,188);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 5306 reading-bearing blanks, 187 no-ruby blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 5344 reading-bearing blanks, 188 no-ruby blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -171,3 +171,12 @@ for(const l of D.lessons.slice(35,40))for(const s of l.sections)for(const p of s
  for(const t of [D.byId[x.id].answer,...D.byId[x.id].aliases].filter(t=>t.length>=2))assert.ok(!next.includes(t),x.id+" adjacent answer leaks: "+t);
 }
 console.log("PASS: No.36–40 40 supplemental readings, four hidden alternate names, adjacent answer leakage");
+
+// 0.2.58: second review, alternative names within a single blank.
+for(const [id,answer,reading] of [["p42-042","織田有楽斎（織田長益）","おだうらくさい|おだながます"],["p43-046","真田信繁（真田幸村）","さなだのぶしげ|さなだゆきむら"],["p45-007","天草四郎時貞（益田時貞）","あまくさしろうときさだ|ますだときさだ"],["p45-029","ヤン＝ヨーステン（耶揚子）","-|やようす"],["p45-030","ウィリアム＝アダムズ（三浦按針）","-|みうらあんじん"]]){assert.equal(byPreviewId[id].answer,answer);assert.equal(byPreviewId[id].reading,reading);}
+console.log("PASS: 0.2.58 alternative names inside initial cloze");
+for(const l of D.lessons.slice(40,45))for(const s of l.sections)for(const p of s.paragraphs)for(let i=0;i<p.length-1;i++){
+ const x=p[i],next=p[i+1];if(typeof x==="string"||typeof next!=="string")continue;
+ for(const t of [D.byId[x.id].answer,...D.byId[x.id].aliases].filter(t=>t.length>=2))assert.ok(!next.includes(t),x.id+" adjacent answer leaks: "+t);
+}
+console.log("PASS: No.41–45 adjacent answer leakage");

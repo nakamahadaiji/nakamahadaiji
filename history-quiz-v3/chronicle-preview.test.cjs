@@ -25,11 +25,11 @@ for(const lesson of D.lessons.filter(l=>l.number<=96)){
  }
  assert.deepEqual(ids.sort(),lesson.questions.map(q=>q.id).sort());
 }
-assert.equal(slots,5453);
+assert.equal(slots,5493);
 assert.deepEqual(D.byNumber[13].previewGroups["p13-027"],["p13-027","p13-062"]);
 const vegetation=D.byNumber[1].sections.find(s=>s.title.includes("温暖化")).paragraphs[0];
 assert.ok(vegetation.some(p=>p.id==="p01-023")&&vegetation.some(p=>p.id==="p01-024"));
-console.log("PASS: initial cloze, aliases, topical placement, 5454 IDs / 5453 preview blanks");
+console.log("PASS: initial cloze, aliases, topical placement, 5494 IDs / 5493 preview blanks");
 let withReading=0,kanaOnly=0;
 for(const l of D.lessons){
  for(const q of l.questions)assert.equal("reading" in q,false,"Battle data must not carry preview ruby: "+q.id);
@@ -42,11 +42,11 @@ for(const l of D.lessons){
   if(p.reading==="-")kanaOnly++;else withReading++;
  }
 }
-assert.equal(withReading,5268);assert.equal(kanaOnly,185);
+assert.equal(withReading,5306);assert.equal(kanaOnly,187);
 const byPreviewId=Object.fromEntries(D.lessons.flatMap(l=>l.sections.flatMap(s=>s.paragraphs.flat().filter(x=>typeof x!=="string").map(x=>[x.id,x]))));
 for(const [id,yomi] of Object.entries({"p08-037":"かみ","p08-038":"すけ","p08-039":"じょう","p08-040":"さかん","p12-015":"りょうげのかん","p03-017":"すいしょう","p07-011":"はくすきのえのたたかい","p11-059":"らでんしたんのごげんびわ","p16-021":"こくめんのしょう"}))
  assert.equal(byPreviewId[id].reading,yomi);
-console.log("PASS: preview-only furigana on all 5268 reading-bearing blanks, 185 no-ruby blanks, stable IDs");
+console.log("PASS: preview-only furigana on all 5306 reading-bearing blanks, 187 no-ruby blanks, stable IDs");
 
 // 0.2.6: representative readings checked against dictionaries/museums.
 for(const [id,yomi] of Object.entries({"p06-026":"くせかんのんぞう","p06-037":"ししかりもんようきん","p07-040":"あすかのきよみはらのみや","p08-028":"にそくにわ","p11-026":"きちじょうてんぞう","p11-058":"とりげりつじょのびょうぶ","p13-060":"こんごうちょうぎょう","p18-011":"ほうし","p19-019":"いんし"}))
@@ -81,7 +81,7 @@ console.log("PASS: corrected right-general reading and No.27–31 audited readin
 for(const [id,yomi] of Object.entries({"p32-016":"にんぽーのらん","p32-020":"ふざんぽ","p33-027":"こうがぐんちゅうそう","p33-036":"じつごきしゅうい","p33-039":"がちぎょうじ","p35-021":"きゅうぜい","p35-091":"たてはな","p35-109":"ほっすいいん","p35-110":"ちょうおんどう","p35-111":"くっきょうちょう","p36-048":"きゅうぜい","p36-049":"けいざんじょうきん","p36-050":"かんざんえげん"}))assert.equal(byPreviewId[id].reading,yomi);
 assert.equal(byPreviewId["p33-036"].answer,"実悟記拾遺");
 console.log("PASS: No.32–36 audited readings and corrected source title");
-for(const [id,yomi] of Object.entries({"p07-044":"ゆめたがいかんのんぞう","p37-052":"あしかがよしき","p38-045":"ちょうしゅ","p38-047":"ちょうどしより","p38-052":"みだいがわ","p39-044":"なんぽぶんし","p39-045":"やいたきんべえ","p39-046":"-","p40-045":"おうしゅうしおき","p40-072":"あづちさんげちょうちゅうおきてがき","p41-029":"かいぞくちょうじれい","p41-041":"さくあい","p41-044":"そうよしとし"}))assert.equal(byPreviewId[id].reading,yomi,id);
+for(const [id,yomi] of Object.entries({"p07-044":"ゆめたがいかんのんぞう","p37-052":"あしかがよしき|あしかがよしたね","p38-045":"ちょうしゅ","p38-047":"ちょうどしより","p38-052":"みだいがわ","p39-044":"なんぽぶんし","p39-045":"やいたきんべえ","p39-046":"-","p40-045":"おうしゅうしおき","p40-072":"あづちさんげちょうちゅうおきてがき","p41-029":"かいぞくちょうじれい","p41-041":"さくあい","p41-044":"そうよしとし"}))assert.equal(byPreviewId[id].reading,yomi,id);
 console.log("PASS: No.37–41 representative readings, No.07 user-preferred reading");
 for(const [id,r] of Object.entries({"p42-039":"きたのおおちゃのゆ","p42-041":"つだそうぎゅう","p42-051":"たかさぶりゅうたつ","p42-063":"じょあん","p43-039":"たいせんけんぞうのきん","p44-047":"きんりこばん","p45-033":"たなかしょうすけ","p45-052":"にほんまち","p45-056":"てらざわかたたか","p46-016":"あきないばちぎょうせい","p46-042":"さだめだかぼうえきほう"}))assert.equal(byPreviewId[id].reading,r,id);
 for(const [id,r] of Object.entries({"p47-013":"ふなばしまきえすずりばこ","p47-021":"はちじょうのみやとしひとしんのう","p48-007":"ざいごうちょう","p48-017":"ほんとものなり","p48-036":"けいあんのふれがき","p49-026":"がちぎょうじ","p49-037":"きそやま","p50-007":"まつごようしのきん","p50-026":"すいかしんとう","p51-022":"かいはくごししんれい","p51-032":"きらよしなか","p51-033":"おおいしよしお"}))assert.equal(byPreviewId[id].reading,r,id);
@@ -157,3 +157,17 @@ for(const l of D.lessons.slice(30,35))for(const s of l.sections)for(const p of s
  for(const t of [D.byId[x.id].answer,...D.byId[x.id].aliases].filter(t=>t.length>=2))assert.ok(!next.includes(t),x.id+" adjacent answer leaks: "+t);
 }
 console.log("PASS: No.31–35 49 supplemental readings, adjacent answer leakage");
+
+// 0.2.57: supplemental preview readings and adjacent answer leakage.
+for(const [id,reading] of Object.entries({"p36-051":"いなわしろけんさい","p36-052":"しょうはく","p36-053":"そうちょう","p36-054":"ばいかむじんぞう","p36-055":"りっしょうちこくろん","p36-056":"やましなほんがんじ","p36-057":"いしやまごぼう","p37-057":"あしかがよしずみ","p37-058":"ほそかわはるもと","p37-059":"えぐちのたたかい","p37-060":"たけだのぶとら","p37-061":"こうそうすんさんごくどうめい","p37-062":"あまごつねひさ","p37-063":"あまごはるひさ","p37-064":"だてはるむね","p37-065":"てんぶんのらん","p38-054":"いわみぎんざん","p38-055":"はいふきほう","p38-056":"かみやじゅてい","p38-057":"こうしゅうきん","p38-058":"かんのんじじょう","p38-059":"やまほこ","p39-049":"おうちょく","p39-050":"ねごろ","p39-051":"よこせうら","p39-052":"くちのつ","p39-053":"-","p39-054":"-","p39-055":"にっぽじしょ","p40-073":"あしかがよしてる","p40-074":"えいろくのへん","p40-075":"あしかがよしひで","p40-076":"みよしさんにんしゅう","p40-077":"みかたがはらのたたかい","p40-078":"おだのぶただ","p40-079":"びっちゅうたかまつじょう","p40-080":"しみずむねはる","p40-081":"このえさきひさ","p40-082":"とよとみひでなが","p40-083":"なぐるみじょう"}))assert.equal(byPreviewId[id].reading,reading,id);
+for(const [id,answer,reading] of [
+ ["p37-052","足利義材（足利義稙）","あしかがよしき|あしかがよしたね"],
+ ["p37-022","上杉謙信（長尾景虎）","うえすぎけんしん|ながおかげとら"],
+ ["p39-046","ヤジロー／アンジロー","-"],
+ ["p40-071","三法師（織田秀信）","さんぽうし|おだひでのぶ"]
+]){assert.equal(byPreviewId[id].answer,answer,id);assert.equal(byPreviewId[id].reading,reading,id);}
+for(const l of D.lessons.slice(35,40))for(const s of l.sections)for(const p of s.paragraphs)for(let i=0;i<p.length-1;i++){
+ const x=p[i],next=p[i+1];if(typeof x==="string"||typeof next!=="string")continue;
+ for(const t of [D.byId[x.id].answer,...D.byId[x.id].aliases].filter(t=>t.length>=2))assert.ok(!next.includes(t),x.id+" adjacent answer leaks: "+t);
+}
+console.log("PASS: No.36–40 40 supplemental readings, four hidden alternate names, adjacent answer leakage");

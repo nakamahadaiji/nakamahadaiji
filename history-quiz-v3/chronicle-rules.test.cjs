@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const D=require("./chronicle-lessons.js"),R=require("./chronicle-rules.js"),P=require("./chronicle-progress.js"),C=require("./chronicle-catalog.js");
 assert.equal(D.lessons.length,96);assert.equal(C.slots.length,96);assert.equal(C.slots.filter(s=>s.state==="draft").length,96);
-const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,5579);assert.equal(Object.keys(D.byId).length,all.length);
+const all=D.lessons.flatMap(l=>l.questions);assert.equal(all.length,5638);assert.equal(Object.keys(D.byId).length,all.length);
 for(const l of D.lessons){
  const deck=R.deck(l);assert.equal(deck.length,l.questions.length);assert.equal(new Set(deck).size,l.questions.length);
  for(const q of l.questions){
@@ -23,8 +23,8 @@ assert.deepEqual(resumed.ids.slice(0,16),oldIds);assert.equal(resumed.index,5);a
 assert.deepEqual(R.resumeSession(resumed,l,"easy"),resumed);
 assert.equal(R.resumeSession({diff:"easy",ids:[oldIds[0],oldIds[0]],index:1,right:1},l,"easy").index,0);
 assert.ok(R.passed(8,10));assert.ok(!R.passed(7,10));
-assert.equal(Object.keys(R.truth).length,593);
-assert.equal(Object.keys(R.order).length,206);
+assert.equal(Object.keys(R.truth).length,611);
+assert.equal(Object.keys(R.order).length,213);
 for(const [id,t] of Object.entries(R.truth)){
  const q=D.byId[id];assert.ok(q);assert.ok(t.explanation);
  for(const r of [0.1,0.9]){
@@ -58,7 +58,7 @@ p.record(3,specialId,true,5000,"order");assert.ok(!R.review(D,p,5000).some(r=>r.
 const truthId="p03-019";p.record(3,truthId,false,1000,"truth");
 weak=R.review(D,P.create(storage),1000).find(r=>r.id===truthId);
 assert.equal(R.reviewQuestion(weak).type,"truth");
-console.log("PASS: 96 lessons, 5579 prompts, 593 true/false, 206 order, all difficulties, 920 alternate prompts, stars, storage migration, review");
+console.log("PASS: 96 lessons, 5638 prompts, 611 true/false, 213 order, all difficulties, 920 alternate prompts, stars, storage migration, review");
 
 
 for(const q of all)if(q.answer.length>=2){assert.ok(!q.prompt.includes(q.answer),q.id+' exact answer exposed');if(R.variants[q.id])assert.ok(!R.variants[q.id].prompt.includes(q.answer),q.id+' alternate exact answer exposed');}
@@ -106,7 +106,7 @@ for(const [id,distractors] of Object.entries(numericCases)){
 console.log("PASS: spaced review, input weakness, migrated data, review resume, 31 comparable numerical choice sets");
 
 // Every question in the first thirty-one units must use its individually reviewed set, not the general fallback.
-assert.equal(Object.keys(R.curatedChoices).length,5567);
+assert.equal(Object.keys(R.curatedChoices).length,5626);
 for(const q of all.filter(q=>q.number<=31)){
  const fixed=R.curatedChoices[q.id]||numericCases[q.id];assert.ok(fixed,q.id);
  for(const form of [q,R.question(q,"review")]){const opts=R.choices(form,all,4);assert.deepEqual(new Set(opts),new Set([q.answer,...fixed]),q.id+" "+form.prompt);assert.ok(fixed.every(x=>!form.prompt.includes(x)),q.id);}
@@ -217,7 +217,7 @@ for(const [n,prior,count] of [[42,61,74],[43,40,50],[44,43,57],[45,54,68],[46,25
 }
 assert.match(D.byId["p46-009"].context,/1689年/);assert.ok(R.correct(D.byId["p45-020"],"萬福寺"));
 console.log("PASS: No.42–46 259 individually reviewed questions, 36 additional IDs, stable saved sessions and fixed choices");
-for(const [n,prior,count] of [[47,27,42],[48,28,42],[49,29,53],[50,25,39],[51,30,38]]){
+for(const [n,prior,count] of [[47,27,42],[48,28,42],[49,29,53],[50,25,39],[51,30,46]]){
  const l=D.byNumber[n];assert.equal(l.questions.length,count);const ids=l.questions.slice(0,prior).map(q=>q.id);
  for(const diff of ["easy","normal","hard"]){const x=R.resumeSession({diff,ids,index:3,right:2},l,diff);assert.deepEqual(x.ids.slice(0,prior),ids);assert.equal(x.ids.length,count);assert.equal(x.index,3);assert.equal(x.right,2);}
  for(const q of l.questions){const fixed=R.curatedChoices[q.id];assert.equal(fixed.length,3,q.id);for(const form of [q,R.question(q,"review")]){assert.deepEqual(new Set(R.choices(form,all,4)),new Set([q.answer,...fixed]),q.id);assert.ok(fixed.every(a=>!form.prompt.includes(a)),q.id+" "+form.prompt);}}
@@ -227,15 +227,15 @@ assert.equal(new Set(D.lessons.map(l=>l.era)).size,10);
 assert.match(D.byId["p48-036"].context,/疑問/);
 assert.ok(R.correct(D.byId["p50-005"],"慶安の変"));
 assert.ok(R.correct(D.byId["p51-022"],"正徳長崎新例"));
-console.log("PASS: No.47–51 177 reviewed items, 38 new IDs, preserved saved sessions, ten eras");
-for(const [n,prior,count] of [[52,45,64],[53,32,39],[54,44,101],[55,36,60],[56,36,57]]){
+console.log("PASS: No.47–51 222 reviewed items, 83 new IDs, preserved saved sessions, ten eras");
+for(const [n,prior,count] of [[52,45,80],[53,32,48],[54,44,113],[55,36,74],[56,36,57]]){
  const l=D.byNumber[n];assert.equal(l.questions.length,count);const ids=l.questions.slice(0,prior).map(q=>q.id);
  for(const diff of ["easy","normal","hard"]){const x=R.resumeSession({diff,ids,index:3,right:2},l,diff);assert.deepEqual(x.ids.slice(0,prior),ids);assert.equal(x.ids.length,count);assert.equal(x.index,3);assert.equal(x.right,2);}
  for(const q of l.questions){const fixed=R.curatedChoices[q.id];assert.equal(fixed.length,3,q.id);for(const form of [q,R.question(q,"review")]){assert.deepEqual(new Set(R.choices(form,all,4)),new Set([q.answer,...fixed]),q.id);assert.ok(fixed.every(a=>!form.prompt.includes(a)),q.id+" "+form.prompt);}}
 }
 assert.match(D.byId["p54-095"].context,/1709年/);assert.match(D.byId["p54-095"].context,/1692年/);
 assert.equal(D.byId["p56-057"].answer,"中沢道二");
-console.log("PASS: No.52–56 321 reviewed items, 128 new IDs, saved-session compatibility");
+console.log("PASS: No.52–56 372 reviewed items, 179 new IDs, saved-session compatibility");
 for(const [n,oldCount,total] of [[57,31,75],[58,27,47],[59,31,52],[60,42,93],[61,36,57]]){
  const l=D.byNumber[n];assert.equal(l.questions.length,total);
  const oldIds=l.questions.slice(0,oldCount).map(q=>q.id);const resumed=R.resumeSession({diff:"hard",ids:oldIds,index:5,right:3},l,"hard");assert.deepEqual(resumed.ids.slice(0,oldCount),oldIds);assert.equal(resumed.ids.length,total);assert.equal(resumed.index,5);assert.equal(resumed.right,3);
@@ -473,3 +473,13 @@ for(const [n,prior,count] of [[46,42,51],[47,34,42],[48,36,42],[49,41,53],[50,28
 assert.ok(R.correct(D.byId["p46-044"],"オランダ通詞"));
 assert.ok(R.correct(D.byId["p49-044"],"井澤弥惣兵衛"));
 console.log("PASS: No.46–50 227 items, 46 appended, all difficulties and compatibility");
+
+// 0.2.60: all five reviewed units and active-session compatibility.
+for(const [n,prior,count] of [[51, 38, 46], [52, 64, 80], [53, 39, 48], [54, 101, 113], [55, 60, 74]]){
+ const l=D.byNumber[n],ids=l.questions.slice(0,prior).map(q=>q.id);
+ assert.equal(l.questions.length,count);
+ for(const d of ["easy","normal","hard"]){const x=R.resumeSession({diff:d,ids,index:8,right:6},l,d);assert.deepEqual(x.ids.slice(0,prior),ids);assert.equal(x.ids.length,count);assert.equal(x.index,8);assert.equal(x.right,6);}
+ for(const q of l.questions)for(const v of [q,R.variants[q.id]].filter(Boolean)){const fixed=R.curatedChoices[q.id];assert.equal(fixed.length,3,q.id);const opts=R.choices({...q,...v},all,4);assert.deepEqual(new Set(opts),new Set([q.answer,...fixed]),q.id);assert.equal(opts.filter(a=>R.correct(q,a)).length,1);assert.ok(fixed.every(a=>!v.prompt.includes(a)),q.id);}
+}
+assert.ok(R.correct(D.byId["p52-054"],"伊万里焼"));
+console.log("PASS: No.51–55 361 items, 59 appended, all difficulties and compatibility");

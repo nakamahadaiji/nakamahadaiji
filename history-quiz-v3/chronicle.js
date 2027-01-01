@@ -1,5 +1,5 @@
 "use strict";
-/* Preview only: no question data, play or reward writes before a deliberate release. */
+/* Development 0.2.0 — release remains pending. */
 (()=>{
  const $=s=>document.querySelector(s),content=$("#chronicle-content"),dialog=$("#chronicle-dialog"),body=$("#chronicle-dialog-body"),hero=$(".chronicle-hero"),tabs=$(".chronicle-tabs");
  const releaseText="2027年4月公開予定",{slots,groups,eras,printNo,sampleSheet}=window.ChronicleCatalog;
@@ -15,21 +15,21 @@
  };
  const eraFor=id=>eras.find(e=>e.id===id);
  const slotHtml=s=>{
-  const title=s.title||"内容準備中",no="No."+printNo(s.number),label=title+"、"+no;
-  return active==="prints"?'<button class="chronicle-print" type="button" data-print="'+s.number+'" aria-label="'+esc(label)+'"><span class="chronicle-print-name"><strong>'+esc(title)+'</strong><small>'+no+'</small></span><span class="chronicle-arrow" aria-hidden="true">›</span></button>':'<button class="chronicle-card" type="button" data-print="'+s.number+'" aria-label="'+esc("カード "+label)+'"><span class="chronicle-card-number">'+no+'</span><span class="chronicle-card-art" aria-hidden="true">?</span><span class="chronicle-card-stars" aria-hidden="true">☆☆☆☆☆</span><span class="chronicle-card-label">'+esc(s.title||"公開予定")+'</span></button>';
+  const title=s.title||"内容準備中",no="No."+printNo(s.number),label=title+"、"+no,stars=window.ChronicleStudy?.stars(s.number)||0;
+  return active==="prints"?'<button class="chronicle-print" type="button" data-print="'+s.number+'" aria-label="'+esc(label)+'"><span class="chronicle-print-name"><strong>'+esc(title)+'</strong><small>'+no+'</small></span><span class="chronicle-arrow" aria-hidden="true">›</span></button>':'<button class="chronicle-card" type="button" data-print="'+s.number+'" aria-label="'+esc("カード "+label)+'"><span class="chronicle-card-number">'+no+'</span><span class="chronicle-card-art" aria-hidden="true">'+esc(stars&&s.card?s.card:"?")+'</span><span class="chronicle-card-stars" aria-hidden="true">'+("★".repeat(stars)+"☆".repeat(5-stars))+'</span><span class="chronicle-card-label">'+esc(stars&&s.card?s.card:s.title||"公開予定")+'</span></button>';
  };
  const artwork=id=>'<canvas class="chronicle-stage-art" width="112" height="48" data-chronicle-art="'+esc(id)+'" aria-hidden="true"></canvas>';
  const battleIcon=id=>'<div class="chronicle-battle-icon" aria-hidden="true"><canvas width="28" height="28" data-chronicle-icon="'+esc(id)+'" aria-hidden="true"></canvas></div>';
  const paint=()=>window.ChronicleArt?.paint(content);
  function eraCount(e){return slots.filter(s=>s.era===e.id).length}
  function eraTiles(){
-  return groups.map(g=>'<section class="chronicle-era-group"><h4>'+esc(g.title)+'</h4><div class="chronicle-era-grid">'+g.eras.map(e=>'<button class="chronicle-era-tile" type="button" data-era="'+esc(e.id)+'">'+artwork(e.id)+'<span class="chronicle-stage-name"><strong>'+esc(e.title)+'</strong>'+(e.subtitle?'<small>'+esc(e.subtitle)+'</small>':'')+'</span><span class="chronicle-era-meta">'+(eraCount(e)?eraCount(e)+"枚":'')+' <b aria-hidden="true">›</b></span></button>').join("")+'</div></section>').join("");
+  return groups.filter(g=>g.eras.some(e=>eraCount(e)>0)).map(g=>'<section class="chronicle-era-group"><h4>'+esc(g.title)+'</h4><div class="chronicle-era-grid">'+g.eras.filter(e=>eraCount(e)>0).map(e=>'<button class="chronicle-era-tile" type="button" data-era="'+esc(e.id)+'">'+artwork(e.id)+'<span class="chronicle-stage-name"><strong>'+esc(e.title)+'</strong>'+(e.subtitle?'<small>'+esc(e.subtitle)+'</small>':'')+'</span><span class="chronicle-era-meta">'+(eraCount(e)?eraCount(e)+"枚":'')+' <b aria-hidden="true">›</b></span></button>').join("")+'</div></section>').join("");
  }
  function updateList(){
   const area=$("#chronicle-list"),q=normalize(query),cards=active==="cards";
   if(q){
    const n=searchNumber(q);
-   const shown=slots.filter(s=>n===s.number||(s.title&&normalize(s.title).includes(q))||(!cards&&s.era&&normalize(eraFor(s.era)?.title).includes(q)));
+   const shown=slots.filter(s=>n===s.number||(s.title&&normalize(s.title).includes(q))||(cards&&s.card&&normalize(s.card).includes(q))||(!cards&&s.era&&normalize(eraFor(s.era)?.title).includes(q)));
    area.innerHTML='<div class="chronicle-results"><span>検索結果 '+shown.length+'件</span></div>'+listHtml(shown,cards?'該当するカードはありません。':'該当するプリントはありません。');
    return;
   }
@@ -56,13 +56,13 @@
   for(const button of tabs.querySelectorAll("[data-tab]"))button.setAttribute("aria-pressed",String(button.dataset.tab===active));
   if(active==="battle"){
    content.innerHTML='<section class="chronicle-panel chronicle-battle-panel"><div class="chronicle-battle-options">'+
-    '<section class="chronicle-battle-option" data-stage="review">'+artwork("review")+battleIcon("review")+'<div class="chronicle-battle-copy"><h4>復習バトル</h4><p>苦手な問題・個人別復習プリント</p></div><span class="chronicle-battle-status">準備中</span></section>'+
+    '<button type="button" class="chronicle-battle-option" data-stage="review" data-action="review-study">'+artwork("review")+battleIcon("review")+'<div class="chronicle-battle-copy"><h4>復習バトル</h4><p>苦手な問題・時間を空けた復習</p></div><span class="chronicle-battle-status">'+(window.ChronicleStudy?.reviewCount()||0)+'問</span></button>'+
     '<section class="chronicle-battle-option" data-stage="total">'+artwork("total")+battleIcon("total")+'<div class="chronicle-battle-copy"><h4>総合討伐</h4><p>時代別・文化史・範囲指定・mix・鬼</p></div><span class="chronicle-battle-status">準備中</span></section></div></section>';
    paint();return;
   }
   const cards=active==="cards",detail=!cards&&!!selectedEra,secondary=!cards&&(detail||listMode==="number");
   content.innerHTML='<section class="chronicle-panel chronicle-list-panel">'+
-   '<div class="chronicle-section-head">'+(secondary?'<button class="chronicle-back-list" type="button" data-action="eras">‹ 時代一覧</button>':'<h3>'+(cards?"カード一覧":"時代を選ぶ")+'</h3>')+
+   '<div class="chronicle-section-head'+(secondary?' chronicle-stage-nav':'')+'">'+(secondary?'<button class="chronicle-back-list" type="button" data-action="eras"><span class="chronicle-back-arrow" aria-hidden="true">←</span><span class="chronicle-back-label">時代一覧へ戻る</span></button>':'<h3>'+(cards?"カード一覧":"時代を選ぶ")+'</h3>')+
    (!secondary?'<button class="chronicle-search-toggle" type="button" data-action="search" aria-expanded="'+searchOpen+'" aria-controls="chronicle-filter"><i aria-hidden="true"></i>'+(searchOpen?"閉じる":"検索")+'</button>':listMode==="number"?'<span>全96枚</span>':'')+'</div>'+
    '<div id="chronicle-filter" class="chronicle-search-drawer"'+(searchOpen&&!detail?'':' hidden')+'><div class="chronicle-filter"><input id="chronicle-search" class="chronicle-search" type="search" autocomplete="off" maxlength="60" placeholder="'+(cards?"カード名・番号で検索":"プリント名・番号で検索")+'" aria-label="'+(cards?"カード名・番号で検索":"プリント名・番号で検索")+'" value="'+esc(query)+'"></div>'+
    (!cards&&listMode==="era"?'<button type="button" class="chronicle-number-link" data-list="number">番号一覧（全96枚） ›</button>':'')+'</div>'+
@@ -73,6 +73,7 @@
  }
  function openDetail(number){
   const slot=slots[number-1];if(!slot||gate())return;
+  if(window.ChronicleStudy?.open(number,active==="cards"))return;
   const subtitle=slot.title?'<p class="chronicle-detail-no">No.'+printNo(number)+'</p>':'';
   body.innerHTML='<span class="chronicle-status">'+releaseText+'</span><h2 id="chronicle-dialog-title">'+esc(slot.title||(active==="cards"?"カード":"プリント")+' No.'+printNo(number))+'</h2>'+subtitle+
    (active==="cards"?'<p>このプリントのカードは、定着に応じて星5段階で進化します。</p>':'<p>予習・攻略・復習は4月に公開予定です。</p><button type="button" class="chronicle-preview-link chronicle-dialog-preview" data-mode="preview">予習の見本 <span aria-hidden="true">›</span></button>');
@@ -129,15 +130,16 @@
   const blankButton=e.target.closest("[data-blank]"),p=e.target.closest("[data-print]"),l=e.target.closest("[data-list]"),era=e.target.closest("[data-era]"),action=e.target.closest("[data-action]")?.dataset.action;
   if(blankButton){setBlank(blankButton,blankButton.getAttribute("aria-pressed")!=="true");syncRevealAll()}
   else if(action==="reveal-all"){const all=[...content.querySelectorAll("[data-blank]")],reveal=!all.every(b=>b.getAttribute("aria-pressed")==="true");all.forEach(b=>setBlank(b,reveal));syncRevealAll()}
-  else if(action==="preview")switchPreview(true);else if(action==="back")switchPreview(false);
-  else if(action==="eras"){resetList();render();content.querySelector('[data-era]')?.focus({preventScroll:true})}
+  else if(action==="review-study")window.ChronicleStudy?.review();else if(action==="preview")switchPreview(true);else if(action==="back")switchPreview(false);
+  else if(action==="eras"){resetList();render();if(e.detail===0)content.querySelector('[data-era]')?.focus({preventScroll:true})}
   else if(action==="search"){searchOpen=!searchOpen;query="";render();(searchOpen?$("#chronicle-search"):content.querySelector('[data-action="search"]'))?.focus({preventScroll:true})}
   else if(l){listMode=l.dataset.list;selectedEra=null;query="";searchOpen=true;render();$("#chronicle-range")?.focus({preventScroll:true})}
-  else if(era){selectedEra=era.dataset.era;query="";searchOpen=false;render();scrollTo(0,0);content.querySelector('[data-action="eras"]')?.focus({preventScroll:true})}
+  else if(era){selectedEra=era.dataset.era;query="";searchOpen=false;render();scrollTo(0,0);if(e.detail===0)content.querySelector('[data-action="eras"]')?.focus({preventScroll:true})}
   else if(p)openDetail(Number(p.dataset.print));
  });
  body.addEventListener("click",e=>{if(e.target.closest('[data-mode="preview"]'))switchPreview(true)});
  dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+ dialog.addEventListener("close",()=>{if(!preview)render()});
  window.AnkiMaintenance?.attach({pause(){if(dialog.open)dialog.close();return true},resume(){}});
  try{window.WorldScene?.draw($("#chronicle-landscape"),"ancient",0,"normal")}catch{}
  render();
